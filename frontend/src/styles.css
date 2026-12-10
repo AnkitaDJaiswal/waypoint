@@ -477,3 +477,18 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .sidebar a .nav-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .sidebar a .count { margin-left: auto; }
 .brand-mark { color: var(--accent); margin-right: 4px; }
+
+/* Status progress bars */
+.status-progress { margin: 12px 0 4px; }
+.status-progress-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 6px; }
+.status-progress-head b { font-size: 18px; color: var(--done); }
+.status-progress-bar { display: flex; height: 12px; border-radius: 999px; background: var(--todo-soft); overflow: hidden; border: 1px solid color-mix(in srgb, var(--todo) 20%, transparent); }
+.status-progress-bar .seg { height: 100%; transition: width 0.3s; }
+.status-progress-bar .seg-done { background: var(--done); }
+.status-progress-bar .seg-progress { background: var(--progress); }
+.status-progress.compact { margin: 0 0 6px; }
+.status-progress.compact .status-progress-bar { height: 6px; }
+.progress-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; }
+.progress-card .status-progress { margin: 0; }
+.progress-card .status-progress + .status-progress { margin-top: 12px; }
+.progress-card .status-summary { margin-top: 12px; }

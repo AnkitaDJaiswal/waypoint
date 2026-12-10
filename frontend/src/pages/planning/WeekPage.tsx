@@ -4,6 +4,7 @@ import { addDays, api, formatDate, formatMonthLong, formatRange, isActive, isoWe
 import DropZone from '../../components/DropZone';
 import TaskItem, { StatusPill, type TaskAction } from '../../components/TaskItem';
 import AddPriority from './AddPriority';
+import StatusProgress from '../../components/StatusProgress';
 import { useTaskContext } from '../../hooks/useTaskContext';
 
 export default function WeekPage() {
@@ -93,10 +94,14 @@ export default function WeekPage() {
         </div>
       </header>
 
+      <div className="progress-card">
+      <StatusProgress tasks={top} label="Top 5 priorities" />
+      <StatusProgress tasks={view.tasks} label="Week progress" />
       <div className="status-summary">
         <span className="status-count status-open"><b>{toDo}</b> To Do</span>
         <span className="status-count status-in-progress"><b>{inProgress}</b> In Progress</span>
         <span className="status-count status-done"><b>{done}</b> Done</span>
+      </div>
       </div>
 
       {error && <div className="card error">{error}</div>}
@@ -160,6 +165,7 @@ export default function WeekPage() {
                 <span className="day-date">{formatDate(d).replace(/ \d{4}$/, '')}</span>
                 {dayTasks.length > 0 && <span className="day-count">{dayTasks.filter((t) => t.status === 'DONE').length}/{dayTasks.length}</span>}
               </Link>
+              {dayTasks.length > 0 && <StatusProgress tasks={dayTasks} compact label={`${weekdayShort(d)} progress`} />}
               {dayTasks.map((t) => item(t))}
             </DropZone>
           );

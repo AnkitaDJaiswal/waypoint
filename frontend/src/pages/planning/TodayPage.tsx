@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { addDays, aiApi, api, formatDate, formatLongDate, isActive, todayIso, weekdayShort, type DayView, type Task, type Top3Suggestion } from '../../api';
 import AiButton from '../../components/AiButton';
 import { useAiReady } from '../../hooks/useAi';
+import StatusProgress from '../../components/StatusProgress';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
 import QuickBrainDump from './QuickBrainDump';
@@ -139,6 +140,13 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="card error">{error}</div>}
+
+      {day.tasks.length > 0 && (
+        <div className="progress-card">
+          <StatusProgress tasks={top} label="Top 3" />
+          <StatusProgress tasks={day.tasks} label={day.today ? "Today's progress" : 'Day progress'} />
+        </div>
+      )}
 
       {day.unfinishedEarlier.length > 0 && (
         <div className="panel attention">
