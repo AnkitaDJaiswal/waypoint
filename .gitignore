@@ -1,0 +1,21 @@
+# Build output
+/target/
+/frontend/node_modules/
+/frontend/dist/
+
+
+# Personal data must never be committed. The app keeps it in ~/Waypoint/data by default.
+/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+.env
+
+# Editors and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.tsbuildinfo
