@@ -738,3 +738,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
   .day-strip .day-rating { max-width: none; }
   .day-strip-progress { border-left: 0; padding-left: 0; }
 }
+.sortable.ranked { display: flex; align-items: center; gap: 10px; }
+.sortable.ranked > .task-item { flex: 1; min-width: 0; }
+.ranked .rank { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e8eefb; color: var(--accent); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
