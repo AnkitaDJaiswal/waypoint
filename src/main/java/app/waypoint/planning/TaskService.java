@@ -1,7 +1,6 @@
 package app.waypoint.planning;
 
 import app.waypoint.goals.MilestonesRemoved;
-import app.waypoint.system.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -11,6 +10,12 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * The life of a single task: create it, edit it, delete it, and list the tasks under some milestones.
+ *
+ * <p>In plain words: this is about the task itself (its title, notes, status). Where the task sits in time is
+ * handled by {@link TaskMoveService}.
+ */
 @Service
 @Transactional
 class TaskService {
@@ -23,72 +28,76 @@ class TaskService {
         this.clock = clock;
     }
 
+    /** Tasks under these milestones, in their saved order. Used by the Goals screens. */
     @Transactional(readOnly = true)
     List<TaskView> forMilestones(Collection<Long> milestoneIds) {
         if (milestoneIds.isEmpty()) {
             return List.of();
         }
-        return tasks.findByMilestoneIdInOrderBySortOrderAscIdAsc(milestoneIds).stream().map(TaskView::of).toList();
+        return TaskView.all(tasks.findByMilestoneIdInOrderBySortOrderAscIdAsc(milestoneIds));
     }
 
+    /**
+     * Creates a task. It goes onto {@code plannedDate} when one is given, otherwise into the month backlog
+     * ({@code backlogMonth}, or the current month when that is empty too).
+     */
     TaskView create(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Title is required");
-        }
-        int next = milestoneId == null ? 0 : (int) tasks.countByMilestoneId(milestoneId);
-        String month = validMonth(backlogMonth);
+        requireTitle(title);
+        int position = milestoneId == null ? 0 : (int) tasks.countByMilestoneId(milestoneId);
+        String month = monthOrNull(backlogMonth);
         if (month == null && plannedDate == null) {
             month = YearMonth.now(clock).toString();
         }
-        Task task = new Task(title, milestoneId, lifeAreaId, month, next);
+        Task task = new Task(title, milestoneId, lifeAreaId, month, position);
         if (plannedDate != null) {
             task.planForDay(plannedDate);
         }
         return TaskView.of(tasks.save(task));
     }
 
+    /** Changes only the fields that were sent; a field left out (null) stays as it is. */
     TaskView update(long id, String title, String notes, TaskStatus status, String backlogMonth) {
-        Task t = find(id);
+        Task task = tasks.get(id);
         if (title != null) {
-            if (title.isBlank()) {
-                throw new IllegalArgumentException("Title is required");
-            }
-            t.rename(title);
+            requireTitle(title);
+            task.rename(title);
         }
         if (notes != null) {
-            t.setNotes(notes);
+            task.setNotes(notes);
         }
         if (status != null) {
-            t.setStatus(status, LocalDate.now(clock));
+            task.setStatus(status, LocalDate.now(clock));
         }
         if (backlogMonth != null) {
-            t.setBacklogMonth(backlogMonth.isBlank() ? null : validMonth(backlogMonth));
+            task.setBacklogMonth(monthOrNull(backlogMonth));
         }
-        return TaskView.of(t);
+        return TaskView.of(task);
     }
 
     void delete(long id) {
-        tasks.delete(find(id));
+        tasks.delete(tasks.get(id));
     }
 
-    /** Tasks under removed milestones go with them. */
+    /**
+     * Listens for the Goals module's "milestones removed" message and deletes the tasks under those milestones.
+     *
+     * <p>In plain words: Goals never calls Planning. It just announces that milestones are gone; Spring sees
+     * the {@code @EventListener} here and calls this method straight away, inside the same save. If this
+     * failed, the milestone delete would be undone too, so no task is left pointing at a missing milestone.
+     */
     @EventListener
     void on(MilestonesRemoved event) {
         tasks.deleteByMilestoneIds(event.milestoneIds());
     }
 
-    private Task find(long id) {
-        return tasks.findById(id).orElseThrow(() -> new NotFoundException("Task", id));
+    private static void requireTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Title is required");
+        }
     }
 
-    private static String validMonth(String month) {
-        if (month == null || month.isBlank()) {
-            return null;
-        }
-        try {
-            return YearMonth.parse(month).toString();
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Month must look like 2027-01");
-        }
+    /** "2027-01" as given, or null for an empty value. A badly written month is refused. */
+    private static String monthOrNull(String month) {
+        return month == null || month.isBlank() ? null : Calendar.parseMonth(month).toString();
     }
 }

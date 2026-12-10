@@ -1,11 +1,15 @@
 package app.waypoint.planning;
 
-import java.util.Set;
-
-/** OPEN is to do, IN_PROGRESS is started, DONE is finished; DROPPED means decided against, kept for history. */
+/**
+ * Where a task is in its life.
+ *
+ * <ul>
+ *   <li>{@code OPEN}: still to do.</li>
+ *   <li>{@code IN_PROGRESS}: started.</li>
+ *   <li>{@code DONE}: finished. The task records the day it was finished.</li>
+ *   <li>{@code DROPPED}: decided against. Kept for history but hidden from the planning pages.</li>
+ * </ul>
+ */
 public enum TaskStatus {
-    OPEN, IN_PROGRESS, DONE, DROPPED;
-
-    /** Still needs work. */
-    static final Set<TaskStatus> ACTIVE = Set.of(OPEN, IN_PROGRESS);
+    OPEN, IN_PROGRESS, DONE, DROPPED
 }

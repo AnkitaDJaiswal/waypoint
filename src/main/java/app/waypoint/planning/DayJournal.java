@@ -7,7 +7,13 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Per-day reflections: the "How was your day?" rating (1 to 5 stars) and an optional one-line note. */
+/**
+ * Saves and loads the day's reflections: the "How was your day?" rating (1 to 5 stars, table {@code day_rating})
+ * and the optional one-line note (table {@code day_note}).
+ *
+ * <p>In plain words: storage only. It checks that a value is well formed (stars 1 to 5, a note of one line);
+ * the rule about which days may be rated lives in {@link DayReflectionService}.
+ */
 @Component
 class DayJournal {
 
@@ -22,6 +28,7 @@ class DayJournal {
         this.clock = clock;
     }
 
+    /** The day's stars, or null when the day isn't rated. */
     Integer ratingFor(LocalDate day) {
         List<Integer> stars = jdbc.queryForList("select stars from day_rating where day = ?", Integer.class, day.toString());
         return stars.isEmpty() ? null : stars.getFirst();
@@ -42,6 +49,7 @@ class DayJournal {
                 day.toString(), stars, LocalDateTime.now(clock).withNano(0).toString());
     }
 
+    /** The day's note, or null when there is none. */
     String noteFor(LocalDate day) {
         List<String> text = jdbc.queryForList("select text from day_note where day = ?", String.class, day.toString());
         return text.isEmpty() ? null : text.getFirst();

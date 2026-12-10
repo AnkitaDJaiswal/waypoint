@@ -14,6 +14,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * The web door for a task itself: list, create, edit and delete.
+ *
+ * <p>In plain words: this is about what a task <em>is</em> (title, notes, status). Moving it between the
+ * backlog, a week and a day goes through {@link PlanningController} instead.
+ */
 @RestController
 @RequestMapping("/api/tasks")
 class TasksController {
@@ -24,6 +30,7 @@ class TasksController {
         this.tasks = tasks;
     }
 
+    /** Tasks under some milestones: {@code GET /api/tasks?milestoneIds=1,2}. */
     @GetMapping
     List<TaskView> byMilestones(@RequestParam List<Long> milestoneIds) {
         return tasks.forMilestones(milestoneIds);
@@ -32,6 +39,7 @@ class TasksController {
     record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
     }
 
+    /** Creates a task; replies 201 Created with the new task. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TaskView create(@RequestBody CreateRequest r) {
@@ -41,11 +49,13 @@ class TasksController {
     record UpdateRequest(String title, String notes, TaskStatus status, String backlogMonth) {
     }
 
+    /** Changes only the fields sent; the others stay as they are. */
     @PatchMapping("/{id}")
     TaskView update(@PathVariable long id, @RequestBody UpdateRequest r) {
         return tasks.update(id, r.title(), r.notes(), r.status(), r.backlogMonth());
     }
 
+    /** Deletes a task for good; replies 204 No Content. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable long id) {

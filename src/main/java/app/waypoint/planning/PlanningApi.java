@@ -3,7 +3,13 @@ package app.waypoint.planning;
 import java.time.LocalDate;
 import org.springframework.stereotype.Component;
 
-/** What other modules may ask of planning. */
+/**
+ * The one door other modules may use to ask Planning for something.
+ *
+ * <p>In plain words: other modules can't reach inside Planning and change its tables. If they need a task
+ * created (the Brain dump module does, when you turn a thought into a task), they ask here. Keeping this door
+ * small means Planning can change its insides freely without breaking anyone.
+ */
 @Component
 public class PlanningApi {
 
