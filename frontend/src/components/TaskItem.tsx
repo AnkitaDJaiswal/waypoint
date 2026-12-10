@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Task } from '../api';
+import type { Task, TaskStatus } from '../api';
 import type { TaskContext } from '../hooks/useTaskContext';
 
 export type TaskAction = { label: string; run: () => void; danger?: boolean };
@@ -15,29 +15,95 @@ type Props = {
   star?: { on: boolean; toggle: () => void; label: string };
   draggable?: boolean;
   note?: string;
+  /** Double-click the title to edit it. */
+  onRename?: (title: string) => void;
+  /** Show a To Do / In Progress / Done pill; clicking it moves to the next status. */
+  onStatus?: (status: TaskStatus) => void;
+  /** Extra drag handlers, for reordering lists. */
+  dragProps?: React.HTMLAttributes<HTMLDivElement>;
+  className?: string;
 };
 
-/** One task row: checkbox, title, where it comes from, and a small menu of moves. */
-export default function TaskItem({ task, context, onToggle, actions = [], onPickDay, star, draggable, note }: Props) {
+export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Dropped' };
+const NEXT: Record<TaskStatus, TaskStatus> = { OPEN: 'IN_PROGRESS', IN_PROGRESS: 'DONE', DONE: 'OPEN', DROPPED: 'OPEN' };
+
+export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?: (s: TaskStatus) => void }) {
+  const cls = `status-pill status-${status.toLowerCase().replace('_', '-')}`;
+  if (!onChange) return <span className={cls}>{STATUS_LABEL[status]}</span>;
+  return (
+    <button
+      type="button"
+      className={cls}
+      title={`${STATUS_LABEL[status]}: click for ${STATUS_LABEL[NEXT[status]]}`}
+      aria-label={`Status ${STATUS_LABEL[status]}. Change to ${STATUS_LABEL[NEXT[status]]}`}
+      onClick={() => onChange(NEXT[status])}
+    >
+      {STATUS_LABEL[status]}
+    </button>
+  );
+}
+
+/** One task row: checkbox, title, where it comes from, status, and a small menu of moves. */
+export default function TaskItem({
+  task, context, onToggle, actions = [], onPickDay, star, draggable, note, onRename, onStatus, dragProps, className = '',
+}: Props) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(task.title);
+  const input = useRef<HTMLInputElement>(null);
   const goal = context.goalTitle(task);
   const color = context.areaColor(task);
   const done = task.status === 'DONE';
 
+  useEffect(() => setTitle(task.title), [task.title]);
+  useEffect(() => {
+    if (editing) input.current?.select();
+  }, [editing]);
+
+  const save = () => {
+    setEditing(false);
+    const t = title.trim();
+    if (t && t !== task.title) onRename?.(t);
+    else setTitle(task.title);
+  };
+
   return (
     <div
-      className={`task-item ${done ? 'is-done' : ''}`}
-      draggable={draggable}
+      className={`task-item status-row-${task.status.toLowerCase().replace('_', '-')} ${done ? 'is-done' : ''} ${className}`}
+      draggable={draggable && !editing}
+      {...dragProps}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/task-id', String(task.id));
         e.dataTransfer.effectAllowed = 'move';
+        dragProps?.onDragStart?.(e);
       }}
     >
       <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />
       <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />
       <div className="task-text">
-        <span className="task-title">{task.title}</span>
-        {(goal || note) && (
+        {editing ? (
+          <input
+            ref={input}
+            className="task-edit"
+            value={title}
+            aria-label="Task title"
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') save();
+              if (e.key === 'Escape') { setTitle(task.title); setEditing(false); }
+            }}
+          />
+        ) : (
+          <span
+            className="task-title"
+            onDoubleClick={onRename ? () => setEditing(true) : undefined}
+            title={onRename ? 'Double-click to edit' : undefined}
+          >
+            {task.title}
+          </span>
+        )}
+        {(goal || note) && !editing && (
           <span className="task-sub">
             {goal && <Link to={`/goals/${context.goalId(task)}`} className="goal-link">{goal}</Link>}
             {goal && note && ' · '}
@@ -45,16 +111,18 @@ export default function TaskItem({ task, context, onToggle, actions = [], onPick
           </span>
         )}
       </div>
+      {onStatus && <StatusPill status={task.status} onChange={onStatus} />}
       {star && (
         <button className={`star ${star.on ? 'on' : ''}`} onClick={star.toggle} aria-pressed={star.on} title={star.label} aria-label={star.label}>
           {star.on ? '★' : '☆'}
         </button>
       )}
-      {(actions.length > 0 || onPickDay) && (
+      {(actions.length > 0 || onPickDay || onRename) && (
         <div className="menu">
           <button className="menu-button" aria-haspopup="menu" aria-expanded={open} aria-label="Move or change task" onClick={() => setOpen(!open)}>⋯</button>
           {open && (
             <div className="menu-list" role="menu" onMouseLeave={() => setOpen(false)}>
+              {onRename && <button role="menuitem" onClick={() => { setOpen(false); setEditing(true); }}>Edit title</button>}
               {actions.map((a) => (
                 <button key={a.label} role="menuitem" className={a.danger ? 'danger-link' : ''} onClick={() => { setOpen(false); a.run(); }}>
                   {a.label}

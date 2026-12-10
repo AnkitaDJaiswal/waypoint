@@ -10,7 +10,7 @@ export default function QuickBrainDump() {
 
   return (
     <form
-      className="panel quick-dump"
+      className="panel accent-violet quick-dump"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!text.trim()) return;

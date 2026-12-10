@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addMonths, api, formatMonth, formatMonthLong, formatRange, todayIso, type BacklogView, type LifeArea, type Task } from '../../api';
+import { addMonths, api, formatMonth, formatMonthLong, formatRange, isActive, todayIso, type BacklogView, type LifeArea, type Task } from '../../api';
 import DropZone from '../../components/DropZone';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
@@ -33,7 +33,7 @@ export default function BacklogPage() {
 
   if (!view) return <section>{error ? <div className="card error">{error}</div> : <p className="muted">Loading…</p>}</section>;
 
-  const unplanned = view.tasks.filter((t) => !t.plannedWeek && t.status === 'OPEN');
+  const unplanned = view.tasks.filter((t) => !t.plannedWeek && isActive(t.status));
   const planned = view.tasks.filter((t) => t.plannedWeek);
   const doneUnplanned = view.tasks.filter((t) => !t.plannedWeek && t.status === 'DONE').length;
   const total = view.tasks.length;
@@ -89,7 +89,7 @@ export default function BacklogPage() {
           <h2>Not planned yet</h2>
           {unplanned.length === 0 && <p className="empty">Everything is planned into a week.</p>}
           {unplanned.map((t) => (
-            <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} actions={planActions(t)} />
+            <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} onRename={(title) => run(() => api.updateTask(t.id, { title }))} actions={planActions(t)} />
           ))}
           {doneUnplanned > 0 && <p className="muted small">{doneUnplanned} done without a week.</p>}
           <form
@@ -124,7 +124,7 @@ export default function BacklogPage() {
                 </div>
                 {tasks.length === 0 && <p className="empty small">Drag tasks here</p>}
                 {tasks.map((t) => (
-                  <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} actions={planActions(t)} />
+                  <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} onRename={(title) => run(() => api.updateTask(t.id, { title }))} actions={planActions(t)} />
                 ))}
               </DropZone>
             );

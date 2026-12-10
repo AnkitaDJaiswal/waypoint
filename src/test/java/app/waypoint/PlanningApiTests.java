@@ -105,21 +105,42 @@ class PlanningApiTests {
     }
 
     @Test
-    void unfinishedTasksStayOnTheirDayUntilMoved() throws Exception {
+    void unfinishedTopThreeStayOnTheirDayUntilMoved() throws Exception {
         long late = task("{\"title\":\"Call the bank\",\"plannedDate\":\"2027-01-15\"}");
         long done = task("{\"title\":\"Pay rent\",\"plannedDate\":\"2027-01-15\"}");
+        long started = task("{\"title\":\"Draft report\",\"plannedDate\":\"2027-01-15\"}");
+        long other = task("{\"title\":\"Water plants\",\"plannedDate\":\"2027-01-15\"}");
+        send(put("/api/days/2027-01-15/priorities"), "{\"taskIds\":[" + late + "," + done + "," + started + "]}")
+                .andExpect(status().isOk());
         send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + started), "{\"status\":\"IN_PROGRESS\"}")
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
 
-        // Still on the 15th, and shown as unfinished from an earlier day
-        mvc.perform(get("/api/days/2027-01-15")).andExpect(jsonPath("$.tasks", hasSize(2)));
+        // Still on the 15th. Only unfinished top 3 tasks show as unfinished on later days
+        mvc.perform(get("/api/days/2027-01-15")).andExpect(jsonPath("$.tasks", hasSize(4)));
         mvc.perform(get("/api/days/2027-01-19"))
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").exists())
-                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + done + ")]").doesNotExist());
+                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + started + ")]").exists())
+                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + done + ")]").doesNotExist())
+                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + other + ")]").doesNotExist());
 
         move(late, "{\"to\":\"DAY\",\"date\":\"2027-01-19\"}");
         mvc.perform(get("/api/days/2027-01-19"))
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").doesNotExist())
                 .andExpect(jsonPath("$.tasks[?(@.id == " + late + ")]").exists());
+    }
+
+    @Test
+    void dayOrderFollowsDragging() throws Exception {
+        long a = task("{\"title\":\"A\",\"plannedDate\":\"2027-01-21\"}");
+        long b = task("{\"title\":\"B\",\"plannedDate\":\"2027-01-21\"}");
+        long c = task("{\"title\":\"C\",\"plannedDate\":\"2027-01-21\"}");
+        send(put("/api/days/2027-01-21/order"), "{\"taskIds\":[" + c + "," + a + "," + b + "]}")
+                .andExpect(jsonPath("$.tasks[*].id", contains((int) c, (int) a, (int) b)));
+        long d = task("{\"title\":\"D\",\"plannedDate\":\"2027-01-21\"}");
+        mvc.perform(get("/api/days/2027-01-21")).andExpect(jsonPath("$.tasks[3].id").value((int) d));
+        long elsewhere = task("{\"title\":\"E\",\"plannedDate\":\"2027-01-22\"}");
+        send(put("/api/days/2027-01-21/order"), "{\"taskIds\":[" + elsewhere + "]}").andExpect(status().isBadRequest());
     }
 
     @Test

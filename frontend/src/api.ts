@@ -39,7 +39,10 @@ export type GoalInput = {
   deadline: string | null;
 };
 
-export type TaskStatus = 'OPEN' | 'DONE' | 'DROPPED';
+export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'DROPPED';
+
+/** Still needs work (to do or in progress). */
+export const isActive = (s: TaskStatus) => s === 'OPEN' || s === 'IN_PROGRESS';
 export type Task = {
   id: number;
   title: string;
@@ -152,6 +155,7 @@ export const api = {
   week: (week: string) => call<WeekView>('GET', `/api/weeks/${week}`),
   day: (date: string) => call<DayView>('GET', `/api/days/${date}`),
   setWeekPriorities: (week: string, taskIds: number[]) => call<WeekView>('PUT', `/api/weeks/${week}/priorities`, { taskIds }),
+  setDayOrder: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/order`, { taskIds }),
   setDayPriorities: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/priorities`, { taskIds }),
 
   brainDump: (view: 'inbox' | 'notes' | 'done') => call<BrainDumpEntry[]>('GET', `/api/braindump?view=${view}`),

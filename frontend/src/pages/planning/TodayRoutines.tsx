@@ -22,7 +22,7 @@ export default function TodayRoutines({ date }: { date: string }) {
   const done = active.filter((r) => r.checks.includes(date)).length;
 
   return (
-    <div className="panel">
+    <div className="panel accent-green">
       <h2>Routines <span className="muted small">{done} of {active.length}</span></h2>
       {active.map((r) => (
         <label key={r.id} className="task-row">

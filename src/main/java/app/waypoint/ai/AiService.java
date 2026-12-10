@@ -237,9 +237,10 @@ class AiService {
                 left join life_area a on a.id = t.life_area_id
                 left join milestone m on m.id = t.milestone_id
                 left join goal g on g.id = m.goal_id
-                where t.status = 'OPEN' and (
+                where t.status in ('OPEN', 'IN_PROGRESS') and (
                       t.planned_date = ?
-                   or (t.planned_date < ? and t.planned_date >= ?)
+                   or (t.planned_date < ? and t.planned_date >= ?
+                       and exists(select 1 from day_priority dp where dp.task_id = t.id and dp.day = t.planned_date))
                    or (t.planned_date is null and t.planned_week = ?)
                    or t.id in (select task_id from week_priority where week = ?))
                 order by t.planned_date is null, t.planned_date, t.id

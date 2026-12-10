@@ -3,6 +3,17 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { SCREENS } from '../screens';
 
+const DOT: Record<string, string> = {
+  '/today': 'var(--amber)',
+  '/week': 'var(--accent)',
+  '/backlog': 'var(--todo)',
+  '/routines': 'var(--progress)',
+  '/goals': 'var(--violet)',
+  '/vision': '#db2777',
+  '/braindump': 'var(--teal)',
+  '/dashboard': 'var(--done)',
+};
+
 export default function Sidebar() {
   const [inbox, setInbox] = useState(0);
   const location = useLocation();
@@ -16,11 +27,12 @@ export default function Sidebar() {
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <div className="brand">Waypoint</div>
+      <div className="brand"><span className="brand-mark" aria-hidden>◆</span> Waypoint</div>
       <ul>
         {SCREENS.map((s) => (
           <li key={s.path}>
             <NavLink to={s.path}>
+              <span className="nav-dot" style={{ background: DOT[s.path] ?? 'var(--line)' }} aria-hidden />
               {s.label}
               {s.path === '/braindump' && inbox > 0 && <span className="count" aria-label={`${inbox} in inbox`}>{inbox}</span>}
             </NavLink>

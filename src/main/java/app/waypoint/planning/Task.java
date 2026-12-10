@@ -33,6 +33,10 @@ class Task {
     private LocalDate plannedDate;
     private LocalDate doneDate;
     private int sortOrder;
+    /** Order within its day (Today page); new arrivals go to the end. */
+    private int dayOrder = END;
+
+    static final int END = 1_000_000;
 
     protected Task() {
     }
@@ -60,6 +64,7 @@ class Task {
 
     /** Plan onto a day; the week and backlog month follow the day. */
     void planForDay(LocalDate day) {
+        if (!day.equals(this.plannedDate)) this.dayOrder = END;
         this.plannedDate = day;
         this.plannedWeek = Calendar.weekOf(day);
         this.backlogMonth = Calendar.monthOfWeek(plannedWeek).toString();
@@ -95,4 +100,8 @@ class Task {
     LocalDate getPlannedDate() { return plannedDate; }
     LocalDate getDoneDate() { return doneDate; }
     int getSortOrder() { return sortOrder; }
+
+    int getDayOrder() { return dayOrder; }
+
+    void setDayOrder(int dayOrder) { this.dayOrder = dayOrder; }
 }

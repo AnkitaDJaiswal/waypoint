@@ -74,7 +74,7 @@ class PlanningService {
         List<TaskView> weekTop = livePriorities(priorities.forWeek(week), weekTasks).stream()
                 .map(byId::get).map(TaskView::of).toList();
         return new DayView(date, week, date.equals(today()), views(list), livePriorities(priorities.forDay(date), list),
-                views(tasks.findUnfinishedBefore(date)), weekTop);
+                views(tasks.findUnfinishedPrioritiesBefore(date.toString())), weekTop);
     }
 
     // --- moves ---
@@ -134,6 +134,19 @@ class PlanningService {
         }
         priorities.setWeek(week, ids);
         return week(week);
+    }
+
+    /** Saves the order of a day's tasks, as dragged on the Today page. Tasks not listed keep their place after. */
+    DayView setDayOrder(LocalDate day, List<Long> taskIds) {
+        List<Long> ids = new ArrayList<>(new LinkedHashSet<>(taskIds == null ? List.of() : taskIds));
+        Map<Long, Task> onDay = tasks.findByDay(day).stream().collect(Collectors.toMap(Task::getId, Function.identity()));
+        int i = 0;
+        for (Long id : ids) {
+            Task t = onDay.get(id);
+            if (t == null) throw new IllegalArgumentException("Task " + id + " isn't planned for " + day);
+            t.setDayOrder(i++);
+        }
+        return day(day);
     }
 
     /** Sets the day's top 3. Any task chosen is planned onto that day if it was not already. */
