@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  * Talks to a stand-in Ollama server on this computer, to check what Waypoint really sends:
  * the chosen model, thinking off, and a JSON schema that constrains the answer.
  */
-class OllamaLocalModelTests {
+class OllamaModelTests {
 
     record Answer(String title, Double targetValue) {
     }
@@ -54,20 +54,40 @@ class OllamaLocalModelTests {
         ex.close();
     }
 
-    private OllamaLocalModel model() {
-        return new OllamaLocalModel(new AiProperties("http://127.0.0.1:" + server.getAddress().getPort(), "qwen3.5:4b"));
+    String chosen = "qwen3.5:4b";
+
+    private OllamaModel model() {
+        return model(server.getAddress().getPort());
+    }
+
+    /** Preferences backed by a map instead of the database: only the chosen model matters here. */
+    private OllamaModel model(int port) {
+        AiProperties properties = new AiProperties("http://127.0.0.1:" + port, "qwen3.5:4b");
+        AiPreferences preferences = new AiPreferences(null, properties) {
+            @Override
+            String localModel() {
+                return chosen;
+            }
+        };
+        return new OllamaModel(properties, preferences);
     }
 
     @Test
     void listsInstalledModels() {
-        LocalModel.Status status = model().status();
+        LanguageModel.Status status = model().status();
         assertThat(status.running()).isTrue();
+        assertThat(status.ready()).isTrue();
         assertThat(status.installedModels()).containsExactly("qwen3.5:4b");
+
+        chosen = "llama3.2:3b";
+        assertThat(model().status().ready()).isFalse();
+        assertThat(model().status().problem()).contains("llama3.2:3b");
     }
 
     @Test
     void asksForStructuredAnswerWithSchemaAndNoThinking() {
-        Answer a = model().structured("qwen3.5:2b", "Be a coach", "Goal idea: run more", Answer.class);
+        chosen = "qwen3.5:2b";
+        Answer a = model().structured("Be a coach", "Goal idea: run more", Answer.class);
 
         assertThat(a.title()).isEqualTo("Run 500 km in 2027");
         assertThat(a.targetValue()).isEqualTo(500.0);
@@ -82,15 +102,16 @@ class OllamaLocalModelTests {
     @Test
     void plainTextAnswer() {
         reply = "You finished more tasks this week.";
-        assertThat(model().text("qwen3.5:4b", "Coach", "facts")).isEqualTo("You finished more tasks this week.");
+        assertThat(model().text("Coach", "facts")).isEqualTo("You finished more tasks this week.");
     }
 
     @Test
     void reportsNotRunningWhenNothingListens() {
         int port = server.getAddress().getPort();
         server.stop(0);
-        LocalModel m = new OllamaLocalModel(new AiProperties("http://127.0.0.1:" + port, "qwen3.5:4b"));
+        LanguageModel m = model(port);
         assertThat(m.status().running()).isFalse();
+        assertThat(m.status().problem()).contains("Ollama");
     }
 
     @Test

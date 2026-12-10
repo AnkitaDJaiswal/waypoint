@@ -236,7 +236,7 @@ function SuggestionBox({ s, area, onAcceptTask, onEdit, onNote, onDismiss }: {
   const where = s.kind === 'TASK' && s.when ? (s.backlogMonth && s.when === 'NEXT_MONTH' ? `for ${formatMonthLong(s.backlogMonth)}` : WHEN_TEXT[s.when]) : '';
   return (
     <div className="ai-box">
-      <span className="ai-label">Local AI suggests</span>
+      <span className="ai-label">AI suggests</span>
       <div>
         {s.kind === 'TASK' && <>A task {where}{area && <> in <b>{area}</b></>}: <b>{s.title}</b></>}
         {s.kind === 'GOAL' && <>A goal{area && <> in <b>{area}</b></>}: <b>{s.title}</b></>}

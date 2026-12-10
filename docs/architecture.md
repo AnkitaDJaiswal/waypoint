@@ -225,16 +225,31 @@ classDiagram
         +explain(period)
         +vision(year)
     }
-    class LocalModel {
+    class LanguageModel {
         <<interface>>
+        +provider() AiProvider
         +status() Status
-        +structured(model, system, user, Class~T~) T
-        +text(model, system, user) String
+        +structured(system, user, Class~T~) T
+        +text(system, user) String
     }
-    class OllamaLocalModel {
+    class ModelSelector {
+        <<strategy>>
+        +current() LanguageModel
+    }
+    class FallbackModel {
+        <<chain of responsibility>>
+        first, next
+    }
+    class OllamaModel {
         Spring AI ChatClient
         no proxy, loopback only
     }
+    class CloudModel {
+        <<abstract>>
+        API key from env var
+    }
+    class OpenAiModel
+    class ClaudeModel
     class FakeModel {
         <<test>>
     }
@@ -244,13 +259,19 @@ classDiagram
         requireLocal(url)
     }
     AiController --> AiService
-    AiService --> LocalModel
-    LocalModel <|.. OllamaLocalModel
-    LocalModel <|.. FakeModel
-    OllamaLocalModel --> AiProperties
+    AiService --> ModelSelector
+    ModelSelector --> LanguageModel
+    LanguageModel <|.. OllamaModel
+    LanguageModel <|.. CloudModel
+    CloudModel <|-- OpenAiModel
+    CloudModel <|-- ClaudeModel
+    LanguageModel <|.. FallbackModel
+    LanguageModel <|.. FakeModel
+    FallbackModel --> LanguageModel : first, next
+    OllamaModel --> AiProperties
 ```
 
-`AiService` depends on the `LocalModel` interface, not on Ollama. Tests plug in a fake, and changing the model provider is a one-class change. `AiProperties` checks at startup that the AI address is a loopback address.
+`AiService` depends on the `LanguageModel` interface, not on any vendor. `ModelSelector` picks the model from the provider chosen in Settings: local Ollama by default, or, after an explicit opt-in, OpenAI or Claude wrapped in a `FallbackModel` chain so that a failed cloud call is answered by the local model ([ADR 0008](adr/0008-optional-cloud-ai-providers.md)). Tests plug in fakes. `AiProperties` checks at startup that the Ollama address is a loopback address.
 
 ### 4.4 Cross-cutting: undo and redo
 
@@ -303,7 +324,7 @@ sequenceDiagram
     participant UI as React
     participant AI as AiService
     participant P as PlanningApi / Insights
-    participant M as LocalModel (Ollama, 127.0.0.1)
+    participant M as LanguageModel (Ollama by default)
     You->>UI: "Suggest my top 3"
     UI->>AI: POST /api/ai/top3/{date}
     AI->>P: read today's and this week's tasks
@@ -438,13 +459,13 @@ Not drawn: `routine_month_plan`, `day_rating`, `day_note`, `activity_day`, `brai
 | --- | --- |
 | **Single responsibility** | Controllers only map HTTP; services hold rules; `GoalProgress` only does progress maths. |
 | **Open/closed** | New modules react to `MilestonesRemoved` without changing Goals. New tables get undo automatically. |
-| **Dependency inversion** | `AiService` depends on the `LocalModel` interface; Ollama is a detail behind it. |
+| **Dependency inversion** | `AiService` depends on the `LanguageModel` interface; Ollama, OpenAI and Claude are details behind it. |
 | **Interface segregation** | Other modules see `GoalsApi` (three read methods), not the whole `GoalService`. |
 | **Encapsulation** | Entities, repositories and services are package-private; Spring Modulith fails the build if that is broken. |
 | **Facade** | `GoalsApi` and `PlanningApi` are small facades over each module. |
 | **Observer (events)** | `ApplicationEventPublisher` and `@EventListener` between Goals and Planning. |
-| **Strategy** | `ProgressKind` ADD vs SET decides how a progress entry changes a goal's value. |
-| **Template / chain of responsibility** | Servlet filters (`UndoRecordingFilter`, `ActivityStreak`) wrap every request. |
+| **Strategy** | `ProgressKind` ADD vs SET decides how a progress entry changes a goal's value. `ModelSelector` picks the `LanguageModel` (local, OpenAI, Claude) chosen in Settings. |
+| **Template / chain of responsibility** | Servlet filters (`UndoRecordingFilter`, `ActivityStreak`) wrap every request. `FallbackModel` passes a failed cloud AI request on to the local model. `CloudModel` holds what OpenAI and Claude share. |
 | **DTOs as records** | Request and view types are immutable Java `record`s; entities never leave a module. |
 | **Testable time** | One `Clock` bean, so tests pin "today". |
 | **Fail fast** | `AiProperties` refuses a non-local AI address at startup. |
@@ -456,7 +477,7 @@ Not drawn: `routine_month_plan`, `day_rating`, `day_note`, `activity_day`, `brai
 | Architecture | `ModularityTests` | Module boundaries and no cycles; also writes PlantUML module diagrams to `target/spring-modulith-docs`. |
 | API / integration | `GoalsApiTests`, `PlanningApiTests`, `RoutinesAndInsightsTests`, `HistoryApiTests`, `VisionApiTests`, `AiApiTests` | Real HTTP calls through MockMvc against a real SQLite database in a temporary folder. |
 | Safety | `FreshInstallTests`, `DataSafetyTests`, `RestoreOnStartupTests` | An empty install works, data stays outside the code folder, restores never lose the old database. |
-| Unit | `GoalProgressTests`, `CalendarTests`, `OllamaLocalModelTests` | Pure logic such as progress maths and ISO week arithmetic. |
+| Unit | `GoalProgressTests`, `CalendarTests`, `OllamaModelTests`, `CloudModelTests`, `FallbackModelTests` | Pure logic such as progress maths and ISO week arithmetic. |
 
 [GitHub Actions](../.github/workflows/ci.yml) runs the tests and the full React + jar build on every push and pull request.
 
