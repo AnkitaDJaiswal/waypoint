@@ -1,6 +1,8 @@
 package app.waypoint.backup;
 
 import app.waypoint.system.WaypointProperties;
+import app.waypoint.vision.VisionImages;
+import java.util.HashMap;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -62,6 +64,11 @@ class BackupService {
                 zip.putNextEntry(new ZipEntry("data.json"));
                 zip.write(json.writerWithDefaultPrettyPrinter().writeValueAsBytes(tables()));
                 zip.closeEntry();
+                for (Path picture : pictures()) {
+                    zip.putNextEntry(new ZipEntry(VisionImages.FOLDER + "/" + picture.getFileName()));
+                    Files.copy(picture, zip);
+                    zip.closeEntry();
+                }
                 zip.putNextEntry(new ZipEntry("README.txt"));
                 zip.write(readme().getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
@@ -83,10 +90,15 @@ class BackupService {
     /** Checks the uploaded backup and stages it to be swapped in at the next start. */
     void stageRestore(InputStream upload) {
         byte[] db = null;
+        Map<String, byte[]> pictures = new HashMap<>();
+        String prefix = VisionImages.FOLDER + "/";
         try (ZipInputStream zip = new ZipInputStream(upload)) {
             for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
                 if (e.getName().equals("waypoint.db")) {
                     db = zip.readAllBytes();
+                } else if (e.getName().startsWith(prefix)
+                        && VisionImages.NAME.matcher(e.getName().substring(prefix.length())).matches()) {
+                    pictures.put(e.getName().substring(prefix.length()), zip.readAllBytes());
                 }
             }
         } catch (IOException e) {
@@ -99,6 +111,11 @@ class BackupService {
             throw new IllegalArgumentException("The database inside the backup is damaged");
         }
         try {
+            // Pictures have unique names, so adding them now is safe even if the restore is cancelled.
+            Path folder = Files.createDirectories(dataDir.resolve(VisionImages.FOLDER));
+            for (Map.Entry<String, byte[]> p : pictures.entrySet()) {
+                if (!Files.exists(folder.resolve(p.getKey()))) Files.write(folder.resolve(p.getKey()), p.getValue());
+            }
             Path staging = dataDir.resolve(RestoreOnStartup.PENDING + ".part");
             Files.write(staging, db);
             Files.move(staging, dataDir.resolve(RestoreOnStartup.PENDING),
@@ -120,6 +137,14 @@ class BackupService {
         }
     }
 
+    private List<Path> pictures() throws IOException {
+        Path folder = dataDir.resolve(VisionImages.FOLDER);
+        if (!Files.isDirectory(folder)) return List.of();
+        try (var files = Files.list(folder)) {
+            return files.filter(f -> VisionImages.NAME.matcher(f.getFileName().toString()).matches()).sorted().toList();
+        }
+    }
+
     private Map<String, List<Map<String, Object>>> tables() {
         Map<String, List<Map<String, Object>>> out = new LinkedHashMap<>();
         List<String> names = jdbc.queryForList("""
@@ -138,6 +163,7 @@ class BackupService {
                 waypoint.db  The complete database. Restore it from Waypoint's Settings page,
                              or copy it into your data folder as waypoint.db while Waypoint is stopped.
                 data.json    A readable copy of the same data, one list per table, for your own use.
+                vision/      The pictures on your vision boards.
                 """.formatted(LocalDateTime.now(clock).withNano(0));
     }
 }

@@ -61,6 +61,11 @@ class AiController {
         return ai.top3(date);
     }
 
+    @PostMapping("/vision/{year}")
+    AiService.VisionDesign vision(@PathVariable int year) {
+        return ai.vision(year);
+    }
+
     @PostMapping("/explain")
     AiService.Explanation explain(@RequestParam(defaultValue = "week") String period) {
         InsightsService.Period p;

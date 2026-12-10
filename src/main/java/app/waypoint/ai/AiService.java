@@ -72,6 +72,18 @@ class AiService {
     record Top3(List<Pick> picks, String note) {
     }
 
+    record VisionTileAnswer(int number, String affirmation, String imageIdea) {
+    }
+
+    record VisionAnswer(String theme, List<VisionTileAnswer> tiles) {
+    }
+
+    record VisionTileIdea(long goalId, String title, long lifeAreaId, String affirmation, String imageIdea) {
+    }
+
+    record VisionDesign(int year, String theme, List<VisionTileIdea> tiles) {
+    }
+
     record Explanation(String period, String text) {
     }
 
@@ -315,6 +327,63 @@ class AiService {
         } catch (RuntimeException e) {
             throw new AiUnavailableException("The local AI couldn't answer this time. Please try again.", e);
         }
+    }
+
+    // ---------- 5. Vision board design ----------
+
+    private record GoalLine(long id, String title, long areaId, String area, String description) {
+    }
+
+    /** Suggests a theme for the year and, for each goal, an affirmation and a picture idea. Nothing is saved. */
+    VisionDesign vision(int year) {
+        if (year < 2000 || year > 2100) throw new IllegalArgumentException("Pick a year between 2000 and 2100");
+        List<GoalLine> goals = jdbc.query("""
+                select g.id, g.title, g.life_area_id, a.name, g.description from goal g
+                join life_area a on a.id = g.life_area_id
+                where g.year = ? and g.status <> 'ABANDONED'
+                order by a.sort_order, a.id, g.sort_order, g.id""",
+                (rs, i) -> new GoalLine(rs.getLong(1), rs.getString(2), rs.getLong(3), rs.getString(4), rs.getString(5)),
+                year);
+        if (goals.isEmpty()) throw new IllegalArgumentException("Add some goals for " + year + " first, then design the board");
+        StringBuilder list = new StringBuilder();
+        for (int i = 0; i < goals.size(); i++) {
+            GoalLine g = goals.get(i);
+            list.append(i + 1).append(". [").append(g.area()).append("] ").append(g.title());
+            if (g.description() != null && !g.description().isBlank()) {
+                String d = g.description().strip();
+                list.append(" (").append(d.length() > 160 ? d.substring(0, 160) + "…" : d).append(')');
+            }
+            list.append('\n');
+        }
+        String system = """
+                You help someone design their personal vision board for %d in a private planner app.
+                For EVERY numbered goal, return one tile with:
+                - number: the goal's number.
+                - affirmation: one short sentence in the present tense, first person, as if it is already true,
+                  warm and believable, at most 12 words. Example: "I run three times a week and feel strong."
+                - imageIdea: a concrete picture to look for, at most 10 words, e.g. "sunrise trail run by the sea".
+                theme: a short theme for the year, at most 6 words, drawn from all the goals.
+                No emojis. No markdown.
+                """.formatted(year);
+        VisionAnswer a = ask(system, "Goals:\n" + list, VisionAnswer.class);
+        Map<Integer, VisionTileAnswer> byNumber = new LinkedHashMap<>();
+        if (a.tiles() != null) {
+            a.tiles().stream().filter(t -> t != null).forEach(t -> byNumber.putIfAbsent(t.number(), t));
+        }
+        List<VisionTileIdea> tiles = new ArrayList<>();
+        for (int i = 0; i < goals.size(); i++) {
+            GoalLine g = goals.get(i);
+            VisionTileAnswer t = byNumber.get(i + 1);
+            tiles.add(new VisionTileIdea(g.id(), g.title(), g.areaId(), t == null ? null : trimmed(t.affirmation()),
+                    t == null ? null : trimmed(t.imageIdea())));
+        }
+        return new VisionDesign(year, trimmed(a.theme()), tiles);
+    }
+
+    private static String trimmed(String s) {
+        if (s == null || s.isBlank()) return null;
+        String t = s.strip().replaceAll("^\"|\"$", "").strip();
+        return t.isEmpty() ? null : t.length() > 300 ? t.substring(0, 300) : t;
     }
 
     // ---------- helpers ----------

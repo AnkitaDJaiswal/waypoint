@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
-import Placeholder from './pages/Placeholder';
 import Settings from './pages/Settings';
 import GoalsPage from './pages/goals/GoalsPage';
 import GoalDetailPage from './pages/goals/GoalDetailPage';
@@ -10,9 +9,9 @@ import BacklogPage from './pages/planning/BacklogPage';
 import BrainDumpPage from './pages/braindump/BrainDumpPage';
 import RoutinesPage from './pages/routines/RoutinesPage';
 import DashboardPage from './pages/insights/DashboardPage';
+import VisionPage from './pages/vision/VisionPage';
 import Toasts from './components/Toast';
 import QuickCapture from './components/QuickCapture';
-import { SCREENS } from './screens';
 
 export default function App() {
   return (
@@ -29,9 +28,7 @@ export default function App() {
           <Route path="/goals/:id" element={<GoalDetailPage />} />
           <Route path="/routines" element={<RoutinesPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
-          {SCREENS.filter((s) => s.phase > 3).map((s) => (
-            <Route key={s.path} path={s.path} element={<Placeholder title={s.label} purpose={s.purpose} phase={s.phase} />} />
-          ))}
+          <Route path="/vision" element={<VisionPage />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
