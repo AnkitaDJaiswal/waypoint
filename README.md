@@ -65,3 +65,7 @@ Waypoint is a **modular monolith**: one Spring Boot application split into modul
 - **Screens:** React with TypeScript, built by Vite in `frontend/` and packaged into the same jar.
 
 Database changes are always made with a new numbered Flyway migration, never by editing an old one, so existing data upgrades safely.
+
+## Troubleshooting
+
+**"Port 8765 was already in use"**: another copy of Waypoint is probably still running. Press Ctrl+C in its Terminal window, or find it with `lsof -i :8765` and stop it with `kill <PID>`. To use a different port instead, start with `WAYPOINT_PORT=8766 ./mvnw spring-boot:run` and open <http://localhost:8766>. Run only one copy at a time, since both would share the same database.
