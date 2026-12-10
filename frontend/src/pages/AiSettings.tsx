@@ -23,7 +23,7 @@ export default function AiSettings() {
     <div className="panel">
       <h2>Local AI</h2>
       <p className="muted small">
-        Optional helpers: make a goal SMART, sort your brain dump, suggest today's top 3 and explain your trends.
+        Optional helpers: make a goal SMART, sort My Brain Dump, suggest today's top 3 and explain your trends.
         They run on this Mac through Ollama. Nothing you write is sent to the internet, and nothing is saved until you accept it.
       </p>
 
@@ -39,7 +39,7 @@ export default function AiSettings() {
             {s.ready && <span>Ready, using <b>{s.model}</b>.</span>}
             {!s.running && <span>Ollama isn't running on this Mac.</span>}
             {s.running && !s.modelInstalled && <span>Ollama is running, but <b>{s.model}</b> isn't downloaded yet.</span>}
-            <button onClick={load} disabled={checking}>{checking ? 'Checking…' : 'Check again'}</button>
+            <button onClick={load} disabled={checking}>{checking ? 'Checking…' : 'Check Again'}</button>
           </div>
 
           <label className="month-pick">

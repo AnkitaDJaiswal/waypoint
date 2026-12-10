@@ -58,7 +58,7 @@ export default function BrainDumpPage() {
 
   return (
     <section>
-      <h1>Brain dump</h1>
+      <h1>My Brain Dump</h1>
       <p className="muted">Write whatever is on your mind. Later, turn each thought into a task or a goal, keep it as a note, or let it go.</p>
 
       <form
@@ -164,14 +164,14 @@ export default function BrainDumpPage() {
             <div className="actions">
               {(e.status === 'NEW' || e.status === 'NOTE') && (
                 <>
-                  <button onClick={() => setConverting({ id: e.id, kind: 'task' })}>Make task</button>
-                  <button onClick={() => setConverting({ id: e.id, kind: 'goal' })}>Make goal</button>
+                  <button onClick={() => setConverting({ id: e.id, kind: 'task' })}>Make Task</button>
+                  <button onClick={() => setConverting({ id: e.id, kind: 'goal' })}>Make Goal</button>
                 </>
               )}
-              {e.status === 'NEW' && <button onClick={() => run(() => api.entryAsNote(e.id))}>Keep as note</button>}
+              {e.status === 'NEW' && <button onClick={() => run(() => api.entryAsNote(e.id))}>Keep as Note</button>}
               {e.status === 'NEW' && <button onClick={() => run(() => api.dismissEntry(e.id))}>Dismiss</button>}
               {e.status === 'NEW' && aiReady && !suggestions[e.id] && <AiButton label="Suggest" busyLabel="Reading…" onClick={() => suggest(e.id)} />}
-              {e.status !== 'NEW' && <button onClick={() => run(() => api.reopenEntry(e.id))}>Back to inbox</button>}
+              {e.status !== 'NEW' && <button onClick={() => run(() => api.reopenEntry(e.id))}>Back to Inbox</button>}
               {e.status !== 'NEW' && <button className="danger-link" onClick={() => run(() => api.deleteEntry(e.id))}>Delete</button>}
             </div>
           )}
@@ -222,7 +222,7 @@ function ToTaskForm({ entry, areas, suggestion, onSubmit, onCancel }: {
         <option value="">No area</option>
         {areas.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
-      <button type="submit" className="primary" disabled={!title.trim()}>Create task</button>
+      <button type="submit" className="primary" disabled={!title.trim()}>Create Task</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </form>
   );
@@ -244,11 +244,11 @@ function SuggestionBox({ s, area, onAcceptTask, onEdit, onNote, onDismiss }: {
       </div>
       {s.reason && <div className="muted small">{s.reason}</div>}
       <div className="actions">
-        {s.kind === 'TASK' && <button className="primary" onClick={onAcceptTask}>Create this task</button>}
-        {s.kind === 'TASK' && <button onClick={onEdit}>Edit first</button>}
-        {s.kind === 'GOAL' && <button className="primary" onClick={onEdit}>Make this a goal</button>}
-        {s.kind === 'NOTE' && <button className="primary" onClick={onNote}>Keep as note</button>}
-        <button onClick={onDismiss}>Not this</button>
+        {s.kind === 'TASK' && <button className="primary" onClick={onAcceptTask}>Create This Task</button>}
+        {s.kind === 'TASK' && <button onClick={onEdit}>Edit First</button>}
+        {s.kind === 'GOAL' && <button className="primary" onClick={onEdit}>Make This a Goal</button>}
+        {s.kind === 'NOTE' && <button className="primary" onClick={onNote}>Keep as Note</button>}
+        <button onClick={onDismiss}>Not This</button>
       </div>
     </div>
   );

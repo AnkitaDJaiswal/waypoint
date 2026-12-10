@@ -100,7 +100,7 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
       </label>
       {aiReady && (
         <div className="actions">
-          <AiButton label={draft ? 'Try again' : 'Make it SMART'} busyLabel="Writing a SMART goal…" onClick={makeSmart} />
+          <AiButton label={draft ? 'Try Again' : 'Make It SMART'} busyLabel="Writing a SMART goal…" onClick={makeSmart} />
           {!draft && <span className="muted small">Write a rough idea above, and the local AI fills in the number, unit, date and plan.</span>}
         </div>
       )}

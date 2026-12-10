@@ -25,7 +25,7 @@ export default function LifeAreasSettings() {
 
   return (
     <div className="panel">
-      <h2>Life areas</h2>
+      <h2>Life Areas</h2>
       <p className="muted small">Every goal belongs to one area. Archive an area you no longer use; its history stays.</p>
       <ul className="area-list">
         {areas.map((a, i) => (
@@ -63,7 +63,7 @@ export default function LifeAreasSettings() {
       >
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="New area colour" />
         <input placeholder="New life area, e.g. Learning" value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="submit">Add area</button>
+        <button type="submit">Add Area</button>
       </form>
       {error && <p className="error-text">{error}</p>}
     </div>

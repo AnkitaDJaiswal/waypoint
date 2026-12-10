@@ -44,7 +44,7 @@ export default function TodayRoutines({ date }: { date: string }) {
           </div>
         ))}
       </div>
-      <p className="muted small"><Link to={`/routines?month=${month}`}>See the whole month</Link></p>
+      <p className="muted small"><Link to={`/routines?month=${month}`}>See the Whole Month</Link></p>
     </div>
   );
 }

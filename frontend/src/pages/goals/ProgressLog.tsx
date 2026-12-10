@@ -25,7 +25,7 @@ export default function ProgressLog({ goal, onChanged, onError }: Props) {
 
   return (
     <div className="panel">
-      <h2>Progress log</h2>
+      <h2>Progress Log</h2>
       <form className="add-row" onSubmit={submit}>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
         <select value={kind} onChange={(e) => setKind(e.target.value as 'ADD' | 'SET')} aria-label="Kind">

@@ -133,13 +133,13 @@ export default function TaskItem({
           <button className="menu-button" aria-haspopup="menu" aria-expanded={open} aria-label="Move or change task" onClick={() => setOpen(!open)}>⋯</button>
           {open && (
             <div className="menu-list" role="menu" onMouseLeave={() => setOpen(false)}>
-              {onRename && <button role="menuitem" onClick={() => { setOpen(false); setEditing(true); }}>Edit title</button>}
+              {onRename && <button role="menuitem" onClick={() => { setOpen(false); setEditing(true); }}>Edit Title</button>}
               {actions.map((a) => (
                 <button key={a.label} role="menuitem" className={a.danger ? 'danger-link' : ''} onClick={() => { setOpen(false); a.run(); }}>
                   {a.label}
                 </button>
               ))}
-              {onDelete && <button role="menuitem" className="danger-link" onClick={() => { setOpen(false); onDelete(); }}>Delete task</button>}
+              {onDelete && <button role="menuitem" className="danger-link" onClick={() => { setOpen(false); onDelete(); }}>Delete Task</button>}
               {onPickDay && (
                 <label className="menu-date">
                   Pick a day

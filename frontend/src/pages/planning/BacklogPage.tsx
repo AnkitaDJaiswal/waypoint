@@ -51,20 +51,20 @@ export default function BacklogPage() {
     ...view.weeks
       .filter((w) => w.week !== t.plannedWeek)
       .map((w) => ({ label: `Plan into week ${Number(w.week.slice(6))} (${formatRange(w.start, w.end)})`, run: () => run(() => api.moveTask(t.id, { to: 'WEEK', week: w.week })) })),
-    ...(t.plannedWeek ? [{ label: 'Back to backlog', run: () => run(() => api.moveTask(t.id, { to: 'MONTH', month })) }] : []),
-    { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+    ...(t.plannedWeek ? [{ label: 'Back to Backlog', run: () => run(() => api.moveTask(t.id, { to: 'MONTH', month })) }] : []),
+    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
   return (
     <section className="wide">
       <header className="page-head">
         <div>
-          <h1>{formatMonthLong(month)} backlog</h1>
+          <h1>{formatMonthLong(month)} Backlog</h1>
           <p className="muted">{total === 0 ? 'No tasks yet' : `${doneTotal} of ${total} done · ${unplanned.length} not planned into a week`}</p>
         </div>
         <div className="year-switch" role="group" aria-label="Month">
           <button onClick={() => setParams({ month: addMonths(month, -1) })} aria-label="Previous month">‹</button>
-          {month !== todayIso().slice(0, 7) && <button onClick={() => setParams({})}>This month</button>}
+          {month !== todayIso().slice(0, 7) && <button onClick={() => setParams({})}>This Month</button>}
           <button onClick={() => setParams({ month: addMonths(month, 1) })} aria-label="Next month">›</button>
         </div>
       </header>
@@ -73,7 +73,7 @@ export default function BacklogPage() {
 
       {view.leftovers.length > 0 && (
         <div className="panel attention">
-          <h2>Left over from earlier months</h2>
+          <h2>Left Over from Earlier Months</h2>
           <p className="muted small">Open tasks that never made it into a week. Bring them into {formatMonthLong(month)}, or drop them.</p>
           {visible(view.leftovers).map((t) => (
             <TaskItem
@@ -85,7 +85,7 @@ export default function BacklogPage() {
               onDelete={() => deleteTasks([t])}
               actions={[
                 { label: `Move to ${formatMonthLong(month)}`, run: () => run(() => api.moveTask(t.id, { to: 'MONTH', month })) },
-                { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+                { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
               ]}
             />
           ))}
@@ -95,7 +95,7 @@ export default function BacklogPage() {
       <div className="backlog-layout">
         <DropZone className="panel" label="Backlog, not planned" onDropTask={(id) => run(() => api.moveTask(id, { to: 'MONTH', month }))}>
           <div className="panel-head">
-            <h2>Not planned yet</h2>
+            <h2>Not Planned Yet</h2>
             <input type="search" className="find" placeholder="Find a task" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find a task" />
           </div>
           {unplanned.length === 0 && <p className="empty">{needle ? 'No tasks match.' : 'Everything is planned into a week.'}</p>}
@@ -116,7 +116,7 @@ export default function BacklogPage() {
           >
             <input placeholder="Add a task to this month" value={title} onChange={(e) => setTitle(e.target.value)} />
             <select value={areaId} onChange={(e) => setAreaId(e.target.value)} aria-label="Life area">
-              <option value="">No area</option>
+              <option value="">No Area</option>
               {areas.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
             <button type="submit">Add</button>

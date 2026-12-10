@@ -23,7 +23,7 @@ export default function DayNote({ date, note, isToday, onSave }: { date: string;
     if (isToday && !evening) return null;
     return (
       <button type="button" className="link-button day-note-link" onClick={() => { setText(''); setEditing(true); }}>
-        ✎ Add one line about {isToday ? 'today' : 'this day'}
+        ✎ Add One Line About {isToday ? 'Today' : 'This Day'}
       </button>
     );
   }

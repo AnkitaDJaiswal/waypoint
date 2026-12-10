@@ -83,7 +83,7 @@ export default function WeekPage() {
   const star = (t: Task) => {
     const on = view.priorities.includes(t.id);
     if (!on && view.priorities.length >= 5) return undefined;
-    return { on, label: on ? 'Remove from top 5' : 'Add to top 5', toggle: () => setTop(on ? view.priorities.filter((id) => id !== t.id) : [...view.priorities, t.id]) };
+    return { on, label: on ? 'Remove from Top 5' : 'Add to Top 5', toggle: () => setTop(on ? view.priorities.filter((id) => id !== t.id) : [...view.priorities, t.id]) };
   };
 
   // --- drag to reorder: inside a day, between days, and in the top 5 ---
@@ -119,9 +119,9 @@ export default function WeekPage() {
   };
 
   const actions = (t: Task): TaskAction[] => [
-    ...(t.plannedDate ? [{ label: 'Remove from its day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) }] : []),
-    { label: 'Back to month backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-    { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+    ...(t.plannedDate ? [{ label: 'Remove from Its Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) }] : []),
+    { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
   const item = (t: Task, list: string, index: number, length: number, note?: string) => (
     <div key={t.id} {...sort.item(t.id, list, index)} className={`sortable ${sort.marker(list, index, length)}`}>
@@ -171,7 +171,7 @@ export default function WeekPage() {
           <h1>Week {Number(week.slice(6))}</h1>
           <p className="muted">
             {formatRange(view.week.start, view.week.end)} ·{' '}
-            <Link to={`/backlog?month=${view.month}`}>{formatMonthLong(view.month)} backlog</Link>
+            <Link to={`/backlog?month=${view.month}`}>{formatMonthLong(view.month)} Backlog</Link>
           </p>
         </div>
         <div className="head-tools">
@@ -181,15 +181,15 @@ export default function WeekPage() {
         </div>
         <div className="year-switch" role="group" aria-label="Week">
           <button onClick={() => goWeek(-7)} aria-label="Previous week">‹</button>
-          {week !== isoWeek(today) && <button onClick={() => setParams({})}>This week</button>}
+          {week !== isoWeek(today) && <button onClick={() => setParams({})}>This Week</button>}
           <button onClick={() => goWeek(7)} aria-label="Next week">›</button>
         </div>
         </div>
       </header>
 
       <div className="progress-card">
-      <StatusProgress tasks={top} label="Top 5 priorities" />
-      <StatusProgress tasks={tasks} label="Week progress" />
+      <StatusProgress tasks={top} label="Top 5 Priorities" />
+      <StatusProgress tasks={tasks} label="Week Progress" />
       <div className="status-summary">
         <span className="status-count status-open"><b>{toDo}</b> To Do</span>
         <span className="status-count status-in-progress"><b>{inProgress}</b> In Progress</span>
@@ -201,7 +201,7 @@ export default function WeekPage() {
 
       <div className="panel accent-amber" {...sort.area('top5', top.length)}>
         <div className="panel-head">
-          <h2>Top 5 priorities <span className="muted small">{top.length} of 5</span></h2>
+          <h2>Top 5 Priorities <span className="muted small">{top.length} of 5</span></h2>
           {top.length < 5 && (
             <AddPriority
               week={week}
@@ -223,7 +223,7 @@ export default function WeekPage() {
 
       {view.unfinishedEarlier.length > 0 && (
         <div className="panel attention accent-red">
-          <h2>Top 3 not finished on earlier days <span className="muted small">{view.unfinishedEarlier.length}</span></h2>
+          <h2>Top 3 Not Finished on Earlier Days <span className="muted small">{view.unfinishedEarlier.length}</span></h2>
           <p className="muted small">These stay where they are until you decide. Drag one onto a day below or into the top 5, pick a new day, send it back to the backlog, or drop it.</p>
           {view.unfinishedEarlier.map((t) => (
             <TaskItem
@@ -238,9 +238,9 @@ export default function WeekPage() {
               onStatus={(status) => run(() => api.updateTask(t.id, { status }))}
               onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
               actions={[
-                { label: 'Move to today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
-                { label: 'Back to month backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-                { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+                { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
+                { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+                { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
               ]}
               onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
             />
@@ -258,12 +258,12 @@ export default function WeekPage() {
           ))}
         </div>
         <select value={filter.area} onChange={(e) => setFilter({ ...filter, area: e.target.value })} aria-label="Life area">
-          <option value="">All life areas</option>
+          <option value="">All Life Areas</option>
           {areaNames.map((n) => <option key={n} value={n}>{n}</option>)}
-          <option value="-">No life area</option>
+          <option value="-">No Life Area</option>
         </select>
         <input type="search" placeholder="Find a task" value={filter.text} onChange={(e) => setFilter({ ...filter, text: e.target.value })} aria-label="Find a task" />
-        {filtering && <button className="link-button" onClick={() => setFilter(NO_FILTER)}>Clear filters</button>}
+        {filtering && <button className="link-button" onClick={() => setFilter(NO_FILTER)}>Clear Filters</button>}
       </div>
 
       {layout === 'table' ? (
@@ -281,7 +281,7 @@ export default function WeekPage() {
       ) : (
       <>
       <div className={`panel drop-list ${sort.isOver('none') ? 'over' : ''}`} {...sort.area('none', unscheduledShown.length)}>
-        <h2>This week, no day yet</h2>
+        <h2>This Week, No Day Yet</h2>
         {unscheduled.length === 0 && <p className="empty">Drag tasks here from a day, or add them from the <Link to={`/backlog?month=${view.month}`}>month backlog</Link>.</p>}
         {listItems('none', unscheduledShown)}
       </div>
@@ -377,9 +377,9 @@ function WeekTable({ tasks, days, today, context, priorities, onStatus, onDay, o
             <button className="status-pill status-done" onClick={() => { onStatus(selected, 'DONE'); clear(); }}>Done</button>
           </span>
           <select value="" aria-label="Move selected to a day" onChange={(e) => { if (e.target.value) { onDay(selected, e.target.value === '-' ? null : e.target.value); clear(); } }}>
-            <option value="">Move to day…</option>
+            <option value="">Move to Day…</option>
             {days.map((d) => <option key={d} value={d}>{weekdayShort(d)} {formatDate(d)}</option>)}
-            <option value="-">No day yet</option>
+            <option value="-">No Day Yet</option>
           </select>
           <button className="danger" onClick={() => { onDelete(selected); clear(); }}>Delete</button>
           <button className="link-button" onClick={clear}>Cancel</button>
@@ -411,7 +411,7 @@ function WeekTable({ tasks, days, today, context, priorities, onStatus, onDay, o
               <td className="muted">{context.areaName(t) ?? ''}</td>
               <td>
                 <select value={t.plannedDate ?? ''} onChange={(e) => onDay([t], e.target.value || null)} aria-label={`Day for ${t.title}`}>
-                  <option value="">No day yet</option>
+                  <option value="">No Day Yet</option>
                   {days.map((d) => <option key={d} value={d}>{weekdayShort(d)}</option>)}
                 </select>
               </td>

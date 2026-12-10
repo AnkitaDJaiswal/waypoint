@@ -34,7 +34,7 @@ export default function QuickCapture() {
       if (asTask) await api.createTask({ title: text.trim(), plannedDate: todayIso() });
       else await api.capture(text);
       setText('');
-      setMessage(asTask ? 'Added to today.' : 'Saved to your brain dump inbox.');
+      setMessage(asTask ? 'Added to today.' : 'Saved to My Brain Dump inbox.');
       window.dispatchEvent(new Event(asTask ? 'tasks-changed' : 'braindump-changed'));
     } catch (e) {
       setMessage((e as Error).message);
@@ -44,7 +44,7 @@ export default function QuickCapture() {
   return (
     <div className="overlay" onClick={() => setOpen(false)}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label="Quick capture" onClick={(e) => e.stopPropagation()}>
-        <h2>Quick capture</h2>
+        <h2>Quick Capture</h2>
         <textarea
           ref={box}
           rows={3}
@@ -59,8 +59,8 @@ export default function QuickCapture() {
           }}
         />
         <div className="actions">
-          <button className="primary" onClick={() => save(false)} disabled={!text.trim()}>Brain dump (Enter)</button>
-          <button onClick={() => save(true)} disabled={!text.trim()}>Task for today (Cmd+Enter)</button>
+          <button className="primary" onClick={() => save(false)} disabled={!text.trim()}>My Brain Dump (Enter)</button>
+          <button onClick={() => save(true)} disabled={!text.trim()}>Task for Today (Cmd+Enter)</button>
           <button onClick={() => setOpen(false)}>Close (Esc)</button>
         </div>
         {message && <p className="muted small">{message}</p>}

@@ -25,7 +25,7 @@ export default function QuickBrainDump() {
         }
       }}
     >
-      <h2>Brain dump</h2>
+      <h2>My Brain Dump</h2>
       <textarea
         rows={2}
         placeholder="Anything on your mind? Write it here and sort it later."
@@ -36,7 +36,7 @@ export default function QuickBrainDump() {
         }}
       />
       <div className="actions">
-        <button type="submit" disabled={!text.trim()}>Save to inbox</button>
+        <button type="submit" disabled={!text.trim()}>Save to Inbox</button>
         {saved && <span className="muted small">Saved. <Link to="/braindump">Open inbox</Link></span>}
         {error && <span className="error-text">{error}</span>}
       </div>

@@ -133,7 +133,7 @@ export default function MilestoneList({ goal, tasks, defaultMonth, lifeAreaId, o
       >
         <input placeholder="New milestone, e.g. First 100 km" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Milestone target date" />
-        <button type="submit">Add milestone</button>
+        <button type="submit">Add Milestone</button>
       </form>
     </div>
   );

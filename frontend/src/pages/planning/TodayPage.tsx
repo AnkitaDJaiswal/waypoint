@@ -53,7 +53,7 @@ export default function TodayPage() {
   const others = visible(day.tasks.filter((t) => !day.priorities.includes(t.id)));
   const doneCount = day.tasks.filter((t) => t.status === 'DONE').length;
   const roomInTop = top.length < 3;
-  const topTitle = day.today ? "Today's Top 3 priorities" : `Top 3 priorities for ${formatDate(date)}`;
+  const topTitle = day.today ? "Today's Top 3 Priorities" : `Top 3 Priorities for ${formatDate(date)}`;
   const rate = (stars: number | null) => {
     setDay({ ...day, rating: stars });
     run(() => api.rateDay(date, stars));
@@ -91,10 +91,10 @@ export default function TodayPage() {
   const toggle = (t: Task, done: boolean) => run(() => api.updateTask(t.id, { status: done ? 'DONE' : 'OPEN' }));
 
   const moves = (t: Task): TaskAction[] => [
-    { label: 'Move to next day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
-    { label: 'Keep in this week, no day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) },
-    { label: 'Back to month backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-    { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+    { label: 'Move to Next Day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
+    { label: 'Keep in This Week, No Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) },
+    { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
   return (
@@ -125,8 +125,8 @@ export default function TodayPage() {
 
       {day.tasks.length > 0 && (
         <div className="progress-card">
-          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 priorities" : 'Top 3 priorities'} tone="teal" />
-          <StatusProgress tasks={day.tasks} label={day.today ? "Today's progress" : 'Day progress'} tone="coral" />
+          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
+          <StatusProgress tasks={day.tasks} label={day.today ? "Today's Progress" : 'Day Progress'} tone="coral" />
         </div>
       )}
 
@@ -135,7 +135,7 @@ export default function TodayPage() {
           <h2>{topTitle}</h2>
           {aiReady && !top3 && (
             <AiButton
-              label={top.length ? 'Suggest a different top 3' : 'Suggest my top 3'}
+              label={top.length ? 'Suggest a Different Top 3' : 'Suggest My Top 3'}
               busyLabel="Looking at your plan…"
               onClick={async () => setTop3(await aiApi.top3(date))}
             />
@@ -159,10 +159,10 @@ export default function TodayPage() {
             <div className="actions">
               {top3.picks.length > 0 && (
                 <button className="primary" onClick={async () => { await setTop(top3.picks.map((p) => p.taskId)); setTop3(null); }}>
-                  Use these
+                  Use These
                 </button>
               )}
-              <button onClick={() => setTop3(null)}>{top3.picks.length ? 'Keep mine' : 'Close'}</button>
+              <button onClick={() => setTop3(null)}>{top3.picks.length ? 'Keep Mine' : 'Close'}</button>
             </div>
           </div>
         )}
@@ -178,7 +178,7 @@ export default function TodayPage() {
             {...quick(t)}
             note={`#${i + 1}`}
             onToggle={(done) => toggle(t, done)}
-            star={{ on: true, label: 'Remove from top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
+            star={{ on: true, label: 'Remove from Top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
           />
@@ -207,7 +207,7 @@ export default function TodayPage() {
             onStatus={(st) => setStatus(t, st)}
             {...quick(t)}
             onToggle={(done) => toggle(t, done)}
-            star={roomInTop ? { on: false, label: 'Add to top 3', toggle: () => setTop([...day.priorities, t.id]) } : undefined}
+            star={roomInTop ? { on: false, label: 'Add to Top 3', toggle: () => setTop([...day.priorities, t.id]) } : undefined}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
           />

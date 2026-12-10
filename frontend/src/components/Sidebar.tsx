@@ -40,7 +40,7 @@ export default function Sidebar() {
         ))}
       </ul>
       <div className="sidebar-foot">
-        <span className="muted small shortcut">Cmd+K quick capture</span>
+        <span className="muted small shortcut">Cmd+K Quick Capture</span>
         <NavLink to="/settings">Settings</NavLink>
       </div>
     </nav>
