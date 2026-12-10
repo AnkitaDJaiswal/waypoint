@@ -98,7 +98,7 @@ export default function TodayPage() {
   ];
 
   return (
-    <section>
+    <section className="wide">
       <header className="page-head">
         <div>
           <h1>{day.today ? 'Today' : formatLongDate(date)}</h1>
@@ -115,21 +115,9 @@ export default function TodayPage() {
         </div>
       </header>
 
-      {date <= todayIso() && (
-        <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
-          <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
-        </DayRating>
-      )}
-
-      {error && <div className="card error">{error}</div>}
-
-      {day.tasks.length > 0 && (
-        <div className="progress-card">
-          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
-          <StatusProgress tasks={day.tasks} label={day.today ? "Today's Progress" : 'Day Progress'} tone="coral" />
-        </div>
-      )}
-
+      <div className="today-grid">
+      <div className="today-main">
+      {error && <div className="card error first">{error}</div>}
       <div className="panel accent-amber" {...sort.area('top', top.length)}>
         <div className="panel-head">
           <h2>{topTitle}</h2>
@@ -234,8 +222,25 @@ export default function TodayPage() {
       </div>
 
       <TodayRoutines date={date} />
+      </div>
+
+      <aside className="today-side">
+      {date <= todayIso() && (
+        <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
+          <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+        </DayRating>
+      )}
+
+      {day.tasks.length > 0 && (
+        <div className="progress-card">
+          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
+          <StatusProgress tasks={day.tasks} label={day.today ? "Today's Progress" : 'Day Progress'} tone="coral" />
+        </div>
+      )}
 
       <QuickBrainDump />
+      </aside>
+      </div>
     </section>
   );
 }

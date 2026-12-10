@@ -670,3 +670,30 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 @media (prefers-color-scheme: dark) {
   .streak, .app-streak { color: #fdba74; background: #3b2413; }
 }
+
+/* Today: tasks on the left, day rating + progress + My Brain Dump on the right */
+.today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.today-main > :first-child { margin-top: 0; }
+.today-side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 20px; }
+.today-side > * { margin: 0 !important; }
+.today-side .day-rating { flex-direction: column; align-items: flex-start; gap: 6px; }
+.today-side .day-rating-label { min-width: 0; }
+.today-side .day-note-link { margin-left: 0; }
+.today-side .day-note-form { flex-wrap: wrap; }
+.today-side .day-note-form input { flex-basis: 100%; }
+@media (max-width: 1000px) {
+  .today-grid { grid-template-columns: 1fr; }
+  .today-side { position: static; order: -1; }
+}
+.today-side .status-progress-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+.today-side .status-progress-head > span:first-child { font-weight: 600; }
+
+/* Undo / Redo in the sidebar */
+.undo-redo { display: flex; gap: 6px; margin: 0 0 14px; padding: 0 4px; }
+.undo-redo button { flex: 1; font-size: 13px; padding: 5px 8px; }
+.undo-redo button:disabled { opacity: 0.45; cursor: default; }
+
+/* App-wide hover tooltip */
+.hover-tip { position: fixed; z-index: 1000; transform: translate(-50%, -100%); background: #1f2328; color: #fff; font-size: 12px; line-height: 1.3; padding: 5px 9px; border-radius: 6px; pointer-events: none; white-space: nowrap; max-width: 320px; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+.hover-tip.below { transform: translate(-50%, 0); }
+@media (prefers-color-scheme: dark) { .hover-tip { background: #e8e9eb; color: #17181a; } }

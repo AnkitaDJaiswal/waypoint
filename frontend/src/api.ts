@@ -73,6 +73,8 @@ export type DayView = {
   note: string | null;
 };
 /** Days in a row on which anything was added or changed in the app. */
+/** What Undo and Redo would do next. */
+export type HistoryState = { canUndo: boolean; undoLabel: string | null; canRedo: boolean; redoLabel: string | null };
 export type Streak = { current: number; best: number; activeToday: boolean };
 export type MilestoneContext = { milestoneId: number; milestoneTitle: string; goalId: number; goalTitle: string; lifeAreaId: number };
 
@@ -168,6 +170,9 @@ export const api = {
   rateDay: (date: string, stars: number | null) => call<DayView>('PUT', `/api/days/${date}/rating`, { stars }),
   noteDay: (date: string, text: string) => call<DayView>('PUT', `/api/days/${date}/note`, { text }),
   streak: () => call<Streak>('GET', '/api/system/streak'),
+  history: () => call<HistoryState>('GET', '/api/history'),
+  undo: () => call<HistoryState>('POST', '/api/history/undo'),
+  redo: () => call<HistoryState>('POST', '/api/history/redo'),
 
   brainDump: (view: 'inbox' | 'notes' | 'done') => call<BrainDumpEntry[]>('GET', `/api/braindump?view=${view}`),
   brainDumpCount: () => call<{ inbox: number }>('GET', '/api/braindump/count'),

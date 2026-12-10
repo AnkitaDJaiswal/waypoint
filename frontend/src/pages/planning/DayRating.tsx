@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 
-export const RATING_LABELS = ['', 'Rough day', 'Below what I hoped', 'Okay day', 'Good day', 'Great day'];
+export const RATING_LABELS = ['', 'Rough day', 'Could be better', 'Okay day', 'Good day', 'Great day'];
 
 /** "How was your day?" with 1 to 5 stars. Click a star to rate; click the same star again to clear. */
 export default function DayRating({ stars, isToday, onRate, children }: { stars: number | null; isToday: boolean; onRate: (stars: number | null) => void; children?: ReactNode }) {
