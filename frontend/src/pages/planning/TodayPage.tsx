@@ -113,9 +113,9 @@ export default function TodayPage() {
         </div>
       </header>
 
+      {error && <div className="card error">{error}</div>}
+      {/* Left and right cards in pairs, so each pair is the same height */}
       <div className="today-grid">
-      <div className="today-main">
-      {error && <div className="card error first">{error}</div>}
       <div className="panel accent-amber" {...sort.area('top', top.length)}>
         <div className="panel-head">
           <h2>{topTitle}</h2>
@@ -179,6 +179,16 @@ export default function TodayPage() {
           </div>
         )}
       </div>
+      {date <= todayIso() ? (
+        <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
+          <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+        </DayRating>
+      ) : (
+        <div className="panel accent-gold day-rating">
+          <h2 className="day-rating-question">How will this day go?</h2>
+          <p className="empty">You can rate this day once it has started.</p>
+        </div>
+      )}
 
       <div className="panel accent-blue" {...sort.area('other', others.length)}>
         <h2>Other Tasks and Activities</h2>
@@ -218,27 +228,20 @@ export default function TodayPage() {
           Unfinished top 3 tasks from earlier days wait on the <Link to="/week">Week page</Link>.
         </p>
       </div>
-
-      <TodayRoutines date={date} />
+      <div className="panel accent-teal progress-card">
+        <h2>{day.today ? "Today's Progress" : 'Progress'}</h2>
+        {day.tasks.length === 0 ? (
+          <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
+        ) : (
+          <>
+            <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
+            <StatusProgress tasks={day.tasks} label={day.today ? 'All Tasks Today' : 'All Tasks'} tone="coral" />
+          </>
+        )}
       </div>
 
-      <aside className="today-side">
-      {date <= todayIso() && (
-        <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
-          <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
-        </DayRating>
-      )}
-
-      {day.tasks.length > 0 && (
-        <div className="panel accent-teal progress-card">
-          <h2>{day.today ? "Today's Progress" : 'Progress'}</h2>
-          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
-          <StatusProgress tasks={day.tasks} label={day.today ? 'All Tasks Today' : 'All Tasks'} tone="coral" />
-        </div>
-      )}
-
+      <TodayRoutines date={date} />
       <QuickBrainDump />
-      </aside>
       </div>
     </section>
   );

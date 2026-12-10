@@ -11,9 +11,17 @@ export default function TodayRoutines({ date }: { date: string }) {
     routinesApi.month(month).then(setView).catch(() => undefined);
   }, [month]);
 
-  if (!view || date > view.today) return null;
+  const empty = (text: string) => (
+    <div className="panel accent-green">
+      <h2>Routines</h2>
+      <p className="empty">{text}</p>
+      <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Routines</Link></p>
+    </div>
+  );
+  if (!view) return empty('Loading…');
+  if (date > view.today) return empty('Routines can be ticked once this day has started.');
   const active = view.routines.filter((r) => r.addedOn <= date);
-  if (active.length === 0) return null;
+  if (active.length === 0) return empty('No routines for this month yet.');
 
   const toggle = (id: number, done: boolean) => {
     setView((v) => v && { ...v, routines: v.routines.map((r) => (r.id === id ? { ...r, checks: done ? [...r.checks, date] : r.checks.filter((d) => d !== date) } : r)) });

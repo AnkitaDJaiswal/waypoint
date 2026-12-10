@@ -671,22 +671,23 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
   .streak, .app-streak { color: #fdba74; background: #3b2413; }
 }
 
-/* Today: tasks on the left, day rating + progress + My Brain Dump on the right */
-.today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
-.today-main > :first-child { margin-top: 0; }
-.today-side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 20px; }
-.today-side > * { margin: 0 !important; }
-.today-side .day-rating { flex-direction: column; align-items: flex-start; gap: 6px; }
-.today-side .day-rating-label { min-width: 0; }
-.today-side .day-note-link { margin-left: 0; }
-.today-side .day-note-form { flex-wrap: wrap; }
-.today-side .day-note-form input { flex-basis: 100%; }
+/* Today: left and right cards in pairs (Top 3 | Rating, Other Tasks | Progress, Routines | My Brain Dump),
+   each pair stretched to the same height */
+.today-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: stretch; }
+.today-grid > .panel, .today-grid > .card { margin: 0; display: flex; flex-direction: column; }
+.today-grid .day-rating { flex-direction: column; align-items: flex-start; gap: 6px; flex-wrap: nowrap; }
+.today-grid .day-rating-label { min-width: 0; }
+.today-grid .day-note-link { margin-left: 0; }
+.today-grid .day-note-form { flex-wrap: wrap; }
+.today-grid .day-note-form input { flex-basis: 100%; }
+.today-grid .quick-dump textarea { flex: 1; min-height: 80px; resize: none; }
+.today-grid .progress-card h2 { margin-bottom: 12px; }
+.today-grid .status-progress-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+.today-grid .status-progress-head > span:first-child { font-weight: 600; }
+.today-grid > .card.error { grid-column: 1 / -1; }
 @media (max-width: 1000px) {
   .today-grid { grid-template-columns: 1fr; }
-  .today-side { position: static; order: -1; }
 }
-.today-side .status-progress-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-.today-side .status-progress-head > span:first-child { font-weight: 600; }
 
 /* Undo / Redo in the sidebar */
 .undo-redo { display: flex; gap: 6px; margin: 0 0 14px; padding: 0 4px; }
@@ -702,7 +703,5 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .page-date b { color: var(--text); font-weight: 700; }
 .page-date .app-streak:first-child { margin-left: 0; }
 /* Cards on Today share one look: top colour line, same padding, same heading size */
-.today-side .panel { padding: 16px 20px; }
-.today-side .day-rating { border-left: 1px solid var(--line); }
 .day-rating h2.day-rating-question { font-size: 17px; margin: 0; }
-.today-side .progress-card h2 { margin-bottom: 12px; }
+.today-grid .day-note-text, .today-grid .day-note-form { flex-basis: auto; margin-top: 4px; }
