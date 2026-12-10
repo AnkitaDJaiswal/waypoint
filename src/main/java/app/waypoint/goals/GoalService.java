@@ -150,6 +150,19 @@ class GoalService {
         events.publishEvent(new MilestonesRemoved(List.of(id)));
     }
 
+    @Transactional(readOnly = true)
+    List<GoalsController.MilestoneContext> milestoneContext(List<Long> ids) {
+        List<Milestone> ms = milestones.findAllById(ids);
+        Map<Long, Goal> byId = goals.findAllById(ms.stream().map(Milestone::getGoalId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Goal::getId, g -> g));
+        return ms.stream()
+                .map(m -> {
+                    Goal g = byId.get(m.getGoalId());
+                    return new GoalsController.MilestoneContext(m.getId(), m.getTitle(), g.getId(), g.getTitle(), g.getLifeAreaId());
+                })
+                .toList();
+    }
+
     // --- progress ---
 
     GoalDetail logProgress(long goalId, LocalDate date, ProgressKind kind, double amount, String note) {

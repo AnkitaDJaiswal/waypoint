@@ -48,8 +48,41 @@ export type Task = {
   milestoneId: number | null;
   lifeAreaId: number | null;
   backlogMonth: string | null;
+  plannedWeek: string | null;
   plannedDate: string | null;
   doneDate: string | null;
+};
+
+export type WeekRef = { week: string; start: string; end: string };
+export type BacklogView = { month: string; weeks: WeekRef[]; tasks: Task[]; leftovers: Task[] };
+export type WeekView = { week: WeekRef; month: string; tasks: Task[]; priorities: number[] };
+export type DayView = {
+  date: string;
+  week: string;
+  today: boolean;
+  tasks: Task[];
+  priorities: number[];
+  unfinishedEarlier: Task[];
+  weekPriorities: Task[];
+};
+export type MilestoneContext = { milestoneId: number; milestoneTitle: string; goalId: number; goalTitle: string; lifeAreaId: number };
+
+export type Move =
+  | { to: 'WEEK'; week: string }
+  | { to: 'DAY'; date: string }
+  | { to: 'UNPLAN_DAY' }
+  | { to: 'BACKLOG' }
+  | { to: 'MONTH'; month: string };
+
+export type EntryStatus = 'NEW' | 'TASK' | 'GOAL' | 'NOTE' | 'DISMISSED';
+export type BrainDumpEntry = {
+  id: number;
+  text: string;
+  createdAt: string;
+  status: EntryStatus;
+  taskId: number | null;
+  goalId: number | null;
+  resolvedOn: string | null;
 };
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
@@ -103,11 +136,32 @@ export const api = {
 
   tasksForMilestones: (ids: number[]) =>
     ids.length === 0 ? Promise.resolve([] as Task[]) : call<Task[]>('GET', `/api/tasks?milestoneIds=${ids.join(',')}`),
-  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number; backlogMonth?: string | null }) =>
+  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; backlogMonth?: string | null; plannedDate?: string | null }) =>
     call<Task>('POST', '/api/tasks', task),
   updateTask: (id: number, patch: { title?: string; status?: TaskStatus; backlogMonth?: string }) =>
     call<Task>('PATCH', `/api/tasks/${id}`, patch),
   deleteTask: (id: number) => call<void>('DELETE', `/api/tasks/${id}`),
+  moveTask: (id: number, move: Move) => call<Task>('POST', `/api/tasks/${id}/schedule`, move),
+  milestoneContext: (ids: number[]) =>
+    ids.length === 0 ? Promise.resolve([] as MilestoneContext[]) : call<MilestoneContext[]>('GET', `/api/milestones/context?ids=${ids.join(',')}`),
+
+  backlog: (month: string) => call<BacklogView>('GET', `/api/backlog/${month}`),
+  week: (week: string) => call<WeekView>('GET', `/api/weeks/${week}`),
+  day: (date: string) => call<DayView>('GET', `/api/days/${date}`),
+  setWeekPriorities: (week: string, taskIds: number[]) => call<WeekView>('PUT', `/api/weeks/${week}/priorities`, { taskIds }),
+  setDayPriorities: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/priorities`, { taskIds }),
+
+  brainDump: (view: 'inbox' | 'notes' | 'done') => call<BrainDumpEntry[]>('GET', `/api/braindump?view=${view}`),
+  brainDumpCount: () => call<{ inbox: number }>('GET', '/api/braindump/count'),
+  capture: (text: string) => call<BrainDumpEntry>('POST', '/api/braindump', { text }),
+  editEntry: (id: number, text: string) => call<BrainDumpEntry>('PATCH', `/api/braindump/${id}`, { text }),
+  entryToTask: (id: number, task: { title: string; lifeAreaId?: number | null; backlogMonth?: string | null; plannedDate?: string | null }) =>
+    call<BrainDumpEntry>('POST', `/api/braindump/${id}/to-task`, task),
+  entryToGoal: (id: number, goalId: number) => call<BrainDumpEntry>('POST', `/api/braindump/${id}/to-goal`, { goalId }),
+  entryAsNote: (id: number) => call<BrainDumpEntry>('POST', `/api/braindump/${id}/note`),
+  dismissEntry: (id: number) => call<BrainDumpEntry>('POST', `/api/braindump/${id}/dismiss`),
+  reopenEntry: (id: number) => call<BrainDumpEntry>('POST', `/api/braindump/${id}/reopen`),
+  deleteEntry: (id: number) => call<void>('DELETE', `/api/braindump/${id}`),
 };
 
 // --- formatting helpers ---
@@ -133,6 +187,68 @@ export function formatNumber(n: number | null): string {
 }
 
 export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return toIso(new Date());
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Local calendar date as YYYY-MM-DD. */
+export function toIso(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Parses YYYY-MM-DD as a local date at noon, so adding days never crosses a time-zone edge. */
+export function fromIso(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+
+export function addDays(iso: string, days: number): string {
+  const d = fromIso(iso);
+  d.setDate(d.getDate() + days);
+  return toIso(d);
+}
+
+/** ISO week such as 2027-W03; weeks start on Monday. */
+export function isoWeek(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const day = (date.getUTCDay() + 6) % 7; // Monday = 0
+  date.setUTCDate(date.getUTCDate() - day + 3); // the Thursday of this week decides the year
+  const year = date.getUTCFullYear();
+  const week = Math.ceil(((date.getTime() - Date.UTC(year, 0, 1)) / 86400000 + 1) / 7);
+  return `${year}-W${pad(week)}`;
+}
+
+export function addMonths(ym: string, months: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + months, 1, 12);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "Tuesday, 19 January" */
+export function formatLongDate(iso: string): string {
+  const d = fromIso(iso);
+  return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
+}
+
+export function weekdayShort(iso: string): string {
+  return WEEKDAYS[fromIso(iso).getDay()].slice(0, 3);
+}
+
+/** "18 to 24 Jan 2027" */
+export function formatRange(start: string, end: string): string {
+  const s = fromIso(start);
+  const e = fromIso(end);
+  const sm = MONTHS[s.getMonth()];
+  const em = MONTHS[e.getMonth()];
+  return sm === em ? `${s.getDate()} to ${e.getDate()} ${em} ${e.getFullYear()}` : `${s.getDate()} ${sm} to ${e.getDate()} ${em} ${e.getFullYear()}`;
+}
+
+export function formatMonthLong(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return `${MONTH_NAMES[m - 1]} ${y}`;
 }

@@ -154,6 +154,15 @@ class GoalsController {
         goals.deleteMilestone(id);
     }
 
+    record MilestoneContext(Long milestoneId, String milestoneTitle, Long goalId, String goalTitle, Long lifeAreaId) {
+    }
+
+    /** Which goal each milestone belongs to, so planning screens can show it next to a task. */
+    @GetMapping("/milestones/context")
+    List<MilestoneContext> milestoneContext(@RequestParam List<Long> ids) {
+        return goals.milestoneContext(ids);
+    }
+
     // --- progress ---
 
     record ProgressRequest(LocalDate date, @NotNull ProgressKind kind, @NotNull Double amount, String note) {
