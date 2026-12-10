@@ -118,7 +118,7 @@ input[type='color'] { width: 34px; height: 30px; padding: 2px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
 /* ---------- Page layout ---------- */
-.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .year-switch { display: flex; align-items: center; gap: 12px; font-size: 18px; }
 .year-switch button { padding: 2px 12px; font-size: 18px; }
 .back { color: var(--muted); text-decoration: none; font-size: 14px; }
@@ -488,7 +488,10 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .status-progress-bar .seg-progress { background: var(--progress); }
 .status-progress.compact { margin: 0 0 6px; }
 .status-progress.compact .status-progress-bar { height: 6px; }
-.progress-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; }
+.progress-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+/* Same 20px gap between every card on a page */
+.day-rating + .progress-card, .day-rating + .card, .progress-card + .card, .day-rating + .panel { margin-top: 20px; }
+.card.error { margin-top: 20px; }
 .progress-card .status-progress { margin: 0; }
 .progress-card .status-progress + .status-progress { margin-top: 12px; }
 .progress-card .status-summary { margin-top: 12px; }
@@ -528,7 +531,7 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .toast button { background: none; border: none; color: #7aa2f7; font-weight: 700; padding: 0; }
 
 /* --- Week: filters, drag lists, table sorting and bulk changes --- */
-.filter-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 16px 0 14px; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 20px 0 0; }
 .filter-bar .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .filter-bar input[type=search] { min-width: 180px; }
 .chip-filter { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: #fff; }
@@ -559,7 +562,7 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 }
 
 /* --- Today page polish: day rating, date jump, today's progress colour, routine columns --- */
-.day-rating { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 12px; padding: 10px 18px; margin-bottom: 4px; }
+.day-rating { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 12px; padding: 12px 20px; margin-bottom: 0; }
 .day-rating-question { font-weight: 600; font-size: 15px; }
 .day-rating .stars { display: inline-flex; gap: 2px; }
 .star-button { background: none; border: none; padding: 0 3px; font-size: 26px; line-height: 1; cursor: pointer; color: var(--line); transition: color 0.12s, transform 0.12s; }
