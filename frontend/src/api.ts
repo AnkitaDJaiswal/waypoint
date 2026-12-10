@@ -164,6 +164,89 @@ export const api = {
   deleteEntry: (id: number) => call<void>('DELETE', `/api/braindump/${id}`),
 };
 
+export type RoutineRow = {
+  id: number;
+  name: string;
+  lifeAreaId: number | null;
+  addedOn: string;
+  checks: string[];
+  done: number;
+  possible: number;
+  rate: number | null;
+};
+export type RoutineMonth = {
+  month: string;
+  today: string;
+  days: string[];
+  routines: RoutineRow[];
+  done: number;
+  possible: number;
+  rate: number | null;
+  carriedFrom: string | null;
+};
+
+export type BoardTask = { id: number; title: string; lifeAreaId: number | null; plannedWeek: string | null; plannedDate: string | null; doneDate: string | null };
+export type MonthBoard = { month: string; toDo: BoardTask[]; planned: BoardTask[]; done: BoardTask[]; dropped: number };
+export type PeriodKind = 'week' | 'month' | 'quarter';
+export type PeriodStats = {
+  label: string;
+  start: string;
+  end: string;
+  current: boolean;
+  tasksPlanned: number;
+  tasksDone: number;
+  prioritiesSet: number;
+  prioritiesDone: number;
+  routineDone: number;
+  routinePossible: number;
+  routineRate: number | null;
+};
+export type GoalTrend = {
+  goalId: number;
+  title: string;
+  lifeAreaId: number;
+  status: GoalStatus;
+  unit: string | null;
+  target: number | null;
+  values: number[];
+  percents: (number | null)[];
+};
+export type Trends = {
+  period: string;
+  periods: PeriodStats[];
+  goals: GoalTrend[];
+  routinesByArea: { lifeAreaId: number; rates: (number | null)[] }[];
+  areas: { id: number; name: string; color: string }[];
+};
+
+export const routinesApi = {
+  month: (month: string) => call<RoutineMonth>('GET', `/api/routines/${month}`),
+  add: (month: string, name: string, lifeAreaId: number | null) => call<RoutineMonth>('POST', `/api/routines/${month}`, { name, lifeAreaId }),
+  update: (id: number, name: string, lifeAreaId: number | null) => call<void>('PATCH', `/api/routines/item/${id}`, { name, lifeAreaId }),
+  remove: (month: string, id: number) => call<RoutineMonth>('DELETE', `/api/routines/${month}/${id}`),
+  move: (month: string, id: number, direction: number) => call<RoutineMonth>('POST', `/api/routines/${month}/${id}/move?direction=${direction}`),
+  check: (id: number, day: string, done: boolean) => call<void>('PUT', `/api/routines/item/${id}/checks/${day}`, { done }),
+};
+
+export const insightsApi = {
+  board: (month: string) => call<MonthBoard>('GET', `/api/insights/board/${month}`),
+  trends: (period: PeriodKind, count: number) => call<Trends>('GET', `/api/insights/trends?period=${period}&count=${count}`),
+};
+
+export const backupApi = {
+  exportUrl: '/api/backup/export',
+  restore: async (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/backup/restore', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message ?? `Restore failed (HTTP ${res.status})`);
+    return data as { restartRequired: boolean };
+  },
+  status: () => call<{ restartRequired: boolean }>('GET', '/api/backup/restore'),
+  cancel: () => call<{ restartRequired: boolean }>('DELETE', '/api/backup/restore'),
+};
+
 // --- formatting helpers ---
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

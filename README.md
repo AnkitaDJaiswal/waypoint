@@ -4,13 +4,14 @@ A private, local-only life planner. Waypoint connects yearly SMART goals to mile
 
 Everything runs on your own computer. There are no accounts, no cloud sync and no telemetry. The optional AI helpers (coming in a later phase) use a model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
 
-> Status: Phase 2 (daily loop). Goals, milestones, month backlog, week board with top 5, Today page with top 3, brain dump and Cmd+K quick capture work; routines, dashboard, AI and vision board arrive in later phases.
+> Status: Phase 3 (routines and progress). Goals, milestones, month backlog, week board with top 5, Today page with top 3, brain dump, Cmd+K quick capture, monthly routine grid, progress dashboard (weekly, monthly, quarterly trends) and backup export/restore work; local AI and the vision board arrive in later phases.
 
 ## Your data stays yours
 
 - The app keeps all personal data in a **data folder outside this code folder**: `~/Waypoint/data` by default.
 - The first time you start the app, it creates that folder and a fresh, empty database with four default life areas: Health, Career, Money, Relationships.
 - If someone else clones this repository, they get their own empty database on their own computer. No personal data is ever part of the code.
+- **Backups:** Settings → Export backup saves one zip with a copy of the database and a readable `data.json`. To restore, choose that zip under Settings and restart the app. Your current database is first kept as a safety copy in `backups/` inside the data folder.
 - To keep your data somewhere else, set `WAYPOINT_DATA_DIR` before starting, for example `WAYPOINT_DATA_DIR=/Volumes/MyDisk/Waypoint ./mvnw spring-boot:run`.
 
 ## Requirements
