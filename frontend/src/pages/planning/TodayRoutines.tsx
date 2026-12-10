@@ -20,16 +20,25 @@ export default function TodayRoutines({ date }: { date: string }) {
     routinesApi.check(id, date, done).catch(() => routinesApi.month(month).then(setView));
   };
   const done = active.filter((r) => r.checks.includes(date)).length;
+  // Two columns side by side: the first half of the list on the left, the rest on the right
+  const half = Math.ceil(active.length / 2);
+  const columns = [active.slice(0, half), active.slice(half)].filter((c) => c.length > 0);
 
   return (
     <div className="panel accent-green">
       <h2>Routines <span className="muted small">{done} of {active.length}</span></h2>
-      {active.map((r) => (
-        <label key={r.id} className="task-row">
-          <input type="checkbox" checked={r.checks.includes(date)} onChange={(e) => toggle(r.id, e.target.checked)} />
-          <span className={`task-title ${r.checks.includes(date) ? 'muted' : ''}`}>{r.name}</span>
-        </label>
-      ))}
+      <div className="routine-columns">
+        {columns.map((col, i) => (
+          <div key={i} className="routine-column">
+            {col.map((r) => (
+              <label key={r.id} className="task-row">
+                <input type="checkbox" checked={r.checks.includes(date)} onChange={(e) => toggle(r.id, e.target.checked)} />
+                <span className={`task-title ${r.checks.includes(date) ? 'muted' : ''}`}>{r.name}</span>
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
       <p className="muted small"><Link to={`/routines?month=${month}`}>See the whole month</Link></p>
     </div>
   );

@@ -1,7 +1,10 @@
 import type { Task } from '../api';
 
-/** A progress bar split by status: Done (blue), In Progress (green), To Do (grey). */
-export default function StatusProgress({ tasks, label, compact = false }: { tasks: Task[]; label?: string; compact?: boolean }) {
+/**
+ * A progress bar split by status: Done (blue, or the tone's colour), In Progress (green), To Do (grey).
+ * tone="violet" gives a bar its own colour, e.g. Today's progress next to the Top 3 bar.
+ */
+export default function StatusProgress({ tasks, label, compact = false, tone }: { tasks: Task[]; label?: string; compact?: boolean; tone?: 'violet' }) {
   const live = tasks.filter((t) => t.status !== 'DROPPED');
   const total = live.length;
   const done = live.filter((t) => t.status === 'DONE').length;
@@ -9,7 +12,7 @@ export default function StatusProgress({ tasks, label, compact = false }: { task
   const pct = (n: number) => (total ? (n * 100) / total : 0);
   const percent = total ? Math.round(pct(done)) : 0;
   return (
-    <div className={`status-progress ${compact ? 'compact' : ''}`}>
+    <div className={`status-progress ${compact ? 'compact' : ''} ${tone ? `tone-${tone}` : ''}`}>
       {!compact && (
         <div className="status-progress-head">
           <span>{label ?? 'Progress'}</span>

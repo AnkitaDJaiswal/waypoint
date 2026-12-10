@@ -23,11 +23,13 @@ class PlanningService {
 
     private final TaskRepository tasks;
     private final Priorities priorities;
+    private final DayRatings ratings;
     private final Clock clock;
 
-    PlanningService(TaskRepository tasks, Priorities priorities, Clock clock) {
+    PlanningService(TaskRepository tasks, Priorities priorities, DayRatings ratings, Clock clock) {
         this.tasks = tasks;
         this.priorities = priorities;
+        this.ratings = ratings;
         this.clock = clock;
     }
 
@@ -41,11 +43,16 @@ class PlanningService {
     record BacklogView(String month, List<WeekRef> weeks, List<TaskView> tasks, List<TaskView> leftovers) {
     }
 
-    record WeekView(WeekRef week, String month, List<TaskView> tasks, List<Long> priorities) {
+    /**
+     * A week's plan. {@code unfinishedEarlier} lists top 3 tasks from days before today that were not finished;
+     * they are shown on the current week (and later weeks) so you can decide where they go next.
+     */
+    record WeekView(WeekRef week, String month, List<TaskView> tasks, List<Long> priorities, List<TaskView> unfinishedEarlier) {
     }
 
+    /** A day's plan. {@code rating} is the "How was your day?" stars (1 to 5), or null when not rated. */
     record DayView(LocalDate date, String week, boolean today, List<TaskView> tasks, List<Long> priorities,
-            List<TaskView> unfinishedEarlier, List<TaskView> weekPriorities) {
+            List<TaskView> weekPriorities, Integer rating) {
     }
 
     @Transactional(readOnly = true)
@@ -60,9 +67,13 @@ class PlanningService {
     @Transactional(readOnly = true)
     WeekView week(String weekText) {
         String week = Calendar.validWeek(weekText);
+        WeekRef ref = WeekRef.of(week);
         List<Task> list = tasks.findByWeek(week);
-        return new WeekView(WeekRef.of(week), Calendar.monthOfWeek(week).toString(), views(list),
-                livePriorities(priorities.forWeek(week), list));
+        LocalDate today = today();
+        List<TaskView> unfinished = ref.end().isBefore(today) ? List.of()
+                : views(tasks.findUnfinishedPrioritiesBefore(today.toString()));
+        return new WeekView(ref, Calendar.monthOfWeek(week).toString(), views(list),
+                livePriorities(priorities.forWeek(week), list), unfinished);
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +85,16 @@ class PlanningService {
         List<TaskView> weekTop = livePriorities(priorities.forWeek(week), weekTasks).stream()
                 .map(byId::get).map(TaskView::of).toList();
         return new DayView(date, week, date.equals(today()), views(list), livePriorities(priorities.forDay(date), list),
-                views(tasks.findUnfinishedPrioritiesBefore(date.toString())), weekTop);
+                weekTop, ratings.forDay(date));
+    }
+
+    /** Rates a day (1 to 5 stars), or clears the rating when {@code stars} is null. Days ahead can't be rated yet. */
+    DayView rateDay(LocalDate day, Integer stars) {
+        if (day.isAfter(today())) {
+            throw new IllegalArgumentException("You can rate a day once it has started");
+        }
+        ratings.set(day, stars);
+        return day(day);
     }
 
     // --- moves ---

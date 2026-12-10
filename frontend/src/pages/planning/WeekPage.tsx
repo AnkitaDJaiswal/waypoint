@@ -37,7 +37,7 @@ export default function WeekPage() {
   const [adding, setAdding] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const layout = params.get('view') === 'table' ? 'table' : 'board';
-  const context = useTaskContext(view?.tasks ?? []);
+  const context = useTaskContext([...(view?.tasks ?? []), ...(view?.unfinishedEarlier ?? [])]);
   const visible = useVisibleTasks();
   const dropTask = useRef<(id: number, list: string, index: number) => void>(() => undefined);
   const sort = useSortable<string>((id, list, index) => dropTask.current(id, list, index));
@@ -88,8 +88,9 @@ export default function WeekPage() {
 
   // --- drag to reorder: inside a day, between days, and in the top 5 ---
   dropTask.current = async (id, list, index) => {
-    const task = view.tasks.find((t) => t.id === id);
+    const task = view.tasks.find((t) => t.id === id) ?? view.unfinishedEarlier.find((t) => t.id === id);
     if (!task) return;
+    const fromOtherWeek = task.plannedWeek !== week;
     if (list === 'top5') {
       const ids = placeAmong(view.priorities, top.map((t) => t.id), id, index);
       if (ids.length > 5) {
@@ -109,9 +110,10 @@ export default function WeekPage() {
     const order = new Map(ids.map((x, i) => [x, i]));
     const next = [...others, moved].sort((a, b) =>
       (a.plannedDate ?? '').localeCompare(b.plannedDate ?? '') || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-    setView({ ...view, tasks: next });
+    setView({ ...view, tasks: next, unfinishedEarlier: view.unfinishedEarlier.filter((t) => t.id !== id) });
     await run(async () => {
-      if (task.plannedDate !== date) await api.moveTask(id, date ? { to: 'DAY', date } : { to: 'UNPLAN_DAY' });
+      if (!date && fromOtherWeek) await api.moveTask(id, { to: 'WEEK', week });
+      else if (task.plannedDate !== date) await api.moveTask(id, date ? { to: 'DAY', date } : { to: 'UNPLAN_DAY' });
       if (date) await api.setDayOrder(date, ids);
     });
   };
@@ -218,6 +220,33 @@ export default function WeekPage() {
           {top.map((t, i) => item(t, 'top5', i, top.length, `#${i + 1} · ${t.plannedDate ? weekdayShort(t.plannedDate) : 'no day yet'}`))}
         </div>
       </div>
+
+      {view.unfinishedEarlier.length > 0 && (
+        <div className="panel attention accent-red">
+          <h2>Top 3 not finished on earlier days <span className="muted small">{view.unfinishedEarlier.length}</span></h2>
+          <p className="muted small">These stay where they are until you decide. Drag one onto a day below or into the top 5, pick a new day, send it back to the backlog, or drop it.</p>
+          {view.unfinishedEarlier.map((t) => (
+            <TaskItem
+              key={t.id}
+              task={t}
+              context={context}
+              note={`was top 3 on ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`}
+              draggable
+              dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
+              onDelete={() => deleteTasks([t])}
+              onRename={(title) => run(() => api.updateTask(t.id, { title }))}
+              onStatus={(status) => run(() => api.updateTask(t.id, { status }))}
+              onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
+              actions={[
+                { label: 'Move to today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
+                { label: 'Back to month backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+                { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+              ]}
+              onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="filter-bar" role="group" aria-label="Filter tasks">
         <div className="chips">

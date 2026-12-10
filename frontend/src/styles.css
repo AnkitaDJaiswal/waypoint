@@ -558,6 +558,32 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
   .chip-filter { background: transparent; }
 }
 
+/* --- Today page polish: day rating, date jump, today's progress colour, routine columns --- */
+.day-rating { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 12px; padding: 10px 18px; margin-bottom: 4px; }
+.day-rating-question { font-weight: 600; font-size: 15px; }
+.day-rating .stars { display: inline-flex; gap: 2px; }
+.star-button { background: none; border: none; padding: 0 3px; font-size: 26px; line-height: 1; cursor: pointer; color: var(--line); transition: color 0.12s, transform 0.12s; }
+.star-button.lit { color: #f5b301; }
+.star-button:hover { transform: scale(1.15); }
+.star-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.day-rating-label { min-width: 12em; }
+
+.date-jump { position: relative; display: inline-flex; }
+.date-jump button { font-size: 14px; padding: 4px 12px; white-space: nowrap; }
+.date-jump input[type='date'] { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+
+.status-progress.tone-violet .status-progress-head b { color: var(--violet); }
+.status-progress.tone-violet .seg-done { background: var(--violet); }
+
+.routine-columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+.routine-column + .routine-column { border-left: 1px solid var(--line); padding-left: 24px; }
+@media (max-width: 640px) {
+  .routine-columns { grid-template-columns: 1fr; }
+  .routine-column + .routine-column { border-left: 0; padding-left: 0; }
+}
+
+.panel.accent-red { border-top: 3px solid #dc2626; }
+
 /* --- Vision board --- */
 .vision-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .vision-board { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 35%, var(--panel)), var(--panel));

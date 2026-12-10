@@ -35,8 +35,8 @@ interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findByDay(LocalDate day);
 
     /**
-     * Unfinished top 3 tasks from days before this one. They stay there until you move them. Other tasks
-     * and activities that weren't done simply stay on their day (visible on the Week page).
+     * Unfinished top 3 tasks from days before this one. They stay there until you move them, and are listed on
+     * the Week page. Other tasks and activities that weren't done simply stay on their day.
      */
     @Query(value = """
             select t.* from task t where t.planned_date < :day and t.status in ('OPEN', 'IN_PROGRESS')
