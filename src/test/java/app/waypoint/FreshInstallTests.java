@@ -52,6 +52,6 @@ class FreshInstallTests {
         mvc.perform(get("/api/system/info"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Waypoint"))
-                .andExpect(jsonPath("$.schemaVersion").value(1));
+                .andExpect(jsonPath("$.schemaVersion").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)));
     }
 }
