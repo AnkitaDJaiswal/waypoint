@@ -83,7 +83,7 @@ export default function WeekPage() {
         </div>
         <div className="head-tools">
         <div className="period-switch" role="group" aria-label="Layout">
-          <button className={layout === 'board' ? 'on' : ''} aria-pressed={layout === 'board'} onClick={() => setParams({ week, view: 'board' })}>Board</button>
+          <button className={layout === 'board' ? 'on' : ''} aria-pressed={layout === 'board'} onClick={() => setParams({ week, view: 'board' })}>Days</button>
           <button className={layout === 'table' ? 'on' : ''} aria-pressed={layout === 'table'} onClick={() => setParams({ week, view: 'table' })}>Table</button>
         </div>
         <div className="year-switch" role="group" aria-label="Week">
@@ -155,18 +155,31 @@ export default function WeekPage() {
         {unscheduled.map((t) => item(t))}
       </DropZone>
 
-      <div className="week-grid">
+      <div className="week-days">
         {days.map((d) => {
           const dayTasks = view.tasks.filter((t) => t.plannedDate === d);
+          const doneHere = dayTasks.filter((t) => t.status === 'DONE').length;
           return (
-            <DropZone key={d} className={`day-col ${d === today ? 'is-today' : ''}`} label={`Plan for ${d}`} onDropTask={move(d)}>
-              <Link to={`/today?date=${d}`} className="day-head">
-                <span className="day-name">{weekdayShort(d)}{d === today && <em> · Today</em>}</span>
-                <span className="day-date">{formatDate(d).replace(/ \d{4}$/, '')}</span>
-                {dayTasks.length > 0 && <span className="day-count">{dayTasks.filter((t) => t.status === 'DONE').length}/{dayTasks.length}</span>}
+            <DropZone key={d} className={`day-row ${d === today ? 'is-today' : ''} ${d < today ? 'is-past' : ''}`} label={`Plan for ${d}`} onDropTask={move(d)}>
+              <Link to={`/today?date=${d}`} className="day-label" title="Open this day">
+                <span className="day-name">{weekdayShort(d)}</span>
+                <span className="day-num">{Number(d.slice(8))}</span>
+                <span className="day-month">{formatDate(d).split(' ')[1]}</span>
+                {d === today && <span className="today-tag">Today</span>}
               </Link>
-              {dayTasks.length > 0 && <StatusProgress tasks={dayTasks} compact label={`${weekdayShort(d)} progress`} />}
-              {dayTasks.map((t) => item(t))}
+              <div className="day-body">
+                {dayTasks.length > 0 ? (
+                  <>
+                    <div className="day-meta">
+                      <StatusProgress tasks={dayTasks} compact label={`${weekdayShort(d)} progress`} />
+                      <span className="day-count">{doneHere} of {dayTasks.length} done</span>
+                    </div>
+                    {dayTasks.map((t) => item(t))}
+                  </>
+                ) : (
+                  <p className="day-empty">Nothing planned. Drag a task here.</p>
+                )}
+              </div>
             </DropZone>
           );
         })}
