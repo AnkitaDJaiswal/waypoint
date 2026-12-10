@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, aiApi, api, formatDate, formatLongDate, isActive, todayIso, type DayView, type Task, type Top3Suggestion } from '../../api';
-import AiButton from '../../components/AiButton';
-import { useAiReady } from '../../hooks/useAi';
+import { addDays, api, formatDate, formatLongDate, isActive, todayIso, type DayView, type Task } from '../../api';
 import StatusProgress from '../../components/StatusProgress';
 import { useSortable } from '../../hooks/useSortable';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
@@ -15,14 +13,14 @@ import DayRating from './DayRating';
 import DayNote from './DayNote';
 import AppStreak from './AppStreak';
 
+const doneCount = (tasks: Task[]) => tasks.filter((t) => t.status === 'DONE').length;
+
 export default function TodayPage() {
   const [params, setParams] = useSearchParams();
   const date = params.get('date') ?? todayIso();
   const [day, setDay] = useState<DayView | null>(null);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const aiReady = useAiReady();
-  const [top3, setTop3] = useState<Top3Suggestion | null>(null);
   const dropTask = useRef<(id: number, list: 'top' | 'other', index: number) => void>(() => undefined);
   const sort = useSortable<'top' | 'other'>((id, list, index) => dropTask.current(id, list, index));
   const visible = useVisibleTasks();
@@ -114,44 +112,30 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="card error">{error}</div>}
-      {/* Left and right cards in pairs, so each pair is the same height */}
-      <div className="today-grid">
-      <div className="panel accent-amber" {...sort.area('top', top.length)}>
-        <div className="panel-head">
-          <h2>{topTitle}</h2>
-          {aiReady && !top3 && (
-            <AiButton
-              label={top.length ? 'Suggest a Different Top 3' : 'Suggest My Top 3'}
-              busyLabel="Looking at your plan…"
-              onClick={async () => setTop3(await aiApi.top3(date))}
-            />
-          )}
-        </div>
-        {top3 && (
-          <div className="ai-box">
-            <span className="ai-label">Local AI suggests</span>
-            {top3.picks.length === 0 ? (
-              <p style={{ margin: 0 }}>{top3.note ?? 'No suggestion this time.'}</p>
-            ) : (
-              <>
-                <ol>
-                  {top3.picks.map((p) => (
-                    <li key={p.taskId}><b>{p.title}</b>{p.reason && <span className="muted"> · {p.reason}</span>}</li>
-                  ))}
-                </ol>
-                {top3.note && <div className="muted small">{top3.note}</div>}
-              </>
-            )}
-            <div className="actions">
-              {top3.picks.length > 0 && (
-                <button className="primary" onClick={async () => { await setTop(top3.picks.map((p) => p.taskId)); setTop3(null); }}>
-                  Use These
-                </button>
-              )}
-              <button onClick={() => setTop3(null)}>{top3.picks.length ? 'Keep Mine' : 'Close'}</button>
-            </div>
+      <div className="panel accent-blue day-strip">
+        {date <= todayIso() ? (
+          <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
+            <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+          </DayRating>
+        ) : (
+          <div className="day-rating">
+            <h2 className="day-rating-question">How will this day go?</h2>
+            <span className="muted small">You can rate this day once it has started.</span>
           </div>
         )}
+        <div className="day-strip-progress">
+          {day.tasks.length === 0 ? (
+            <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
+          ) : (
+            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />
+          )}
+        </div>
+      </div>
+      <div className="today-cols">
+      <TodayRoutines date={date} />
+      <div className="today-right">
+      <div className="panel accent-blue" {...sort.area('top', top.length)}>
+        <h2 className="card-title">{topTitle} {top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>}</h2>
         {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. Drag one here, star a task below, or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ${sort.marker('top', i, top.length)}`}>
@@ -162,7 +146,6 @@ export default function TodayPage() {
             onRename={(v) => rename(t, v)}
             onStatus={(st) => setStatus(t, st)}
             {...quick(t)}
-            note={`#${i + 1}`}
             onToggle={(done) => toggle(t, done)}
             star={{ on: true, label: 'Remove from Top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
             actions={moves(t)}
@@ -179,19 +162,8 @@ export default function TodayPage() {
           </div>
         )}
       </div>
-      {date <= todayIso() ? (
-        <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
-          <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
-        </DayRating>
-      ) : (
-        <div className="panel accent-gold day-rating">
-          <h2 className="day-rating-question">How will this day go?</h2>
-          <p className="empty">You can rate this day once it has started.</p>
-        </div>
-      )}
-
       <div className="panel accent-blue" {...sort.area('other', others.length)}>
-        <h2>Other Tasks and Activities</h2>
+        <h2 className="card-title">Other Tasks and Activities {others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>}</h2>
         {others.length === 0 && <p className="empty">No other tasks or activities for this day.</p>}
         {others.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'other', i)} className={`sortable ${sort.marker('other', i, others.length)}`}>
@@ -228,20 +200,8 @@ export default function TodayPage() {
           Unfinished top 3 tasks from earlier days wait on the <Link to="/week">Week page</Link>.
         </p>
       </div>
-      <div className="panel accent-teal progress-card">
-        <h2>{day.today ? "Today's Progress" : 'Progress'}</h2>
-        {day.tasks.length === 0 ? (
-          <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
-        ) : (
-          <>
-            <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
-            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="coral" />
-          </>
-        )}
+      <QuickBrainDump date={date} isToday={day.today} />
       </div>
-
-      <TodayRoutines date={date} />
-      <QuickBrainDump />
       </div>
     </section>
   );

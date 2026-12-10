@@ -31,6 +31,11 @@ class BrainDumpController {
         return service.list(view);
     }
 
+    @GetMapping("/day/{date}")
+    List<EntryView> writtenOn(@PathVariable LocalDate date) {
+        return service.writtenOn(date);
+    }
+
     @GetMapping("/count")
     Map<String, Long> count() {
         return Map.of("inbox", service.inboxCount());

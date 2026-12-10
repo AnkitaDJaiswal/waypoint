@@ -705,3 +705,36 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 /* Cards on Today share one look: top colour line, same padding, same heading size */
 .day-rating h2.day-rating-question { font-size: 17px; margin: 0; }
 .today-grid .day-note-text, .today-grid .day-note-form { flex-basis: auto; margin-top: 4px; }
+
+/* Today: one strip on top (rating + note | overall progress), then routines left and tasks right */
+.day-strip { display: flex; align-items: center; gap: 24px; }
+.day-strip .day-rating { flex: 0 1 auto; max-width: 58%; display: block; background: none; border: 0; padding: 0; }
+.day-strip .day-rating-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.day-strip .day-rating-label { min-width: 0; }
+.day-strip .day-note-text { display: block; margin-top: 4px; white-space: normal; }
+.day-strip .day-note-link { margin: 4px 0 0; display: inline-block; }
+.day-strip .day-note-form { margin-top: 6px; }
+.day-strip-progress { flex: 1; min-width: 0; border-left: 1px solid var(--line); padding-left: 24px; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.day-strip-progress .status-progress { margin: 0; }
+.day-strip-progress .empty { margin: 0; }
+.today-cols { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
+.today-cols .panel { margin: 0; }
+.today-right { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.card-count { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.today-cols .task-item .task-sub, .today-cols .task-item .area-bar { display: none; }
+.routine-ring-row { display: flex; align-items: center; margin: 4px 0 8px; }
+.routine-ring .ring-track { fill: none; stroke: var(--line); stroke-width: 8; }
+.routine-ring .ring-fill { fill: none; stroke: #16a34a; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.3s; }
+.routine-ring text { font-size: 15px; font-weight: 700; fill: var(--text); }
+.today-routines .routine-list .task-row { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.today-routines .routine-list .task-row:last-child { border-bottom: 0; }
+.today-routines .routine-list .streak { margin-left: auto; }
+.quick-dump .dump-day-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.quick-dump .dump-day-list li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+@media (max-width: 1000px) {
+  .today-cols { grid-template-columns: 1fr; }
+  .day-strip { flex-direction: column; align-items: stretch; }
+  .day-strip .day-rating { max-width: none; }
+  .day-strip-progress { border-left: 0; padding-left: 0; }
+}

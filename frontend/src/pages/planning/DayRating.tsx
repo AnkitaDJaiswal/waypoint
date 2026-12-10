@@ -7,7 +7,8 @@ export default function DayRating({ stars, isToday, onRate, children }: { stars:
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? stars ?? 0;
   return (
-    <div className="panel accent-gold day-rating" onMouseLeave={() => setHover(null)}>
+    <div className="day-rating" onMouseLeave={() => setHover(null)}>
+      <div className="day-rating-row">
       <h2 className="day-rating-question">{isToday ? 'How was your day?' : 'How was this day?'}</h2>
       <div className="stars" role="radiogroup" aria-label="Rate the day">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -29,6 +30,7 @@ export default function DayRating({ stars, isToday, onRate, children }: { stars:
         ))}
       </div>
       <span className="day-rating-label muted small">{shown ? RATING_LABELS[shown] : 'Not rated yet'}</span>
+      </div>
       {children}
     </div>
   );

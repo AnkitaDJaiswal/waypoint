@@ -12,8 +12,8 @@ export default function TodayRoutines({ date }: { date: string }) {
   }, [month]);
 
   const empty = (text: string) => (
-    <div className="panel accent-green">
-      <h2>Routines</h2>
+    <div className="panel accent-blue">
+      <h2>Daily Routines</h2>
       <p className="empty">{text}</p>
       <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Routines</Link></p>
     </div>
@@ -32,24 +32,27 @@ export default function TodayRoutines({ date }: { date: string }) {
   const done = active.filter((r) => r.checks.includes(date)).length;
   // Streaks count up to today, so they show on today's page only
   const streakOf = (r: RoutineMonth['routines'][number]) => (date === view.today ? r.streak : 0);
-  // Two columns side by side: the first half of the list on the left, the rest on the right
-  const half = Math.ceil(active.length / 2);
-  const columns = [active.slice(0, half), active.slice(half)].filter((c) => c.length > 0);
+  const percent = Math.round((done * 100) / active.length);
+  const R = 28;
+  const around = 2 * Math.PI * R;
 
   return (
-    <div className="panel accent-green">
-      <h2>Routines <span className="muted small">{done} of {active.length}</span></h2>
-      <div className="routine-columns">
-        {columns.map((col, i) => (
-          <div key={i} className="routine-column">
-            {col.map((r) => (
-              <label key={r.id} className="task-row">
-                <input type="checkbox" checked={r.checks.includes(date)} onChange={(e) => toggle(r.id, e.target.checked)} />
-                <span className={`task-title ${r.checks.includes(date) ? 'muted' : ''}`}>{r.name}</span>
-                {streakOf(r) >= 2 && <span className="streak" title={`${streakOf(r)} days in a row`}>🔥 {streakOf(r)}</span>}
-              </label>
-            ))}
-          </div>
+    <div className="panel accent-blue today-routines">
+      <h2 className="card-title">Daily Routines <span className="card-count">{done} of {active.length} done{date === view.today ? ' today' : ''}</span></h2>
+      <div className="routine-ring-row">
+        <svg className="routine-ring" width="70" height="70" viewBox="0 0 70 70" role="img" aria-label={`${percent}% of routines done`}>
+          <circle cx="35" cy="35" r={R} className="ring-track" />
+          <circle cx="35" cy="35" r={R} className="ring-fill" strokeDasharray={around} strokeDashoffset={around * (1 - done / active.length)} transform="rotate(-90 35 35)" />
+          <text x="35" y="40" textAnchor="middle">{percent}%</text>
+        </svg>
+      </div>
+      <div className="routine-list">
+        {active.map((r) => (
+          <label key={r.id} className="task-row">
+            <input type="checkbox" checked={r.checks.includes(date)} onChange={(e) => toggle(r.id, e.target.checked)} />
+            <span className={`task-title ${r.checks.includes(date) ? 'muted' : ''}`}>{r.name}</span>
+            {streakOf(r) >= 2 && <span className="streak" title={`${streakOf(r)} days in a row`}>🔥 {streakOf(r)}</span>}
+          </label>
         ))}
       </div>
       <p className="muted small"><Link to={`/routines?month=${month}`}>See the Whole Month</Link></p>

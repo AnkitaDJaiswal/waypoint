@@ -177,6 +177,7 @@ export const api = {
   brainDump: (view: 'inbox' | 'notes' | 'done') => call<BrainDumpEntry[]>('GET', `/api/braindump?view=${view}`),
   brainDumpCount: () => call<{ inbox: number }>('GET', '/api/braindump/count'),
   capture: (text: string) => call<BrainDumpEntry>('POST', '/api/braindump', { text }),
+  brainDumpOn: (date: string) => call<BrainDumpEntry[]>('GET', `/api/braindump/day/${date}`),
   editEntry: (id: number, text: string) => call<BrainDumpEntry>('PATCH', `/api/braindump/${id}`, { text }),
   entryToTask: (id: number, task: { title: string; lifeAreaId?: number | null; backlogMonth?: string | null; plannedDate?: string | null }) =>
     call<BrainDumpEntry>('POST', `/api/braindump/${id}/to-task`, task),

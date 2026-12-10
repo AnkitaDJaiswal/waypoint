@@ -233,5 +233,11 @@ class PlanningApiTests {
         mvc.perform(get("/api/braindump").param("view", "inbox")).andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(get("/api/braindump").param("view", "notes")).andExpect(jsonPath("$", hasSize(1)));
         mvc.perform(get("/api/braindump").param("view", "done")).andExpect(jsonPath("$", hasSize(1)));
+
+        // The Today page lists what was written that day, whatever happened to it since
+        mvc.perform(get("/api/braindump/day/2027-01-19"))
+                .andExpect(jsonPath("$[*].text", contains("I keep forgetting to call Mum on Sundays", "Maybe learn pottery?")))
+                .andExpect(jsonPath("$[*].status", contains("TASK", "NOTE")));
+        mvc.perform(get("/api/braindump/day/2027-01-18")).andExpect(jsonPath("$", hasSize(0)));
     }
 }
