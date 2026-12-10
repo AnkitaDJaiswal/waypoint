@@ -1,0 +1,159 @@
+package app.waypoint;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/** Phase 2 acceptance: backlog to week to day, priorities, nothing moves on its own, brain dump. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class PlanningApiTests {
+
+    /** "Today" is Tuesday 19 January 2027 (week 2027-W03) in these tests. */
+    @TestConfiguration
+    static class FixedClock {
+        @Bean
+        @Primary
+        Clock testClock() {
+            return Clock.fixed(Instant.parse("2027-01-19T08:00:00Z"), ZoneOffset.UTC);
+        }
+    }
+
+    @TempDir
+    static Path dataDir;
+
+    @DynamicPropertySource
+    static void dataFolder(DynamicPropertyRegistry registry) {
+        registry.add("waypoint.data-dir", () -> dataDir.toString());
+    }
+
+    @Autowired
+    MockMvc mvc;
+
+    private ResultActions send(MockHttpServletRequestBuilder req, String json) throws Exception {
+        return mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private long task(String json) throws Exception {
+        String body = send(post("/api/tasks"), json).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(body, "$.id")).longValue();
+    }
+
+    private void move(long id, String json) throws Exception {
+        send(post("/api/tasks/" + id + "/schedule"), json).andExpect(status().isOk());
+    }
+
+    @Test
+    void backlogToWeekToDayWithPriorities() throws Exception {
+        long a = task("{\"title\":\"Book dentist\",\"backlogMonth\":\"2027-01\"}");
+        long b = task("{\"title\":\"Run 5 km\",\"backlogMonth\":\"2027-01\"}");
+        long c = task("{\"title\":\"Read chapter 3\",\"backlogMonth\":\"2027-01\"}");
+
+        mvc.perform(get("/api/backlog/2027-01"))
+                .andExpect(jsonPath("$.weeks", hasSize(4)))
+                .andExpect(jsonPath("$.weeks[0].week").value("2027-W01"))
+                .andExpect(jsonPath("$.tasks[?(@.id == " + a + ")]").exists())
+                .andExpect(jsonPath("$.tasks[?(@.id == " + c + ")]").exists());
+
+        // Drag two tasks into this week, one onto today
+        move(a, "{\"to\":\"WEEK\",\"week\":\"2027-W03\"}");
+        move(b, "{\"to\":\"WEEK\",\"week\":\"2027-W03\"}");
+        move(c, "{\"to\":\"DAY\",\"date\":\"2027-01-19\"}");
+        mvc.perform(get("/api/weeks/2027-W03"))
+                .andExpect(jsonPath("$.tasks[?(@.id in [" + a + "," + b + "," + c + "])]", hasSize(3)))
+                .andExpect(jsonPath("$.week.start").value("2027-01-18"));
+
+        // Week top 5 and day top 3
+        send(put("/api/weeks/2027-W03/priorities"), "{\"taskIds\":[" + b + "," + a + "]}")
+                .andExpect(jsonPath("$.priorities", contains((int) b, (int) a)));
+        send(put("/api/weeks/2027-W03/priorities"), "{\"taskIds\":[1,2,3,4,5,6]}").andExpect(status().isBadRequest());
+        send(put("/api/days/2027-01-19/priorities"), "{\"taskIds\":[" + b + "]}")
+                .andExpect(jsonPath("$.priorities", contains((int) b)))
+                .andExpect(jsonPath("$.tasks[?(@.id in [" + b + "," + c + "])]", hasSize(2)))
+                .andExpect(jsonPath("$.today").value(true))
+                .andExpect(jsonPath("$.weekPriorities", hasSize(2)));
+
+        // Sending a task back to the backlog takes it off the week, the day and their priorities
+        move(b, "{\"to\":\"BACKLOG\"}");
+        mvc.perform(get("/api/weeks/2027-W03")).andExpect(jsonPath("$.priorities", contains((int) a)));
+        mvc.perform(get("/api/days/2027-01-19")).andExpect(jsonPath("$.priorities", hasSize(0)));
+    }
+
+    @Test
+    void unfinishedTasksStayOnTheirDayUntilMoved() throws Exception {
+        long late = task("{\"title\":\"Call the bank\",\"plannedDate\":\"2027-01-15\"}");
+        long done = task("{\"title\":\"Pay rent\",\"plannedDate\":\"2027-01-15\"}");
+        send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+
+        // Still on the 15th, and shown as unfinished from an earlier day
+        mvc.perform(get("/api/days/2027-01-15")).andExpect(jsonPath("$.tasks", hasSize(2)));
+        mvc.perform(get("/api/days/2027-01-19"))
+                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").exists())
+                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + done + ")]").doesNotExist());
+
+        move(late, "{\"to\":\"DAY\",\"date\":\"2027-01-19\"}");
+        mvc.perform(get("/api/days/2027-01-19"))
+                .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").doesNotExist())
+                .andExpect(jsonPath("$.tasks[?(@.id == " + late + ")]").exists());
+    }
+
+    @Test
+    void leftoversFromEarlierMonthsCanBePulledForward() throws Exception {
+        long old = task("{\"title\":\"Renew passport\",\"backlogMonth\":\"2026-11\"}");
+        mvc.perform(get("/api/backlog/2027-01")).andExpect(jsonPath("$.leftovers[?(@.id == " + old + ")]").exists());
+        move(old, "{\"to\":\"MONTH\",\"month\":\"2027-01\"}");
+        mvc.perform(get("/api/backlog/2027-01"))
+                .andExpect(jsonPath("$.leftovers[?(@.id == " + old + ")]").doesNotExist())
+                .andExpect(jsonPath("$.tasks[?(@.id == " + old + ")]").exists());
+    }
+
+    @Test
+    void brainDumpBecomesTaskOrNote() throws Exception {
+        String body = send(post("/api/braindump"), "{\"text\":\"I keep forgetting to call Mum on Sundays\"}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEW"))
+                .andExpect(jsonPath("$.createdAt").value("2027-01-19T08:00"))
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+        long noteId = ((Number) JsonPath.read(send(post("/api/braindump"), "{\"text\":\"Maybe learn pottery?\"}")
+                .andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+        send(post("/api/braindump"), "{\"text\":\"  \"}").andExpect(status().isBadRequest());
+
+        mvc.perform(get("/api/braindump/count")).andExpect(jsonPath("$.inbox").value(2));
+
+        String converted = send(post("/api/braindump/" + id + "/to-task"), "{\"title\":\"Call Mum\",\"plannedDate\":\"2027-01-24\"}")
+                .andExpect(jsonPath("$.status").value("TASK"))
+                .andReturn().getResponse().getContentAsString();
+        long taskId = ((Number) JsonPath.read(converted, "$.taskId")).longValue();
+        mvc.perform(get("/api/days/2027-01-24")).andExpect(jsonPath("$.tasks[?(@.id == " + taskId + ")]").exists());
+
+        mvc.perform(post("/api/braindump/" + noteId + "/note")).andExpect(jsonPath("$.status").value("NOTE"));
+        mvc.perform(get("/api/braindump").param("view", "inbox")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/braindump").param("view", "notes")).andExpect(jsonPath("$", hasSize(1)));
+        mvc.perform(get("/api/braindump").param("view", "done")).andExpect(jsonPath("$", hasSize(1)));
+    }
+}

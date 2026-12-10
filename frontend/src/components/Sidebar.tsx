@@ -1,18 +1,34 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { api } from '../api';
 import { SCREENS } from '../screens';
 
 export default function Sidebar() {
+  const [inbox, setInbox] = useState(0);
+  const location = useLocation();
+
+  useEffect(() => {
+    const refresh = () => api.brainDumpCount().then((c) => setInbox(c.inbox)).catch(() => undefined);
+    refresh();
+    window.addEventListener('braindump-changed', refresh);
+    return () => window.removeEventListener('braindump-changed', refresh);
+  }, [location.pathname]);
+
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="brand">Waypoint</div>
       <ul>
         {SCREENS.map((s) => (
           <li key={s.path}>
-            <NavLink to={s.path}>{s.label}</NavLink>
+            <NavLink to={s.path}>
+              {s.label}
+              {s.path === '/braindump' && inbox > 0 && <span className="count" aria-label={`${inbox} in inbox`}>{inbox}</span>}
+            </NavLink>
           </li>
         ))}
       </ul>
       <div className="sidebar-foot">
+        <span className="muted small shortcut">Cmd+K quick capture</span>
         <NavLink to="/settings">Settings</NavLink>
       </div>
     </nav>

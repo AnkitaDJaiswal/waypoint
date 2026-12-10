@@ -28,6 +28,8 @@ class Task {
     private Long lifeAreaId;
     /** The month whose backlog holds this task, as YYYY-MM. */
     private String backlogMonth;
+    /** The ISO week this task is planned into, such as 2027-W03. */
+    private String plannedWeek;
     private LocalDate plannedDate;
     private LocalDate doneDate;
     private int sortOrder;
@@ -47,6 +49,36 @@ class Task {
     void setNotes(String notes) { this.notes = notes == null || notes.isBlank() ? null : notes.strip(); }
     void setBacklogMonth(String month) { this.backlogMonth = month; }
 
+    /** Plan into a week, keeping the day only if it falls in that week. */
+    void planForWeek(String week) {
+        this.plannedWeek = week;
+        if (plannedDate != null && !Calendar.weekOf(plannedDate).equals(week)) {
+            this.plannedDate = null;
+        }
+        this.backlogMonth = Calendar.monthOfWeek(week).toString();
+    }
+
+    /** Plan onto a day; the week and backlog month follow the day. */
+    void planForDay(LocalDate day) {
+        this.plannedDate = day;
+        this.plannedWeek = Calendar.weekOf(day);
+        this.backlogMonth = Calendar.monthOfWeek(plannedWeek).toString();
+    }
+
+    /** Take the task off its day but leave it in its week. */
+    void unplanDay() {
+        this.plannedDate = null;
+    }
+
+    /** Back to the month backlog. A task from an earlier month moves to the current month. */
+    void backToBacklog(String currentMonth) {
+        this.plannedWeek = null;
+        this.plannedDate = null;
+        if (backlogMonth == null || backlogMonth.compareTo(currentMonth) < 0) {
+            this.backlogMonth = currentMonth;
+        }
+    }
+
     void setStatus(TaskStatus status, LocalDate today) {
         this.status = status;
         this.doneDate = status == TaskStatus.DONE ? today : null;
@@ -59,6 +91,7 @@ class Task {
     Long getMilestoneId() { return milestoneId; }
     Long getLifeAreaId() { return lifeAreaId; }
     String getBacklogMonth() { return backlogMonth; }
+    String getPlannedWeek() { return plannedWeek; }
     LocalDate getPlannedDate() { return plannedDate; }
     LocalDate getDoneDate() { return doneDate; }
     int getSortOrder() { return sortOrder; }

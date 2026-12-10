@@ -23,14 +23,6 @@ class TaskService {
         this.clock = clock;
     }
 
-    record TaskView(Long id, String title, String notes, TaskStatus status, Long milestoneId, Long lifeAreaId,
-            String backlogMonth, LocalDate plannedDate, LocalDate doneDate) {
-        static TaskView of(Task t) {
-            return new TaskView(t.getId(), t.getTitle(), t.getNotes(), t.getStatus(), t.getMilestoneId(),
-                    t.getLifeAreaId(), t.getBacklogMonth(), t.getPlannedDate(), t.getDoneDate());
-        }
-    }
-
     @Transactional(readOnly = true)
     List<TaskView> forMilestones(Collection<Long> milestoneIds) {
         if (milestoneIds.isEmpty()) {
@@ -39,12 +31,20 @@ class TaskService {
         return tasks.findByMilestoneIdInOrderBySortOrderAscIdAsc(milestoneIds).stream().map(TaskView::of).toList();
     }
 
-    TaskView create(String title, Long milestoneId, Long lifeAreaId, String backlogMonth) {
+    TaskView create(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Title is required");
         }
         int next = milestoneId == null ? 0 : (int) tasks.countByMilestoneId(milestoneId);
-        return TaskView.of(tasks.save(new Task(title, milestoneId, lifeAreaId, validMonth(backlogMonth), next)));
+        String month = validMonth(backlogMonth);
+        if (month == null && plannedDate == null) {
+            month = YearMonth.now(clock).toString();
+        }
+        Task task = new Task(title, milestoneId, lifeAreaId, month, next);
+        if (plannedDate != null) {
+            task.planForDay(plannedDate);
+        }
+        return TaskView.of(tasks.save(task));
     }
 
     TaskView update(long id, String title, String notes, TaskStatus status, String backlogMonth) {

@@ -1,6 +1,6 @@
 package app.waypoint.planning;
 
-import app.waypoint.planning.TaskService.TaskView;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,13 +29,13 @@ class TasksController {
         return tasks.forMilestones(milestoneIds);
     }
 
-    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String backlogMonth) {
+    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TaskView create(@RequestBody CreateRequest r) {
-        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.backlogMonth());
+        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.backlogMonth(), r.plannedDate());
     }
 
     record UpdateRequest(String title, String notes, TaskStatus status, String backlogMonth) {
