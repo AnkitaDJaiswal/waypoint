@@ -375,6 +375,47 @@ export type BrainDumpSuggestion = {
 };
 export type Top3Suggestion = { picks: { taskId: number; title: string; reason: string | null }[]; note: string | null };
 
+export type TileSize = 'S' | 'M' | 'L' | 'T';
+export type VisionTile = {
+  id: number;
+  year: number;
+  goalId: number | null;
+  title: string;
+  affirmation: string | null;
+  imageIdea: string | null;
+  image: string | null;
+  color: string | null;
+  size: TileSize;
+  position: number;
+};
+export type VisionBoard = { year: number; theme: string | null; tiles: VisionTile[] };
+export type TileInput = { goalId: number | null; title: string; affirmation: string | null; imageIdea: string | null; color: string | null; size: TileSize };
+export type VisionDesign = {
+  year: number;
+  theme: string | null;
+  tiles: { goalId: number; title: string; lifeAreaId: number; affirmation: string | null; imageIdea: string | null }[];
+};
+
+export const visionApi = {
+  board: (year: number) => call<VisionBoard>('GET', `/api/vision/${year}`),
+  setTheme: (year: number, theme: string) => call<VisionBoard>('PUT', `/api/vision/${year}/theme`, { theme }),
+  addTile: (year: number, input: TileInput) => call<VisionTile>('POST', `/api/vision/${year}/tiles`, input),
+  fromGoals: (year: number) => call<VisionBoard>('POST', `/api/vision/${year}/from-goals`),
+  order: (year: number, ids: number[]) => call<VisionBoard>('PUT', `/api/vision/${year}/order`, ids),
+  updateTile: (id: number, input: TileInput) => call<VisionTile>('PUT', `/api/vision/tiles/${id}`, input),
+  deleteTile: (id: number) => call<void>('DELETE', `/api/vision/tiles/${id}`),
+  removeImage: (id: number) => call<VisionTile>('DELETE', `/api/vision/tiles/${id}/image`),
+  setImage: async (id: number, file: File): Promise<VisionTile> => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`/api/vision/tiles/${id}/image`, { method: 'POST', body: form });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message ?? `Could not add the picture (HTTP ${res.status})`);
+    return data as VisionTile;
+  },
+  imageUrl: (name: string) => `/api/vision/images/${name}`,
+};
+
 export const aiApi = {
   status: () => call<AiStatus>('GET', '/api/ai/status'),
   settings: (s: { enabled?: boolean; model?: string }) => call<AiStatus>('PUT', '/api/ai/settings', s),
@@ -382,5 +423,6 @@ export const aiApi = {
     call<SmartGoalDraft>('POST', '/api/ai/smart-goal', { idea, lifeAreaId, year }),
   brainDump: (entryId: number) => call<BrainDumpSuggestion>('POST', `/api/ai/braindump/${entryId}`),
   top3: (date: string) => call<Top3Suggestion>('POST', `/api/ai/top3/${date}`),
+  vision: (year: number) => call<VisionDesign>('POST', `/api/ai/vision/${year}`),
   explain: (period: PeriodKind) => call<{ period: string; text: string }>('POST', `/api/ai/explain?period=${period}`),
 };
