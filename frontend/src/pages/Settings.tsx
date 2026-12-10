@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import LifeAreasSettings from './LifeAreasSettings';
 import BackupSettings from './BackupSettings';
+import AiSettings from './AiSettings';
 
 type SystemInfo = { name: string; version: string; dataDir: string; schemaVersion: number };
 
@@ -31,6 +32,7 @@ export default function Settings() {
       )}
       <p className="muted">Everything you write stays in this folder on this computer.</p>
       <LifeAreasSettings />
+      <AiSettings />
       <BackupSettings />
     </section>
   );

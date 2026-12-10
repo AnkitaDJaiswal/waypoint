@@ -2,9 +2,9 @@
 
 A private, local-only life planner. Waypoint connects yearly SMART goals to milestones, weekly priorities and a daily page of checkboxes, tracks monthly routines, and shows week by week whether you are improving.
 
-Everything runs on your own computer. There are no accounts, no cloud sync and no telemetry. The optional AI helpers (coming in a later phase) use a model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
+Everything runs on your own computer. There are no accounts, no cloud sync and no telemetry. The optional AI helpers use a model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
 
-> Status: Phase 3 (routines and progress). Goals, milestones, month backlog, week board with top 5, Today page with top 3, brain dump, Cmd+K quick capture, monthly routine grid, progress dashboard (weekly, monthly, quarterly trends) and backup export/restore work; local AI and the vision board arrive in later phases.
+> Status: Phase 4 (local AI). Goals, milestones, month backlog, week board with top 5, Today page with top 3, brain dump, Cmd+K quick capture, monthly routine grid, progress dashboard and backup export/restore work, plus optional on-device AI helpers. The vision board arrives in Phase 5.
 
 ## Your data stays yours
 
@@ -13,6 +13,25 @@ Everything runs on your own computer. There are no accounts, no cloud sync and n
 - If someone else clones this repository, they get their own empty database on their own computer. No personal data is ever part of the code.
 - **Backups:** Settings → Export backup saves one zip with a copy of the database and a readable `data.json`. To restore, choose that zip under Settings and restart the app. Your current database is first kept as a safety copy in `backups/` inside the data folder.
 - To keep your data somewhere else, set `WAYPOINT_DATA_DIR` before starting, for example `WAYPOINT_DATA_DIR=/Volumes/MyDisk/Waypoint ./mvnw spring-boot:run`.
+
+## Local AI (optional)
+
+Waypoint can use a small AI model that runs **on your own computer** through [Ollama](https://ollama.com). It helps you:
+
+- turn a rough idea into a SMART goal with a number, a deadline and milestones,
+- sort brain dump thoughts into tasks, goals or notes,
+- pick today's top 3 from what you've planned,
+- explain your weekly, monthly or quarterly trends in plain words.
+
+The AI only suggests. Nothing is saved until you accept it on screen.
+
+Setup, once:
+
+1. Install Ollama from [ollama.com/download](https://ollama.com/download) (or `brew install ollama`) and open it.
+2. Download a model: `ollama pull qwen3.5:4b` (about 3.4 GB, good on an 8 GB Mac). For a lighter, faster one: `ollama pull qwen3.5:2b`.
+3. In Waypoint, open **Settings → Local AI** and click **Check again**. You can pick the model there or turn the helpers off.
+
+Privacy: the app only talks to Ollama at `127.0.0.1:11434`. It refuses to start if `WAYPOINT_AI_URL` points anywhere other than this computer, so your notes can't be sent to another machine by a config change. The app works fully without Ollama; the AI buttons simply don't appear.
 
 ## Requirements
 

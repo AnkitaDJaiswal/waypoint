@@ -68,8 +68,10 @@ export default function GoalDetailPage() {
           }}
           submitLabel="Save changes"
           onCancel={() => setMode('view')}
-          onSubmit={async (input) => {
-            await show(await api.updateGoal(id, input));
+          onSubmit={async (input, milestones) => {
+            await api.updateGoal(id, input);
+            await api.addMilestones(id, milestones);
+            await show(await api.goal(id));
             setMode('view');
           }}
         />

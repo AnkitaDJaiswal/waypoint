@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import type { GoalInput, LifeArea } from '../../api';
+import { aiApi, formatDate, type GoalInput, type LifeArea, type SmartGoalDraft } from '../../api';
+import AiButton from '../../components/AiButton';
+import { useAiReady } from '../../hooks/useAi';
+
+export type NewMilestone = { title: string; targetDate: string | null };
 
 type Props = {
   areas: LifeArea[];
   initial: GoalInput;
   submitLabel: string;
-  onSubmit: (input: GoalInput) => Promise<void>;
+  onSubmit: (input: GoalInput, milestones: NewMilestone[]) => Promise<void>;
   onCancel: () => void;
 };
 
@@ -21,6 +25,25 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
   });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const aiReady = useAiReady();
+  const [draft, setDraft] = useState<SmartGoalDraft | null>(null);
+  const [addMilestones, setAddMilestones] = useState(true);
+
+  const makeSmart = async () => {
+    const idea = [form.title, form.description].filter((x) => x && x.trim()).join('\n');
+    if (!idea.trim()) throw new Error('Write your goal idea in the Goal box first');
+    const d = await aiApi.smartGoal(idea, Number(form.lifeAreaId), Number(form.year));
+    setDraft(d);
+    setForm((f) => ({
+      ...f,
+      title: d.title,
+      description: d.description ?? f.description,
+      metricUnit: d.metricUnit,
+      startValue: String(d.startValue ?? 0),
+      targetValue: d.targetValue === null ? '' : String(d.targetValue),
+      deadline: d.deadline,
+    }));
+  };
   const set = (key: string, value: string | number) => setForm((f) => ({ ...f, [key]: value }));
 
   const submit = async (e: React.FormEvent) => {
@@ -41,7 +64,7 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
         startValue: toNumber(form.startValue),
         targetValue: toNumber(form.targetValue),
         deadline: form.deadline || null,
-      });
+      }, draft && addMilestones ? draft.milestones : []);
     } catch (err) {
       setError((err as Error).message);
       setSaving(false);
@@ -75,6 +98,31 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
         />
         <span className="hint"><b>Specific:</b> say exactly what you will achieve, in a few words.</span>
       </label>
+      {aiReady && (
+        <div className="actions">
+          <AiButton label={draft ? 'Try again' : 'Make it SMART'} busyLabel="Writing a SMART goal…" onClick={makeSmart} />
+          {!draft && <span className="muted small">Write a rough idea above, and the local AI fills in the number, unit, date and plan.</span>}
+        </div>
+      )}
+      {draft && (
+        <div className="ai-box">
+          <span className="ai-label">Suggested by local AI · edit anything</span>
+          {draft.explanation && <p style={{ margin: '0 0 6px' }}>{draft.explanation}</p>}
+          {draft.milestones.length > 0 && (
+            <>
+              <label className="inline-check">
+                <input type="checkbox" checked={addMilestones} onChange={(e) => setAddMilestones(e.target.checked)} />
+                <span>Also add these milestones</span>
+              </label>
+              <ol>
+                {draft.milestones.map((m, i) => (
+                  <li key={i}>{m.title}{m.targetDate && <span className="muted"> · {formatDate(m.targetDate)}</span>}</li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="row">
         <label className="narrow">
