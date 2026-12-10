@@ -64,6 +64,14 @@ class PlanningController {
         return planning.rateDay(date, r.stars());
     }
 
+    record NoteRequest(String text) {
+    }
+
+    @PutMapping("/days/{date}/note")
+    DayView noteDay(@PathVariable LocalDate date, @RequestBody NoteRequest r) {
+        return planning.noteDay(date, r.text());
+    }
+
     /**
      * Moves a task. {@code to} is one of: WEEK (with week), DAY (with date), UNPLAN_DAY (stay in the week),
      * BACKLOG (back to the month backlog), MONTH (with month, for leftovers from earlier months).

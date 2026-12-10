@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import HoverTips from './components/HoverTips';
 import Sidebar from './components/Sidebar';
 import Settings from './pages/Settings';
 import GoalsPage from './pages/goals/GoalsPage';
@@ -14,11 +16,18 @@ import Toasts from './components/Toast';
 import QuickCapture from './components/QuickCapture';
 
 export default function App() {
+  // After Undo or Redo, reload the page's data by mounting it afresh
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    window.addEventListener('history-changed', bump);
+    return () => window.removeEventListener('history-changed', bump);
+  }, []);
   return (
     <div className="shell">
       <Sidebar />
       <main className="content">
-        <Routes>
+        <Routes key={version}>
           <Route path="/" element={<Navigate to="/today" replace />} />
           <Route path="/today" element={<TodayPage />} />
           <Route path="/week" element={<WeekPage />} />
@@ -35,6 +44,7 @@ export default function App() {
       </main>
       <QuickCapture />
       <Toasts />
+      <HoverTips />
     </div>
   );
 }

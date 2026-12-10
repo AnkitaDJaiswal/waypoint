@@ -146,7 +146,7 @@ export default function VisionPage() {
     <section className="wide">
       <header className="page-head">
         <div>
-          <h1>Vision board</h1>
+          <h1>Vision Board</h1>
           <p className="muted">
             {tiles.length === 0 ? `Your board for ${year}` : `${tiles.length} tiles for ${year}`} · <Link to={`/goals?year=${year}`}>{year} goals</Link>
           </p>
@@ -163,15 +163,15 @@ export default function VisionPage() {
       <div className="vision-tools">
         {missing.length > 0 && (
           <button onClick={() => run(() => visionApi.fromGoals(year))}>
-            + Add {missing.length === 1 ? 'a tile for 1 goal' : `tiles for ${missing.length} goals`}
+            + Add {missing.length === 1 ? 'a Tile for 1 Goal' : `Tiles for ${missing.length} Goals`}
           </button>
         )}
-        <button onClick={() => setEditing('new')}>+ Add your own tile</button>
+        <button onClick={() => setEditing('new')}>+ Add Your Own Tile</button>
         {aiReady && goals.length > 0 && !design && (
           <AiButton label="Design with local AI" busyLabel="Reading your goals…" onClick={async () => setDesign(await aiApi.vision(year))} />
         )}
-        {tiles.length > 1 && <button onClick={arrangeByArea}>Group by life area</button>}
-        {tiles.length > 0 && <button onClick={() => boardRef.current?.requestFullscreen?.()}>⛶ Full screen</button>}
+        {tiles.length > 1 && <button onClick={arrangeByArea}>Group by Life Area</button>}
+        {tiles.length > 0 && <button onClick={() => boardRef.current?.requestFullscreen?.()}>⛶ Full Screen</button>}
       </div>
 
       {design && <DesignReview design={design} areas={areaById} board={board} onUse={useDesign} onClose={() => setDesign(null)} />}
@@ -194,13 +194,13 @@ export default function VisionPage() {
           ) : board.theme ? (
             <h2 className="theme-text" onDoubleClick={() => setThemeEdit(board.theme ?? '')} title="Double-click to edit">{board.theme}</h2>
           ) : (
-            !presenting && <button className="link-button" onClick={() => setThemeEdit('')}>+ Add a theme for your year</button>
+            !presenting && <button className="link-button" onClick={() => setThemeEdit('')}>+ Add a Theme for Your Year</button>
           )}
         </div>
 
         {tiles.length === 0 ? (
           <div className="vision-empty">
-            <h2>Build your {year} board</h2>
+            <h2>Build Your {year} Board</h2>
             <ol>
               <li>{goals.length > 0 ? <>Add a tile for each of your {goals.length} goals with the button above.</> : <>Set your <Link to={`/goals?year=${year}`}>goals for {year}</Link> first, then come back.</>}</li>
               <li>{aiReady ? 'Let the local AI suggest a theme, an affirmation and a picture idea for each goal.' : 'Write a short affirmation for each tile, as if it is already true.'}</li>
@@ -341,8 +341,8 @@ function DesignReview({ design, areas, board, onUse, onClose }: {
         })}
       </ul>
       <div className="actions">
-        <button className="primary" disabled={picked.size === 0 && !theme} onClick={() => onUse(design, picked, theme)}>Use these</button>
-        <button onClick={onClose}>Not now</button>
+        <button className="primary" disabled={picked.size === 0 && !theme} onClick={() => onUse(design, picked, theme)}>Use These</button>
+        <button onClick={onClose}>Not Now</button>
       </div>
     </div>
   );
@@ -369,7 +369,7 @@ function TileDialog({ tile, goals, areas, onClose, onSave }: {
         className="dialog form tile-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={tile ? 'Edit tile' : 'New tile'}
+        aria-label={tile ? 'Edit Tile' : 'New Tile'}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
         onSubmit={async (e) => {
@@ -378,7 +378,7 @@ function TileDialog({ tile, goals, areas, onClose, onSave }: {
           try { await onSave(input, file, dropImage); } finally { setBusy(false); }
         }}
       >
-        <h2>{tile ? 'Edit tile' : 'New tile'}</h2>
+        <h2>{tile ? 'Edit Tile' : 'New Tile'}</h2>
         <label>
           Goal
           <select value={input.goalId ?? ''} onChange={(e) => {

@@ -55,6 +55,9 @@ class PlanningApiTests {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private ResultActions send(MockHttpServletRequestBuilder req, String json) throws Exception {
         return mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(json));
     }
@@ -154,6 +157,37 @@ class PlanningApiTests {
     }
 
     @Test
+    void oneLineAboutTheDay() throws Exception {
+        mvc.perform(get("/api/days/2027-01-19")).andExpect(jsonPath("$.note").doesNotExist());
+        send(put("/api/days/2027-01-19/note"), "{\"text\":\"  Finished the report early.\\n Long walk.  \"}")
+                .andExpect(jsonPath("$.note").value("Finished the report early. Long walk."));
+        mvc.perform(get("/api/days/2027-01-19")).andExpect(jsonPath("$.note").value("Finished the report early. Long walk."));
+        send(put("/api/days/2027-01-20/note"), "{\"text\":\"Not yet\"}").andExpect(status().isBadRequest());
+        send(put("/api/days/2027-01-19/note"), "{\"text\":\"" + "x".repeat(281) + "\"}").andExpect(status().isBadRequest());
+        send(put("/api/days/2027-01-19/note"), "{\"text\":\"  \"}").andExpect(jsonPath("$.note").doesNotExist());
+    }
+
+    @Test
+    void streakCountsDaysInARowWithChanges() throws Exception {
+        for (String d : new String[] {"2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-17", "2027-01-18"}) {
+            jdbc.update("insert into activity_day (day) values (?) on conflict (day) do nothing", d);
+        }
+        jdbc.update("delete from activity_day where day = '2027-01-19'");
+        // Nothing changed today yet: the streak still counts up to yesterday
+        mvc.perform(get("/api/system/streak"))
+                .andExpect(jsonPath("$.current").value(2))
+                .andExpect(jsonPath("$.best").value(5))
+                .andExpect(jsonPath("$.activeToday").value(false));
+        // Reading doesn't count; a change does
+        mvc.perform(get("/api/days/2027-01-19")).andExpect(status().isOk());
+        mvc.perform(get("/api/system/streak")).andExpect(jsonPath("$.activeToday").value(false));
+        task("{\"title\":\"Anything\",\"plannedDate\":\"2027-01-19\"}");
+        mvc.perform(get("/api/system/streak"))
+                .andExpect(jsonPath("$.current").value(3))
+                .andExpect(jsonPath("$.activeToday").value(true));
+    }
+
+    @Test
     void dayOrderFollowsDragging() throws Exception {
         long a = task("{\"title\":\"A\",\"plannedDate\":\"2027-01-21\"}");
         long b = task("{\"title\":\"B\",\"plannedDate\":\"2027-01-21\"}");
@@ -199,5 +233,11 @@ class PlanningApiTests {
         mvc.perform(get("/api/braindump").param("view", "inbox")).andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(get("/api/braindump").param("view", "notes")).andExpect(jsonPath("$", hasSize(1)));
         mvc.perform(get("/api/braindump").param("view", "done")).andExpect(jsonPath("$", hasSize(1)));
+
+        // The Today page lists what was written that day, whatever happened to it since
+        mvc.perform(get("/api/braindump/day/2027-01-19"))
+                .andExpect(jsonPath("$[*].text", contains("I keep forgetting to call Mum on Sundays", "Maybe learn pottery?")))
+                .andExpect(jsonPath("$[*].status", contains("TASK", "NOTE")));
+        mvc.perform(get("/api/braindump/day/2027-01-18")).andExpect(jsonPath("$", hasSize(0)));
     }
 }

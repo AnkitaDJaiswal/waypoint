@@ -42,6 +42,12 @@ class BrainDumpService {
         return entries.findByStatusInOrderByCreatedAtDescIdDesc(statuses).stream().map(EntryView::of).toList();
     }
 
+    /** Everything written on that day, whatever happened to it since, oldest first. */
+    @Transactional(readOnly = true)
+    List<EntryView> writtenOn(LocalDate day) {
+        return entries.findByCreatedAtStartingWithOrderByCreatedAtAscIdAsc(day + "T").stream().map(EntryView::of).toList();
+    }
+
     @Transactional(readOnly = true)
     long inboxCount() {
         return entries.countByStatus(EntryStatus.NEW);

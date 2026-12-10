@@ -32,8 +32,9 @@ class RoutineService {
         this.clock = clock;
     }
 
+    /** {@code streak}: days in a row ticked, up to today (or up to yesterday while today isn't ticked yet). */
     record RoutineRow(long id, String name, Long lifeAreaId, LocalDate addedOn, List<LocalDate> checks, int done,
-            int possible, Integer rate) {
+            int possible, Integer rate, int streak) {
     }
 
     record MonthView(String month, LocalDate today, List<LocalDate> days, List<RoutineRow> routines, int done,
@@ -64,7 +65,8 @@ class RoutineService {
                     List<LocalDate> ticks = checks.getOrDefault(id, List.of());
                     int possible = possibleDays(month, addedOn, today);
                     int done = (int) ticks.stream().filter(d -> !d.isBefore(addedOn) && !d.isAfter(today)).count();
-                    return new RoutineRow(id, rs.getString(2), area, addedOn, ticks, done, possible, rate(done, possible));
+                    return new RoutineRow(id, rs.getString(2), area, addedOn, ticks, done, possible, rate(done, possible),
+                            streak(id, today));
                 },
                 month.toString());
         int done = rows.stream().mapToInt(RoutineRow::done).sum();
@@ -173,6 +175,30 @@ class RoutineService {
     }
 
     /** Days that count for a routine: from when it was added until today, within the month. */
+    /** Days in a row the routine was ticked, ending today, or yesterday when today isn't ticked yet. */
+    private int streak(long routineId, LocalDate today) {
+        List<LocalDate> days = jdbc.query("select day from routine_check where routine_id = ? and day <= ? order by day desc",
+                (rs, i) -> LocalDate.parse(rs.getString(1)), routineId, today.toString());
+        return countStreak(days, today);
+    }
+
+    /** Counts consecutive days in {@code daysNewestFirst} ending at today or yesterday. */
+    static int countStreak(List<LocalDate> daysNewestFirst, LocalDate today) {
+        if (daysNewestFirst.isEmpty()) {
+            return 0;
+        }
+        LocalDate expected = daysNewestFirst.getFirst().equals(today) ? today : today.minusDays(1);
+        int count = 0;
+        for (LocalDate d : daysNewestFirst) {
+            if (!d.equals(expected)) {
+                break;
+            }
+            count++;
+            expected = expected.minusDays(1);
+        }
+        return count;
+    }
+
     static int possibleDays(YearMonth month, LocalDate addedOn, LocalDate today) {
         LocalDate start = addedOn.isAfter(month.atDay(1)) ? addedOn : month.atDay(1);
         LocalDate end = today.isBefore(month.atEndOfMonth()) ? today : month.atEndOfMonth();

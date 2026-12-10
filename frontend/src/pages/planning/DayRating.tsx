@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
-export const RATING_LABELS = ['', 'Rough day', 'Below what I hoped', 'Okay day', 'Good day', 'Great day: productive and as expected'];
+export const RATING_LABELS = ['', 'Rough day', 'Meh day', 'Normal day', 'Good day', 'Great day'];
 
 /** "How was your day?" with 1 to 5 stars. Click a star to rate; click the same star again to clear. */
-export default function DayRating({ stars, isToday, onRate }: { stars: number | null; isToday: boolean; onRate: (stars: number | null) => void }) {
+export default function DayRating({ stars, isToday, onRate, children }: { stars: number | null; isToday: boolean; onRate: (stars: number | null) => void; children?: ReactNode }) {
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? stars ?? 0;
   return (
     <div className="day-rating" onMouseLeave={() => setHover(null)}>
-      <span className="day-rating-question">{isToday ? 'How was your day?' : 'How was this day?'}</span>
+      <div className="day-rating-row">
+      <h2 className="day-rating-question">{isToday ? 'How was your day?' : 'How was this day?'}</h2>
       <div className="stars" role="radiogroup" aria-label="Rate the day">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -29,6 +30,8 @@ export default function DayRating({ stars, isToday, onRate }: { stars: number | 
         ))}
       </div>
       <span className="day-rating-label muted small">{shown ? RATING_LABELS[shown] : 'Not rated yet'}</span>
+      </div>
+      {children}
     </div>
   );
 }

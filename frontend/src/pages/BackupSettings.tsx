@@ -46,7 +46,7 @@ export default function BackupSettings() {
           Your current data is kept as a safety copy in the <code>backups</code> folder.
           <div className="actions">
             <button onClick={() => backupApi.cancel().then((s) => setPending(s.restartRequired)).catch((e: Error) => setError(e.message))}>
-              Cancel restore
+              Cancel Restore
             </button>
           </div>
         </div>

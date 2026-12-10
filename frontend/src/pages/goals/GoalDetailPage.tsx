@@ -106,7 +106,7 @@ export default function GoalDetailPage() {
             <button onClick={() => setMode('edit')}>Edit</button>
             {s.status === 'ACTIVE' && (
               <button className={allMilestonesDone ? 'primary' : ''} onClick={() => run(async () => show(await api.completeGoal(id)))}>
-                Mark goal done
+                Mark Goal Done
               </button>
             )}
             {s.status === 'ACTIVE' && <button onClick={() => setMode('abandon')}>Abandon…</button>}
@@ -134,7 +134,7 @@ export default function GoalDetailPage() {
                 <input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Priorities changed after the job move" />
               </label>
               <div className="actions">
-                <button className="primary" type="submit" disabled={!reason.trim()}>Abandon goal</button>
+                <button className="primary" type="submit" disabled={!reason.trim()}>Abandon Goal</button>
                 <button type="button" onClick={() => setMode('view')}>Cancel</button>
               </div>
             </form>
@@ -148,7 +148,7 @@ export default function GoalDetailPage() {
               </p>
               <div className="actions">
                 <button className="danger" onClick={() => run(async () => { await api.deleteGoal(id); navigate(`/goals?year=${s.year}`); })}>
-                  Delete permanently
+                  Delete Permanently
                 </button>
                 <button onClick={() => setMode('view')}>Cancel</button>
               </div>

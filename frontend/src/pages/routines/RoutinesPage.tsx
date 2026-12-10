@@ -59,7 +59,7 @@ export default function RoutinesPage() {
         </div>
         <div className="year-switch" role="group" aria-label="Month">
           <button onClick={() => setParams({ month: addMonths(month, -1) })} aria-label="Previous month">‹</button>
-          {month !== todayIso().slice(0, 7) && <button onClick={() => setParams({})}>This month</button>}
+          {month !== todayIso().slice(0, 7) && <button onClick={() => setParams({})}>This Month</button>}
           <button onClick={() => setParams({ month: addMonths(month, 1) })} aria-label="Next month">›</button>
         </div>
       </header>

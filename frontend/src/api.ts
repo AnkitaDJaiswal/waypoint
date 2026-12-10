@@ -69,7 +69,13 @@ export type DayView = {
   weekPriorities: Task[];
   /** "How was your day?" 1 to 5 stars, or null when not rated yet. */
   rating: number | null;
+  /** The optional one line about the day. */
+  note: string | null;
 };
+/** Days in a row on which anything was added or changed in the app. */
+/** What Undo and Redo would do next. */
+export type HistoryState = { canUndo: boolean; undoLabel: string | null; canRedo: boolean; redoLabel: string | null };
+export type Streak = { current: number; best: number; activeToday: boolean };
 export type MilestoneContext = { milestoneId: number; milestoneTitle: string; goalId: number; goalTitle: string; lifeAreaId: number };
 
 export type Move =
@@ -106,6 +112,8 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
     }
     throw new Error(message);
   }
+  // Any successful change counts towards the "days in a row" streak
+  if (method !== 'GET') window.dispatchEvent(new Event('app-activity'));
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
@@ -160,10 +168,16 @@ export const api = {
   setDayOrder: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/order`, { taskIds }),
   setDayPriorities: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/priorities`, { taskIds }),
   rateDay: (date: string, stars: number | null) => call<DayView>('PUT', `/api/days/${date}/rating`, { stars }),
+  noteDay: (date: string, text: string) => call<DayView>('PUT', `/api/days/${date}/note`, { text }),
+  streak: () => call<Streak>('GET', '/api/system/streak'),
+  history: () => call<HistoryState>('GET', '/api/history'),
+  undo: () => call<HistoryState>('POST', '/api/history/undo'),
+  redo: () => call<HistoryState>('POST', '/api/history/redo'),
 
   brainDump: (view: 'inbox' | 'notes' | 'done') => call<BrainDumpEntry[]>('GET', `/api/braindump?view=${view}`),
   brainDumpCount: () => call<{ inbox: number }>('GET', '/api/braindump/count'),
   capture: (text: string) => call<BrainDumpEntry>('POST', '/api/braindump', { text }),
+  brainDumpOn: (date: string) => call<BrainDumpEntry[]>('GET', `/api/braindump/day/${date}`),
   editEntry: (id: number, text: string) => call<BrainDumpEntry>('PATCH', `/api/braindump/${id}`, { text }),
   entryToTask: (id: number, task: { title: string; lifeAreaId?: number | null; backlogMonth?: string | null; plannedDate?: string | null }) =>
     call<BrainDumpEntry>('POST', `/api/braindump/${id}/to-task`, task),
@@ -183,6 +197,8 @@ export type RoutineRow = {
   done: number;
   possible: number;
   rate: number | null;
+  /** Days in a row ticked, up to today (or yesterday while today isn't ticked yet). */
+  streak: number;
 };
 export type RoutineMonth = {
   month: string;

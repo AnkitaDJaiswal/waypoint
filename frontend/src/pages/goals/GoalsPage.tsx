@@ -56,7 +56,7 @@ export default function GoalsPage() {
             <div className="area-head">
               <h2><span className="dot" style={{ background: area.color }} />{area.name}</h2>
               {adding !== area.id && !area.archived && (
-                <button className="link-button" onClick={() => setAdding(area.id)}>+ Add goal</button>
+                <button className="link-button" onClick={() => setAdding(area.id)}>+ Add Goal</button>
               )}
             </div>
 

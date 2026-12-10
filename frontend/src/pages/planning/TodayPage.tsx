@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, aiApi, api, formatDate, formatLongDate, isActive, todayIso, type DayView, type Task, type Top3Suggestion } from '../../api';
-import AiButton from '../../components/AiButton';
-import { useAiReady } from '../../hooks/useAi';
+import { addDays, api, formatDate, formatLongDate, isActive, todayIso, type DayView, type Task } from '../../api';
 import StatusProgress from '../../components/StatusProgress';
 import { useSortable } from '../../hooks/useSortable';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
@@ -12,6 +10,10 @@ import QuickBrainDump from './QuickBrainDump';
 import TodayRoutines from './TodayRoutines';
 import DateJump from './DateJump';
 import DayRating from './DayRating';
+import DayNote from './DayNote';
+import AppStreak from './AppStreak';
+
+const doneCount = (tasks: Task[]) => tasks.filter((t) => t.status === 'DONE').length;
 
 export default function TodayPage() {
   const [params, setParams] = useSearchParams();
@@ -19,8 +21,6 @@ export default function TodayPage() {
   const [day, setDay] = useState<DayView | null>(null);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const aiReady = useAiReady();
-  const [top3, setTop3] = useState<Top3Suggestion | null>(null);
   const dropTask = useRef<(id: number, list: 'top' | 'other', index: number) => void>(() => undefined);
   const sort = useSortable<'top' | 'other'>((id, list, index) => dropTask.current(id, list, index));
   const visible = useVisibleTasks();
@@ -49,9 +49,8 @@ export default function TodayPage() {
   const byId = new Map(day.tasks.map((t) => [t.id, t]));
   const top = visible(day.priorities.map((id) => byId.get(id)).filter((t): t is Task => !!t));
   const others = visible(day.tasks.filter((t) => !day.priorities.includes(t.id)));
-  const doneCount = day.tasks.filter((t) => t.status === 'DONE').length;
   const roomInTop = top.length < 3;
-  const topTitle = day.today ? "Today's Top 3 priorities" : `Top 3 priorities for ${formatDate(date)}`;
+  const topTitle = day.today ? "Today's Top 3 Priorities" : `Top 3 Priorities for ${formatDate(date)}`;
   const rate = (stars: number | null) => {
     setDay({ ...day, rating: stars });
     run(() => api.rateDay(date, stars));
@@ -89,20 +88,20 @@ export default function TodayPage() {
   const toggle = (t: Task, done: boolean) => run(() => api.updateTask(t.id, { status: done ? 'DONE' : 'OPEN' }));
 
   const moves = (t: Task): TaskAction[] => [
-    { label: 'Move to next day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
-    { label: 'Keep in this week, no day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) },
-    { label: 'Back to month backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-    { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+    { label: 'Move to Next Day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
+    { label: 'Keep in This Week, No Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) },
+    { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
   return (
-    <section>
+    <section className="wide">
       <header className="page-head">
         <div>
           <h1>{day.today ? 'Today' : formatLongDate(date)}</h1>
-          <p className="muted">
-            {day.today && `${formatLongDate(date)} · `}
-            {day.tasks.length === 0 ? 'Nothing planned yet' : `${doneCount} of ${day.tasks.length} done`}
+          <p className="muted page-date">
+            {day.today && <b>{formatLongDate(date)}</b>}
+            {day.today && <AppStreak />}
           </p>
         </div>
         <div className="year-switch" role="group" aria-label="Day">
@@ -112,56 +111,35 @@ export default function TodayPage() {
         </div>
       </header>
 
-      {date <= todayIso() && <DayRating stars={day.rating} isToday={day.today} onRate={rate} />}
-
       {error && <div className="card error">{error}</div>}
-
-      {day.tasks.length > 0 && (
-        <div className="progress-card">
-          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 priorities" : 'Top 3 priorities'} />
-          <StatusProgress tasks={day.tasks} label={day.today ? "Today's progress" : 'Day progress'} tone="violet" />
-        </div>
-      )}
-
-      <div className="panel accent-amber" {...sort.area('top', top.length)}>
-        <div className="panel-head">
-          <h2>{topTitle}</h2>
-          {aiReady && !top3 && (
-            <AiButton
-              label={top.length ? 'Suggest a different top 3' : 'Suggest my top 3'}
-              busyLabel="Looking at your plan…"
-              onClick={async () => setTop3(await aiApi.top3(date))}
-            />
-          )}
-        </div>
-        {top3 && (
-          <div className="ai-box">
-            <span className="ai-label">Local AI suggests</span>
-            {top3.picks.length === 0 ? (
-              <p style={{ margin: 0 }}>{top3.note ?? 'No suggestion this time.'}</p>
-            ) : (
-              <>
-                <ol>
-                  {top3.picks.map((p) => (
-                    <li key={p.taskId}><b>{p.title}</b>{p.reason && <span className="muted"> · {p.reason}</span>}</li>
-                  ))}
-                </ol>
-                {top3.note && <div className="muted small">{top3.note}</div>}
-              </>
-            )}
-            <div className="actions">
-              {top3.picks.length > 0 && (
-                <button className="primary" onClick={async () => { await setTop(top3.picks.map((p) => p.taskId)); setTop3(null); }}>
-                  Use these
-                </button>
-              )}
-              <button onClick={() => setTop3(null)}>{top3.picks.length ? 'Keep mine' : 'Close'}</button>
-            </div>
+      <div className="panel accent-blue day-strip">
+        {date <= todayIso() ? (
+          <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
+            <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+          </DayRating>
+        ) : (
+          <div className="day-rating">
+            <h2 className="day-rating-question">How will this day go?</h2>
+            <span className="muted small">You can rate this day once it has started.</span>
           </div>
         )}
+        <div className="day-strip-progress">
+          {day.tasks.length === 0 ? (
+            <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
+          ) : (
+            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />
+          )}
+        </div>
+      </div>
+      <div className="today-cols">
+      <TodayRoutines date={date} />
+      <div className="today-right">
+      <div className="panel accent-blue" {...sort.area('top', top.length)}>
+        <h2 className="card-title">{topTitle} {top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>}</h2>
         {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. Drag one here, star a task below, or choose from this week's top 5.</p>}
         {top.map((t, i) => (
-          <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ${sort.marker('top', i, top.length)}`}>
+          <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ranked ${sort.marker('top', i, top.length)}`}>
+          <span className="rank" aria-label={`Priority ${i + 1}`}>{i + 1}</span>
           <TaskItem
             task={t}
             context={context}
@@ -169,9 +147,8 @@ export default function TodayPage() {
             onRename={(v) => rename(t, v)}
             onStatus={(st) => setStatus(t, st)}
             {...quick(t)}
-            note={`#${i + 1}`}
             onToggle={(done) => toggle(t, done)}
-            star={{ on: true, label: 'Remove from top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
+            star={{ on: true, label: 'Remove from Top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
           />
@@ -186,9 +163,8 @@ export default function TodayPage() {
           </div>
         )}
       </div>
-
       <div className="panel accent-blue" {...sort.area('other', others.length)}>
-        <h2>Other Tasks and Activities</h2>
+        <h2 className="card-title">Other Tasks and Activities {others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>}</h2>
         {others.length === 0 && <p className="empty">No other tasks or activities for this day.</p>}
         {others.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'other', i)} className={`sortable ${sort.marker('other', i, others.length)}`}>
@@ -200,7 +176,7 @@ export default function TodayPage() {
             onStatus={(st) => setStatus(t, st)}
             {...quick(t)}
             onToggle={(done) => toggle(t, done)}
-            star={roomInTop ? { on: false, label: 'Add to top 3', toggle: () => setTop([...day.priorities, t.id]) } : undefined}
+            star={roomInTop ? { on: false, label: 'Add to Top 3', toggle: () => setTop([...day.priorities, t.id]) } : undefined}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
           />
@@ -225,10 +201,9 @@ export default function TodayPage() {
           Unfinished top 3 tasks from earlier days wait on the <Link to="/week">Week page</Link>.
         </p>
       </div>
-
-      <TodayRoutines date={date} />
-
-      <QuickBrainDump />
+      <QuickBrainDump date={date} isToday={day.today} />
+      </div>
+      </div>
     </section>
   );
 }

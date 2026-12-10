@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, isActive, type Task } from '../../api';
 
-/** "+ Add priority": pick a task from this week or the month backlog, or type a new one. */
+/** "+ Add Priority": pick a task from this week or the month backlog, or type a new one. */
 export default function AddPriority({ week, month, weekTasks, onPick, onCreate }: {
   week: string;
   month: string;
@@ -28,7 +28,7 @@ export default function AddPriority({ week, month, weekTasks, onPick, onCreate }
 
   return (
     <div className="add-priority" ref={box}>
-      <button className="primary" onClick={() => setOpen(!open)} aria-expanded={open}>+ Add priority</button>
+      <button className="primary" onClick={() => setOpen(!open)} aria-expanded={open}>+ Add Priority</button>
       {open && (
         <div className="picker" role="dialog" aria-label="Add a top 5 priority">
           <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onCreate(text.trim()); setText(''); setOpen(false); } }}>

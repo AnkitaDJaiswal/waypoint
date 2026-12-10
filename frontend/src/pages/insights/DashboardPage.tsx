@@ -67,7 +67,7 @@ export default function DashboardPage() {
         ) : (
           <div className="actions">
             <AiButton
-              label="Explain my trends"
+              label="Explain My Trends"
               busyLabel="Reading your numbers…"
               onClick={async () => setExplained({ period, text: (await aiApi.explain(period)).text })}
             />
@@ -78,7 +78,7 @@ export default function DashboardPage() {
       {trends && (
         <div className="chart-grid">
           <div className="panel chart">
-            <h2>Tasks done vs planned</h2>
+            <h2>Tasks Done vs Planned</h2>
             <BarChart periods={trends.periods} />
             <div className="legend">
               <span><span className="swatch" style={{ background: 'var(--line)' }} />Planned</span>
@@ -86,7 +86,7 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="panel chart">
-            <h2>Routines by life area</h2>
+            <h2>Routines by Life Area</h2>
             {trends.routinesByArea.length === 0 ? (
               <p className="empty">No routines tracked yet. Add some on the Routines page.</p>
             ) : (
@@ -94,7 +94,7 @@ export default function DashboardPage() {
                 <LineChart
                   labels={trends.periods.map((p) => p.label)}
                   series={[
-                    { name: 'All routines', color: 'var(--text)', values: trends.periods.map((p) => p.routineRate), dashed: true },
+                    { name: 'All Routines', color: 'var(--text)', values: trends.periods.map((p) => p.routineRate), dashed: true },
                     ...trends.routinesByArea.map((r) => ({
                       name: trends.areas.find((a) => a.id === r.lifeAreaId)?.name ?? 'No area',
                       color: areaColor(r.lifeAreaId),
@@ -110,7 +110,7 @@ export default function DashboardPage() {
 
       {trends && (
         <div className="panel">
-          <h2>Goals this year</h2>
+          <h2>Goals This Year</h2>
           {trends.goals.length === 0 ? (
             <p className="empty">No goals with a numeric target yet.</p>
           ) : (
@@ -137,7 +137,7 @@ export default function DashboardPage() {
 
       <div className="panel">
         <div className="page-head" style={{ marginBottom: 8 }}>
-          <h2>Month board · {formatMonthLong(month)}</h2>
+          <h2>Month Board · {formatMonthLong(month)}</h2>
           <div className="year-switch" role="group" aria-label="Month">
             <button onClick={() => set({ month: addMonths(month, -1) })} aria-label="Previous month">‹</button>
             <button onClick={() => set({ month: addMonths(month, 1) })} aria-label="Next month">›</button>
@@ -164,7 +164,7 @@ function Summary({ trends, period }: { trends: Trends; period: PeriodKind }) {
       unit: '',
     },
     {
-      label: 'Weekly top 5 completed',
+      label: 'Weekly Top 5 Completed',
       value: cur.prioritiesSet ? `${cur.prioritiesDone} of ${cur.prioritiesSet}` : '–',
       sub: cur.prioritiesSet ? `${pct(cur.prioritiesDone, cur.prioritiesSet)}%` : 'No priorities set',
       now: pct(cur.prioritiesDone, cur.prioritiesSet),
@@ -172,7 +172,7 @@ function Summary({ trends, period }: { trends: Trends; period: PeriodKind }) {
       unit: ' pts',
     },
     {
-      label: 'Routines kept',
+      label: 'Routines Kept',
       value: cur.routineRate === null ? '–' : `${cur.routineRate}%`,
       sub: `${cur.routineDone} of ${cur.routinePossible} ticks so far`,
       now: cur.routineRate,
@@ -328,7 +328,7 @@ function Board({ board, color }: { board: MonthBoard; color: (id: number | null)
   const total = board.toDo.length + board.planned.length + board.done.length;
   const p = pct(board.done.length, total);
   const cols: [string, BoardTask[], string][] = [
-    ['To do', board.toDo, 'In the backlog, not in a week yet'],
+    ['To Do', board.toDo, 'In the backlog, not in a week yet'],
     ['Planned', board.planned, 'In a week, not done'],
     ['Done', board.done, ''],
   ];

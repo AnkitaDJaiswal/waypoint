@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { SCREENS } from '../screens';
+import UndoRedo from './UndoRedo';
 
 const DOT: Record<string, string> = {
   '/today': 'var(--amber)',
@@ -28,6 +29,7 @@ export default function Sidebar() {
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="brand"><span className="brand-mark" aria-hidden>◆</span> Waypoint</div>
+      <UndoRedo />
       <ul>
         {SCREENS.map((s) => (
           <li key={s.path}>
@@ -40,7 +42,7 @@ export default function Sidebar() {
         ))}
       </ul>
       <div className="sidebar-foot">
-        <span className="muted small shortcut">Cmd+K quick capture</span>
+        <span className="muted small shortcut">Cmd+K Quick Capture</span>
         <NavLink to="/settings">Settings</NavLink>
       </div>
     </nav>
