@@ -4,6 +4,7 @@ import { addDays, api, formatDate, formatLongDate, todayIso, weekdayShort, type 
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
 import QuickBrainDump from './QuickBrainDump';
+import TodayRoutines from './TodayRoutines';
 
 export default function TodayPage() {
   const [params, setParams] = useSearchParams();
@@ -146,6 +147,8 @@ export default function TodayPage() {
           Plan more from <Link to="/week">this week</Link> or the <Link to="/backlog">month backlog</Link>.
         </p>
       </div>
+
+      <TodayRoutines date={date} />
 
       <QuickBrainDump />
     </section>
