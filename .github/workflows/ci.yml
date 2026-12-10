@@ -1,0 +1,79 @@
+# Continuous integration: every push and pull request is built and tested on a clean machine.
+# Two jobs run side by side:
+#   1. "Backend tests"  - the JUnit suite, including ModularityTests (module boundaries) and the API tests.
+#   2. "Full build"     - builds the React screens and packages the single runnable jar, exactly as a user would.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the older, still-running build.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run tests
+        # skip.frontend: the backend tests don't need the React build, so this job stays fast.
+        run: ./mvnw -B -Dskip.frontend=true test
+
+      - name: Keep test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports/
+          retention-days: 7
+
+  build:
+    name: Full build (React + jar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Cache the frontend's Node and npm packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            target/node
+            ~/.npm
+          key: node-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'pom.xml') }}
+
+      - name: Build the React app and package the jar
+        # Tests already run in the other job; this one proves the one-jar build works (TypeScript checks included).
+        run: ./mvnw -B -DskipTests package
+
+      - name: Keep the runnable jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: waypoint-jar
+          path: target/waypoint-*.jar
+          retention-days: 7
