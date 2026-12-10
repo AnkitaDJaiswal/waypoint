@@ -51,7 +51,6 @@ export default function TodayPage() {
   const byId = new Map(day.tasks.map((t) => [t.id, t]));
   const top = visible(day.priorities.map((id) => byId.get(id)).filter((t): t is Task => !!t));
   const others = visible(day.tasks.filter((t) => !day.priorities.includes(t.id)));
-  const doneCount = day.tasks.filter((t) => t.status === 'DONE').length;
   const roomInTop = top.length < 3;
   const topTitle = day.today ? "Today's Top 3 Priorities" : `Top 3 Priorities for ${formatDate(date)}`;
   const rate = (stars: number | null) => {
@@ -102,9 +101,8 @@ export default function TodayPage() {
       <header className="page-head">
         <div>
           <h1>{day.today ? 'Today' : formatLongDate(date)}</h1>
-          <p className="muted">
-            {day.today && `${formatLongDate(date)} · `}
-            {day.tasks.length === 0 ? 'Nothing planned yet' : `${doneCount} of ${day.tasks.length} done`}
+          <p className="muted page-date">
+            {day.today && <b>{formatLongDate(date)}</b>}
             {day.today && <AppStreak />}
           </p>
         </div>
@@ -232,9 +230,10 @@ export default function TodayPage() {
       )}
 
       {day.tasks.length > 0 && (
-        <div className="progress-card">
+        <div className="panel accent-teal progress-card">
+          <h2>{day.today ? "Today's Progress" : 'Progress'}</h2>
           <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
-          <StatusProgress tasks={day.tasks} label={day.today ? "Today's Progress" : 'Day Progress'} tone="coral" />
+          <StatusProgress tasks={day.tasks} label={day.today ? 'All Tasks Today' : 'All Tasks'} tone="coral" />
         </div>
       )}
 
