@@ -131,6 +131,17 @@ class RoutinesAndInsightsTests {
         mvc.perform(get("/api/insights/trends").param("period", "quarter").param("count", "2"))
                 .andExpect(jsonPath("$.periods[1].label").value("Q1 2027"));
         mvc.perform(get("/api/insights/trends").param("period", "fortnight")).andExpect(status().isBadRequest());
+
+        // Streaks: days in a row ticked, across months, up to yesterday while today isn't ticked yet
+        mvc.perform(get("/api/routines/2027-02"))
+                .andExpect(jsonPath("$.routines[?(@.name == 'Meditate')].streak", contains(1)))
+                .andExpect(jsonPath("$.routines[?(@.name == 'Read 25 pages')].streak", contains(0)));
+        for (int d = 1; d <= 8; d++) {
+            tick(meditate, "2027-02-%02d".formatted(d));
+        }
+        mvc.perform(get("/api/routines/2027-02")).andExpect(jsonPath("$.routines[?(@.name == 'Meditate')].streak", contains(40)));
+        tick(meditate, "2027-02-10");
+        mvc.perform(get("/api/routines/2027-02")).andExpect(jsonPath("$.routines[?(@.name == 'Meditate')].streak", contains(41)));
     }
 
     @Test

@@ -23,13 +23,13 @@ class PlanningService {
 
     private final TaskRepository tasks;
     private final Priorities priorities;
-    private final DayRatings ratings;
+    private final DayJournal journal;
     private final Clock clock;
 
-    PlanningService(TaskRepository tasks, Priorities priorities, DayRatings ratings, Clock clock) {
+    PlanningService(TaskRepository tasks, Priorities priorities, DayJournal journal, Clock clock) {
         this.tasks = tasks;
         this.priorities = priorities;
-        this.ratings = ratings;
+        this.journal = journal;
         this.clock = clock;
     }
 
@@ -50,9 +50,12 @@ class PlanningService {
     record WeekView(WeekRef week, String month, List<TaskView> tasks, List<Long> priorities, List<TaskView> unfinishedEarlier) {
     }
 
-    /** A day's plan. {@code rating} is the "How was your day?" stars (1 to 5), or null when not rated. */
+    /**
+     * A day's plan. {@code rating} is the "How was your day?" stars (1 to 5), or null when not rated;
+     * {@code note} is the optional one line about the day.
+     */
     record DayView(LocalDate date, String week, boolean today, List<TaskView> tasks, List<Long> priorities,
-            List<TaskView> weekPriorities, Integer rating) {
+            List<TaskView> weekPriorities, Integer rating, String note) {
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +88,7 @@ class PlanningService {
         List<TaskView> weekTop = livePriorities(priorities.forWeek(week), weekTasks).stream()
                 .map(byId::get).map(TaskView::of).toList();
         return new DayView(date, week, date.equals(today()), views(list), livePriorities(priorities.forDay(date), list),
-                weekTop, ratings.forDay(date));
+                weekTop, journal.ratingFor(date), journal.noteFor(date));
     }
 
     /** Rates a day (1 to 5 stars), or clears the rating when {@code stars} is null. Days ahead can't be rated yet. */
@@ -93,7 +96,16 @@ class PlanningService {
         if (day.isAfter(today())) {
             throw new IllegalArgumentException("You can rate a day once it has started");
         }
-        ratings.set(day, stars);
+        journal.setRating(day, stars);
+        return day(day);
+    }
+
+    /** Saves the one line about a day (blank clears it). Days ahead can't have one yet. */
+    DayView noteDay(LocalDate day, String text) {
+        if (day.isAfter(today())) {
+            throw new IllegalArgumentException("You can write about a day once it has started");
+        }
+        journal.setNote(day, text);
         return day(day);
     }
 

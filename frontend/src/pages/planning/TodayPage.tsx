@@ -12,6 +12,8 @@ import QuickBrainDump from './QuickBrainDump';
 import TodayRoutines from './TodayRoutines';
 import DateJump from './DateJump';
 import DayRating from './DayRating';
+import DayNote from './DayNote';
+import AppStreak from './AppStreak';
 
 export default function TodayPage() {
   const [params, setParams] = useSearchParams();
@@ -103,6 +105,7 @@ export default function TodayPage() {
           <p className="muted">
             {day.today && `${formatLongDate(date)} · `}
             {day.tasks.length === 0 ? 'Nothing planned yet' : `${doneCount} of ${day.tasks.length} done`}
+            {day.today && <AppStreak />}
           </p>
         </div>
         <div className="year-switch" role="group" aria-label="Day">
@@ -112,14 +115,18 @@ export default function TodayPage() {
         </div>
       </header>
 
-      {date <= todayIso() && <DayRating stars={day.rating} isToday={day.today} onRate={rate} />}
+      {date <= todayIso() && (
+        <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
+          <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+        </DayRating>
+      )}
 
       {error && <div className="card error">{error}</div>}
 
       {day.tasks.length > 0 && (
         <div className="progress-card">
-          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 priorities" : 'Top 3 priorities'} />
-          <StatusProgress tasks={day.tasks} label={day.today ? "Today's progress" : 'Day progress'} tone="violet" />
+          <StatusProgress tasks={top} label={day.today ? "Today's Top 3 priorities" : 'Top 3 priorities'} tone="teal" />
+          <StatusProgress tasks={day.tasks} label={day.today ? "Today's progress" : 'Day progress'} tone="coral" />
         </div>
       )}
 

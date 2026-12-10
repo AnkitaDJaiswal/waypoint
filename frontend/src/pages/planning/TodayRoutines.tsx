@@ -17,9 +17,13 @@ export default function TodayRoutines({ date }: { date: string }) {
 
   const toggle = (id: number, done: boolean) => {
     setView((v) => v && { ...v, routines: v.routines.map((r) => (r.id === id ? { ...r, checks: done ? [...r.checks, date] : r.checks.filter((d) => d !== date) } : r)) });
-    routinesApi.check(id, date, done).catch(() => routinesApi.month(month).then(setView));
+    routinesApi.check(id, date, done)
+      .catch(() => undefined)
+      .then(() => routinesApi.month(month).then(setView)); // refresh, so streaks update
   };
   const done = active.filter((r) => r.checks.includes(date)).length;
+  // Streaks count up to today, so they show on today's page only
+  const streakOf = (r: RoutineMonth['routines'][number]) => (date === view.today ? r.streak : 0);
   // Two columns side by side: the first half of the list on the left, the rest on the right
   const half = Math.ceil(active.length / 2);
   const columns = [active.slice(0, half), active.slice(half)].filter((c) => c.length > 0);
@@ -34,6 +38,7 @@ export default function TodayRoutines({ date }: { date: string }) {
               <label key={r.id} className="task-row">
                 <input type="checkbox" checked={r.checks.includes(date)} onChange={(e) => toggle(r.id, e.target.checked)} />
                 <span className={`task-title ${r.checks.includes(date) ? 'muted' : ''}`}>{r.name}</span>
+                {streakOf(r) >= 2 && <span className="streak" title={`${streakOf(r)} days in a row`}>🔥 {streakOf(r)}</span>}
               </label>
             ))}
           </div>

@@ -16,11 +16,20 @@ class SystemController {
     private final WaypointProperties properties;
     private final JdbcTemplate jdbc;
     private final ObjectProvider<BuildProperties> build;
+    private final ActivityStreak activity;
 
-    SystemController(WaypointProperties properties, JdbcTemplate jdbc, ObjectProvider<BuildProperties> build) {
+    SystemController(WaypointProperties properties, JdbcTemplate jdbc, ObjectProvider<BuildProperties> build,
+            ActivityStreak activity) {
         this.properties = properties;
         this.jdbc = jdbc;
         this.build = build;
+        this.activity = activity;
+    }
+
+    /** Days in a row on which you added or changed something in the app. */
+    @GetMapping("/streak")
+    ActivityStreak.Streak streak() {
+        return activity.streak();
     }
 
     @GetMapping("/info")

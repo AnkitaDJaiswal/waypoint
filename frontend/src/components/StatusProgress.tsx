@@ -2,9 +2,9 @@ import type { Task } from '../api';
 
 /**
  * A progress bar split by status: Done (blue, or the tone's colour), In Progress (green), To Do (grey).
- * tone="violet" gives a bar its own colour, e.g. Today's progress next to the Top 3 bar.
+ * tone gives a bar its own colours: teal for Today's Top 3, coral for Today's progress.
  */
-export default function StatusProgress({ tasks, label, compact = false, tone }: { tasks: Task[]; label?: string; compact?: boolean; tone?: 'violet' }) {
+export default function StatusProgress({ tasks, label, compact = false, tone }: { tasks: Task[]; label?: string; compact?: boolean; tone?: 'teal' | 'coral' }) {
   const live = tasks.filter((t) => t.status !== 'DROPPED');
   const total = live.length;
   const done = live.filter((t) => t.status === 'DONE').length;
