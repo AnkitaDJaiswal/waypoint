@@ -235,7 +235,7 @@ export default function TodayPage() {
         ) : (
           <>
             <StatusProgress tasks={top} label={day.today ? "Today's Top 3 Priorities" : 'Top 3 Priorities'} tone="teal" />
-            <StatusProgress tasks={day.tasks} label={day.today ? 'All Tasks Today' : 'All Tasks'} tone="coral" />
+            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="coral" />
           </>
         )}
       </div>
