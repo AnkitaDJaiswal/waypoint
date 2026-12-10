@@ -66,8 +66,9 @@ export default function GoalsPage() {
                 initial={{ lifeAreaId: area.id, year, title: '', description: '', metricUnit: '', startValue: 0, targetValue: null, deadline: `${year}-12-31` }}
                 submitLabel="Create goal"
                 onCancel={() => setAdding(null)}
-                onSubmit={async (input) => {
+                onSubmit={async (input, milestones) => {
                   const created = await api.createGoal(input);
+                  await api.addMilestones(created.summary.id, milestones);
                   navigate(`/goals/${created.summary.id}`);
                 }}
               />

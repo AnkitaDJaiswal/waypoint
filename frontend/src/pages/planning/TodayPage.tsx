@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, api, formatDate, formatLongDate, todayIso, weekdayShort, type DayView, type Task } from '../../api';
+import { addDays, aiApi, api, formatDate, formatLongDate, todayIso, weekdayShort, type DayView, type Task, type Top3Suggestion } from '../../api';
+import AiButton from '../../components/AiButton';
+import { useAiReady } from '../../hooks/useAi';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
 import QuickBrainDump from './QuickBrainDump';
@@ -12,6 +14,8 @@ export default function TodayPage() {
   const [day, setDay] = useState<DayView | null>(null);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const aiReady = useAiReady();
+  const [top3, setTop3] = useState<Top3Suggestion | null>(null);
   const all = day ? [...day.tasks, ...day.unfinishedEarlier, ...day.weekPriorities] : [];
   const context = useTaskContext(all);
 
@@ -91,7 +95,41 @@ export default function TodayPage() {
       )}
 
       <div className="panel">
-        <h2>Top 3</h2>
+        <div className="panel-head">
+          <h2>Top 3</h2>
+          {aiReady && !top3 && (
+            <AiButton
+              label={top.length ? 'Suggest a different top 3' : 'Suggest my top 3'}
+              busyLabel="Looking at your plan…"
+              onClick={async () => setTop3(await aiApi.top3(date))}
+            />
+          )}
+        </div>
+        {top3 && (
+          <div className="ai-box">
+            <span className="ai-label">Local AI suggests</span>
+            {top3.picks.length === 0 ? (
+              <p style={{ margin: 0 }}>{top3.note ?? 'No suggestion this time.'}</p>
+            ) : (
+              <>
+                <ol>
+                  {top3.picks.map((p) => (
+                    <li key={p.taskId}><b>{p.title}</b>{p.reason && <span className="muted"> · {p.reason}</span>}</li>
+                  ))}
+                </ol>
+                {top3.note && <div className="muted small">{top3.note}</div>}
+              </>
+            )}
+            <div className="actions">
+              {top3.picks.length > 0 && (
+                <button className="primary" onClick={async () => { await setTop(top3.picks.map((p) => p.taskId)); setTop3(null); }}>
+                  Use these
+                </button>
+              )}
+              <button onClick={() => setTop3(null)}>{top3.picks.length ? 'Keep mine' : 'Close'}</button>
+            </div>
+          </div>
+        )}
         {top.length === 0 && <p className="empty">Pick up to three tasks that matter most today. Star a task below, or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <TaskItem

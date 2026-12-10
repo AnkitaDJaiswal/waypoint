@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  addMonths, formatMonthLong, insightsApi, todayIso,
+  addMonths, aiApi, formatMonthLong, insightsApi, todayIso,
   type BoardTask, type MonthBoard, type PeriodKind, type PeriodStats, type Trends,
 } from '../../api';
+import AiButton from '../../components/AiButton';
+import { useAiReady } from '../../hooks/useAi';
 
 const COUNTS: Record<PeriodKind, number> = { week: 12, month: 12, quarter: 8 };
 const NAMES: Record<PeriodKind, string> = { week: 'week', month: 'month', quarter: 'quarter' };
@@ -17,6 +19,8 @@ export default function DashboardPage() {
   const [trends, setTrends] = useState<Trends | null>(null);
   const [board, setBoard] = useState<MonthBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const aiReady = useAiReady();
+  const [explained, setExplained] = useState<{ period: PeriodKind; text: string } | null>(null);
 
   useEffect(() => {
     insightsApi.trends(period, COUNTS[period]).then(setTrends).catch((e: Error) => setError(e.message));
@@ -52,6 +56,24 @@ export default function DashboardPage() {
       {error && <div className="card error">{error}</div>}
 
       {trends && <Summary trends={trends} period={period} />}
+
+      {aiReady && trends && (
+        explained?.period === period ? (
+          <div className="ai-box">
+            <span className="ai-label">Local AI · what your {NAMES[period]}ly numbers say</span>
+            <p style={{ margin: 0 }}>{explained.text}</p>
+            <div className="actions"><button onClick={() => setExplained(null)}>Close</button></div>
+          </div>
+        ) : (
+          <div className="actions">
+            <AiButton
+              label="Explain my trends"
+              busyLabel="Reading your numbers…"
+              onClick={async () => setExplained({ period, text: (await aiApi.explain(period)).text })}
+            />
+          </div>
+        )
+      )}
 
       {trends && (
         <div className="chart-grid">

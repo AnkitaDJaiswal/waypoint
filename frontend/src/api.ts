@@ -129,6 +129,9 @@ export const api = {
   setMilestoneDone: (id: number, done: boolean) => call<Milestone>('POST', `/api/milestones/${id}/done`, { done }),
   moveMilestone: (id: number, direction: number) => call<void>('POST', `/api/milestones/${id}/move?direction=${direction}`),
   deleteMilestone: (id: number) => call<void>('DELETE', `/api/milestones/${id}`),
+  addMilestones: async (goalId: number, list: { title: string; targetDate: string | null }[]) => {
+    for (const m of list) await call<Milestone>('POST', `/api/goals/${goalId}/milestones`, m);
+  },
 
   logProgress: (goalId: number, entry: { date: string; kind: 'ADD' | 'SET'; amount: number; note: string }) =>
     call<GoalDetail>('POST', `/api/goals/${goalId}/progress`, entry),
@@ -335,3 +338,45 @@ export function formatMonthLong(ym: string): string {
   const [y, m] = ym.split('-').map(Number);
   return `${MONTH_NAMES[m - 1]} ${y}`;
 }
+
+// --- local AI (optional) ---
+
+export type AiStatus = {
+  enabled: boolean;
+  running: boolean;
+  model: string;
+  modelInstalled: boolean;
+  ready: boolean;
+  installedModels: string[];
+  recommended: { name: string; note: string }[];
+};
+export type SmartGoalDraft = {
+  title: string;
+  description: string | null;
+  metricUnit: string;
+  startValue: number;
+  targetValue: number | null;
+  deadline: string;
+  milestones: { title: string; targetDate: string | null }[];
+  explanation: string | null;
+};
+export type BrainDumpSuggestion = {
+  kind: 'TASK' | 'GOAL' | 'NOTE';
+  title: string;
+  lifeAreaId: number | null;
+  when: 'TODAY' | 'THIS_MONTH' | 'NEXT_MONTH' | null;
+  plannedDate: string | null;
+  backlogMonth: string | null;
+  reason: string | null;
+};
+export type Top3Suggestion = { picks: { taskId: number; title: string; reason: string | null }[]; note: string | null };
+
+export const aiApi = {
+  status: () => call<AiStatus>('GET', '/api/ai/status'),
+  settings: (s: { enabled?: boolean; model?: string }) => call<AiStatus>('PUT', '/api/ai/settings', s),
+  smartGoal: (idea: string, lifeAreaId: number | null, year: number | null) =>
+    call<SmartGoalDraft>('POST', '/api/ai/smart-goal', { idea, lifeAreaId, year }),
+  brainDump: (entryId: number) => call<BrainDumpSuggestion>('POST', `/api/ai/braindump/${entryId}`),
+  top3: (date: string) => call<Top3Suggestion>('POST', `/api/ai/top3/${date}`),
+  explain: (period: PeriodKind) => call<{ period: string; text: string }>('POST', `/api/ai/explain?period=${period}`),
+};

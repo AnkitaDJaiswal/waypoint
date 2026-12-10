@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Transactional(readOnly = true)
-class InsightsService {
+public class InsightsService {
 
     private final JdbcTemplate jdbc;
     private final GoalsApi goals;
@@ -37,7 +37,7 @@ class InsightsService {
         this.clock = clock;
     }
 
-    enum Period { WEEK, MONTH, QUARTER }
+    public enum Period { WEEK, MONTH, QUARTER }
 
     record BoardTask(long id, String title, Long lifeAreaId, String plannedWeek, String plannedDate, String doneDate) {
     }
@@ -45,14 +45,14 @@ class InsightsService {
     record MonthBoard(String month, List<BoardTask> toDo, List<BoardTask> planned, List<BoardTask> done, int dropped) {
     }
 
-    record PeriodStats(String label, LocalDate start, LocalDate end, boolean current, int tasksPlanned, int tasksDone,
+    public record PeriodStats(String label, LocalDate start, LocalDate end, boolean current, int tasksPlanned, int tasksDone,
             int prioritiesSet, int prioritiesDone, int routineDone, int routinePossible, Integer routineRate) {
     }
 
-    record AreaRoutineRate(long lifeAreaId, List<Integer> rates) {
+    public record AreaRoutineRate(long lifeAreaId, List<Integer> rates) {
     }
 
-    record Trends(String period, List<PeriodStats> periods, List<GoalTrend> goals, List<AreaRoutineRate> routinesByArea,
+    public record Trends(String period, List<PeriodStats> periods, List<GoalTrend> goals, List<AreaRoutineRate> routinesByArea,
             List<GoalsApi.Area> areas) {
     }
 
@@ -78,7 +78,7 @@ class InsightsService {
         return new MonthBoard(month.toString(), toDo, planned, done, dropped[0]);
     }
 
-    Trends trends(Period period, int count) {
+    public Trends trends(Period period, int count) {
         LocalDate today = LocalDate.now(clock);
         List<LocalDate[]> ranges = ranges(period, today, Math.max(1, Math.min(count, 52)));
         LocalDate from = ranges.get(0)[0];
