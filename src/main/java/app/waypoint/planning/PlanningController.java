@@ -56,6 +56,14 @@ class PlanningController {
         return planning.setDayPriorities(date, r.taskIds());
     }
 
+    record RatingRequest(Integer stars) {
+    }
+
+    @PutMapping("/days/{date}/rating")
+    DayView rateDay(@PathVariable LocalDate date, @RequestBody RatingRequest r) {
+        return planning.rateDay(date, r.stars());
+    }
+
     /**
      * Moves a task. {@code to} is one of: WEEK (with week), DAY (with date), UNPLAN_DAY (stay in the week),
      * BACKLOG (back to the month backlog), MONTH (with month, for leftovers from earlier months).

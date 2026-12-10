@@ -105,7 +105,7 @@ class PlanningApiTests {
     }
 
     @Test
-    void unfinishedTopThreeStayOnTheirDayUntilMoved() throws Exception {
+    void unfinishedTopThreeShowOnTheWeekNotOnToday() throws Exception {
         long late = task("{\"title\":\"Call the bank\",\"plannedDate\":\"2027-01-15\"}");
         long done = task("{\"title\":\"Pay rent\",\"plannedDate\":\"2027-01-15\"}");
         long started = task("{\"title\":\"Draft report\",\"plannedDate\":\"2027-01-15\"}");
@@ -116,18 +116,41 @@ class PlanningApiTests {
         send(patch("/api/tasks/" + started), "{\"status\":\"IN_PROGRESS\"}")
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
 
-        // Still on the 15th. Only unfinished top 3 tasks show as unfinished on later days
+        // Still on the 15th, and today's page doesn't list them
         mvc.perform(get("/api/days/2027-01-15")).andExpect(jsonPath("$.tasks", hasSize(4)));
-        mvc.perform(get("/api/days/2027-01-19"))
+        mvc.perform(get("/api/days/2027-01-19")).andExpect(jsonPath("$.unfinishedEarlier").doesNotExist());
+
+        // The current week lists only the unfinished top 3 tasks
+        mvc.perform(get("/api/weeks/2027-W03"))
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").exists())
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + started + ")]").exists())
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + done + ")]").doesNotExist())
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + other + ")]").doesNotExist());
+        // A later week shows them too; a week that is already over doesn't
+        mvc.perform(get("/api/weeks/2027-W04")).andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").exists());
+        mvc.perform(get("/api/weeks/2027-W02")).andExpect(jsonPath("$.unfinishedEarlier", hasSize(0)));
 
         move(late, "{\"to\":\"DAY\",\"date\":\"2027-01-19\"}");
-        mvc.perform(get("/api/days/2027-01-19"))
+        mvc.perform(get("/api/weeks/2027-W03"))
                 .andExpect(jsonPath("$.unfinishedEarlier[?(@.id == " + late + ")]").doesNotExist())
                 .andExpect(jsonPath("$.tasks[?(@.id == " + late + ")]").exists());
+    }
+
+    @Test
+    void daysCanBeRatedOneToFiveStars() throws Exception {
+        mvc.perform(get("/api/days/2027-01-18")).andExpect(jsonPath("$.rating").doesNotExist());
+        send(put("/api/days/2027-01-18/rating"), "{\"stars\":4}").andExpect(jsonPath("$.rating").value(4));
+        send(put("/api/days/2027-01-18/rating"), "{\"stars\":5}").andExpect(jsonPath("$.rating").value(5));
+        mvc.perform(get("/api/days/2027-01-18")).andExpect(jsonPath("$.rating").value(5));
+        mvc.perform(get("/api/days/2027-01-17")).andExpect(jsonPath("$.rating").doesNotExist());
+
+        send(put("/api/days/2027-01-18/rating"), "{\"stars\":6}").andExpect(status().isBadRequest());
+        send(put("/api/days/2027-01-18/rating"), "{\"stars\":0}").andExpect(status().isBadRequest());
+        send(put("/api/days/2027-01-20/rating"), "{\"stars\":3}").andExpect(status().isBadRequest());
+        send(put("/api/days/2027-01-19/rating"), "{\"stars\":3}").andExpect(jsonPath("$.rating").value(3));
+
+        // Clearing a rating
+        send(put("/api/days/2027-01-18/rating"), "{\"stars\":null}").andExpect(jsonPath("$.rating").doesNotExist());
     }
 
     @Test

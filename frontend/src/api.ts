@@ -58,15 +58,17 @@ export type Task = {
 
 export type WeekRef = { week: string; start: string; end: string };
 export type BacklogView = { month: string; weeks: WeekRef[]; tasks: Task[]; leftovers: Task[] };
-export type WeekView = { week: WeekRef; month: string; tasks: Task[]; priorities: number[] };
+/** unfinishedEarlier: top 3 tasks from days before today that weren't finished (on this week and later weeks). */
+export type WeekView = { week: WeekRef; month: string; tasks: Task[]; priorities: number[]; unfinishedEarlier: Task[] };
 export type DayView = {
   date: string;
   week: string;
   today: boolean;
   tasks: Task[];
   priorities: number[];
-  unfinishedEarlier: Task[];
   weekPriorities: Task[];
+  /** "How was your day?" 1 to 5 stars, or null when not rated yet. */
+  rating: number | null;
 };
 export type MilestoneContext = { milestoneId: number; milestoneTitle: string; goalId: number; goalTitle: string; lifeAreaId: number };
 
@@ -157,6 +159,7 @@ export const api = {
   setWeekPriorities: (week: string, taskIds: number[]) => call<WeekView>('PUT', `/api/weeks/${week}/priorities`, { taskIds }),
   setDayOrder: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/order`, { taskIds }),
   setDayPriorities: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/priorities`, { taskIds }),
+  rateDay: (date: string, stars: number | null) => call<DayView>('PUT', `/api/days/${date}/rating`, { stars }),
 
   brainDump: (view: 'inbox' | 'notes' | 'done') => call<BrainDumpEntry[]>('GET', `/api/braindump?view=${view}`),
   brainDumpCount: () => call<{ inbox: number }>('GET', '/api/braindump/count'),
