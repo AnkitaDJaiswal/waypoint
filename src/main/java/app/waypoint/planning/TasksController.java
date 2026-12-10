@@ -1,0 +1,54 @@
+package app.waypoint.planning;
+
+import app.waypoint.planning.TaskService.TaskView;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/tasks")
+class TasksController {
+
+    private final TaskService tasks;
+
+    TasksController(TaskService tasks) {
+        this.tasks = tasks;
+    }
+
+    @GetMapping
+    List<TaskView> byMilestones(@RequestParam List<Long> milestoneIds) {
+        return tasks.forMilestones(milestoneIds);
+    }
+
+    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String backlogMonth) {
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    TaskView create(@RequestBody CreateRequest r) {
+        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.backlogMonth());
+    }
+
+    record UpdateRequest(String title, String notes, TaskStatus status, String backlogMonth) {
+    }
+
+    @PatchMapping("/{id}")
+    TaskView update(@PathVariable long id, @RequestBody UpdateRequest r) {
+        return tasks.update(id, r.title(), r.notes(), r.status(), r.backlogMonth());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable long id) {
+        tasks.delete(id);
+    }
+}

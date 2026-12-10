@@ -4,7 +4,7 @@ A private, local-only life planner. Waypoint connects yearly SMART goals to mile
 
 Everything runs on your own computer. There are no accounts, no cloud sync and no telemetry. The optional AI helpers (coming in a later phase) use a model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
 
-> Status: Phase 0 (foundation). The screens are placeholders; features arrive phase by phase.
+> Status: Phase 1 (goals). Goals, milestones, step tasks, progress logging and life areas work; the other screens are placeholders that arrive phase by phase.
 
 ## Your data stays yours
 
@@ -65,3 +65,7 @@ Waypoint is a **modular monolith**: one Spring Boot application split into modul
 - **Screens:** React with TypeScript, built by Vite in `frontend/` and packaged into the same jar.
 
 Database changes are always made with a new numbered Flyway migration, never by editing an old one, so existing data upgrades safely.
+
+## Troubleshooting
+
+**"Port 8765 was already in use"**: another copy of Waypoint is probably still running. Press Ctrl+C in its Terminal window, or find it with `lsof -i :8765` and stop it with `kill <PID>`. To use a different port instead, start with `WAYPOINT_PORT=8766 ./mvnw spring-boot:run` and open <http://localhost:8766>. Run only one copy at a time, since both would share the same database.
