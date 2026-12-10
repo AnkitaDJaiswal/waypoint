@@ -195,6 +195,8 @@ class AiApiTests {
     void top3OnlyPicksRealCandidates() throws Exception {
         long a = task("{\"title\":\"Write report\",\"plannedDate\":\"2027-02-10\"}");
         long b = task("{\"title\":\"Call bank\",\"plannedDate\":\"2027-02-08\"}");
+        long notTop = task("{\"title\":\"Water plants\",\"plannedDate\":\"2027-02-08\"}");
+        send(put("/api/days/2027-02-08/priorities"), "{\"taskIds\":[" + b + "]}");
         long unplanned = task("{\"title\":\"Moved back\",\"plannedDate\":\"2027-02-10\"}");
         send(post("/api/tasks/" + unplanned + "/schedule"), "{\"to\":\"BACKLOG\"}");
         long far = task("{\"title\":\"Next month\",\"backlogMonth\":\"2027-03\"}");
@@ -207,7 +209,7 @@ class AiApiTests {
                 .andExpect(jsonPath("$.picks[*].taskId", contains((int) b, (int) a)))
                 .andExpect(jsonPath("$.picks[0].title").value("Call bank"))
                 .andExpect(jsonPath("$.note").value("You can do this."));
-        assertThat(fake.lastUser).contains("Write report").contains("unfinished from 2027-02-08").doesNotContain("Next month").doesNotContain("Moved back");
+        assertThat(fake.lastUser).contains("Write report").contains("unfinished from 2027-02-08").doesNotContain("Next month").doesNotContain("Moved back").doesNotContain("Water plants");
 
         fake.calls.clear();
         mvc.perform(post("/api/ai/top3/2030-01-01")).andExpect(jsonPath("$.picks", hasSize(0)));

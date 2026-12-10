@@ -46,6 +46,11 @@ class PlanningController {
         return planning.setWeekPriorities(week, r.taskIds());
     }
 
+    @PutMapping("/days/{date}/order")
+    DayView setDayOrder(@PathVariable LocalDate date, @RequestBody PriorityRequest r) {
+        return planning.setDayOrder(date, r.taskIds());
+    }
+
     @PutMapping("/days/{date}/priorities")
     DayView setDayPriorities(@PathVariable LocalDate date, @RequestBody PriorityRequest r) {
         return planning.setDayPriorities(date, r.taskIds());

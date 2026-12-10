@@ -3,6 +3,7 @@ import { api, type LifeArea, type MilestoneContext, type Task } from '../api';
 
 export type TaskContext = {
   areaColor: (task: Task) => string | undefined;
+  areaName: (task: Task) => string | undefined;
   goalTitle: (task: Task) => string | undefined;
   goalId: (task: Task) => number | undefined;
 };
@@ -28,11 +29,13 @@ export function useTaskContext(tasks: Task[]): TaskContext {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  const area = (t: Task) => {
+    const areaId = t.lifeAreaId ?? (t.milestoneId ? milestones[t.milestoneId]?.lifeAreaId : undefined);
+    return areas.find((a) => a.id === areaId);
+  };
   return {
-    areaColor: (t) => {
-      const areaId = t.lifeAreaId ?? (t.milestoneId ? milestones[t.milestoneId]?.lifeAreaId : undefined);
-      return areas.find((a) => a.id === areaId)?.color;
-    },
+    areaColor: (t) => area(t)?.color,
+    areaName: (t) => area(t)?.name,
     goalTitle: (t) => (t.milestoneId ? milestones[t.milestoneId]?.goalTitle : undefined),
     goalId: (t) => (t.milestoneId ? milestones[t.milestoneId]?.goalId : undefined),
   };

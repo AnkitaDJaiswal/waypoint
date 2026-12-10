@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addMonths, api, formatMonth, formatMonthLong, formatRange, todayIso, type BacklogView, type LifeArea, type Task } from '../../api';
+import { addMonths, api, formatMonth, formatMonthLong, formatRange, isActive, todayIso, type BacklogView, type LifeArea, type Task } from '../../api';
 import DropZone from '../../components/DropZone';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
+import { deleteTasks, useVisibleTasks } from '../../hooks/taskActions';
 
 export default function BacklogPage() {
   const [params, setParams] = useSearchParams();
@@ -13,12 +14,16 @@ export default function BacklogPage() {
   const [title, setTitle] = useState('');
   const [areaId, setAreaId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
+  const [find, setFind] = useState('');
   const context = useTaskContext(view ? [...view.tasks, ...view.leftovers] : []);
+  const visible = useVisibleTasks();
 
   const load = useCallback(() => api.backlog(month).then(setView).catch((e: Error) => setError(e.message)), [month]);
   useEffect(() => {
     load();
+    window.addEventListener('tasks-changed', load);
     api.lifeAreas().then(setAreas).catch(() => undefined);
+    return () => window.removeEventListener('tasks-changed', load);
   }, [load]);
 
   const run = async (action: () => Promise<unknown>) => {
@@ -33,8 +38,10 @@ export default function BacklogPage() {
 
   if (!view) return <section>{error ? <div className="card error">{error}</div> : <p className="muted">Loading…</p>}</section>;
 
-  const unplanned = view.tasks.filter((t) => !t.plannedWeek && t.status === 'OPEN');
-  const planned = view.tasks.filter((t) => t.plannedWeek);
+  const needle = find.trim().toLowerCase();
+  const matches = (t: Task) => !needle || t.title.toLowerCase().includes(needle);
+  const unplanned = visible(view.tasks).filter((t) => !t.plannedWeek && isActive(t.status) && matches(t));
+  const planned = visible(view.tasks).filter((t) => t.plannedWeek && matches(t));
   const doneUnplanned = view.tasks.filter((t) => !t.plannedWeek && t.status === 'DONE').length;
   const total = view.tasks.length;
   const doneTotal = view.tasks.filter((t) => t.status === 'DONE').length;
@@ -68,13 +75,14 @@ export default function BacklogPage() {
         <div className="panel attention">
           <h2>Left over from earlier months</h2>
           <p className="muted small">Open tasks that never made it into a week. Bring them into {formatMonthLong(month)}, or drop them.</p>
-          {view.leftovers.map((t) => (
+          {visible(view.leftovers).map((t) => (
             <TaskItem
               key={t.id}
               task={t}
               context={context}
               note={`${formatMonth(t.backlogMonth)} backlog`}
               onToggle={(d) => toggle(t, d)}
+              onDelete={() => deleteTasks([t])}
               actions={[
                 { label: `Move to ${formatMonthLong(month)}`, run: () => run(() => api.moveTask(t.id, { to: 'MONTH', month })) },
                 { label: 'Drop this task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
@@ -86,10 +94,13 @@ export default function BacklogPage() {
 
       <div className="backlog-layout">
         <DropZone className="panel" label="Backlog, not planned" onDropTask={(id) => run(() => api.moveTask(id, { to: 'MONTH', month }))}>
-          <h2>Not planned yet</h2>
-          {unplanned.length === 0 && <p className="empty">Everything is planned into a week.</p>}
+          <div className="panel-head">
+            <h2>Not planned yet</h2>
+            <input type="search" className="find" placeholder="Find a task" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Find a task" />
+          </div>
+          {unplanned.length === 0 && <p className="empty">{needle ? 'No tasks match.' : 'Everything is planned into a week.'}</p>}
           {unplanned.map((t) => (
-            <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} actions={planActions(t)} />
+            <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} onRename={(title) => run(() => api.updateTask(t.id, { title }))} onDelete={() => deleteTasks([t])} actions={planActions(t)} />
           ))}
           {doneUnplanned > 0 && <p className="muted small">{doneUnplanned} done without a week.</p>}
           <form
@@ -124,7 +135,7 @@ export default function BacklogPage() {
                 </div>
                 {tasks.length === 0 && <p className="empty small">Drag tasks here</p>}
                 {tasks.map((t) => (
-                  <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} actions={planActions(t)} />
+                  <TaskItem key={t.id} task={t} context={context} draggable onToggle={(d) => toggle(t, d)} onRename={(title) => run(() => api.updateTask(t.id, { title }))} onDelete={() => deleteTasks([t])} actions={planActions(t)} />
                 ))}
               </DropZone>
             );

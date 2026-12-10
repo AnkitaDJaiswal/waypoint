@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, aiApi, api, formatDate, formatLongDate, todayIso, weekdayShort, type DayView, type Task, type Top3Suggestion } from '../../api';
+import { addDays, aiApi, api, formatDate, formatLongDate, isActive, todayIso, weekdayShort, type DayView, type Task, type Top3Suggestion } from '../../api';
 import AiButton from '../../components/AiButton';
 import { useAiReady } from '../../hooks/useAi';
+import StatusProgress from '../../components/StatusProgress';
+import { useSortable } from '../../hooks/useSortable';
+import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
 import QuickBrainDump from './QuickBrainDump';
@@ -16,6 +19,9 @@ export default function TodayPage() {
   const [error, setError] = useState<string | null>(null);
   const aiReady = useAiReady();
   const [top3, setTop3] = useState<Top3Suggestion | null>(null);
+  const dropTask = useRef<(id: number, list: 'top' | 'other', index: number) => void>(() => undefined);
+  const sort = useSortable<'top' | 'other'>((id, list, index) => dropTask.current(id, list, index));
+  const visible = useVisibleTasks();
   const all = day ? [...day.tasks, ...day.unfinishedEarlier, ...day.weekPriorities] : [];
   const context = useTaskContext(all);
 
@@ -39,13 +45,40 @@ export default function TodayPage() {
   if (!day) return <section>{error ? <div className="card error">{error}</div> : <p className="muted">Loading…</p>}</section>;
 
   const byId = new Map(day.tasks.map((t) => [t.id, t]));
-  const top = day.priorities.map((id) => byId.get(id)).filter((t): t is Task => !!t);
-  const others = day.tasks.filter((t) => !day.priorities.includes(t.id));
+  const top = visible(day.priorities.map((id) => byId.get(id)).filter((t): t is Task => !!t));
+  const others = visible(day.tasks.filter((t) => !day.priorities.includes(t.id)));
   const doneCount = day.tasks.filter((t) => t.status === 'DONE').length;
   const roomInTop = top.length < 3;
-  const candidates = day.weekPriorities.filter((t) => !day.priorities.includes(t.id) && t.status === 'OPEN');
+  const candidates = day.weekPriorities.filter((t) => !day.priorities.includes(t.id) && isActive(t.status));
 
   const setTop = (ids: number[]) => run(() => api.setDayPriorities(date, ids));
+  const rename = (t: Task, newTitle: string) => run(() => api.updateTask(t.id, { title: newTitle }));
+  const setStatus = (t: Task, status: Task['status']) => run(() => api.updateTask(t.id, { status }));
+
+  // --- drag to reorder: within the top 3, within other tasks, or between them ---
+  dropTask.current = async (id, list, index) => {
+    const lists = { top: top.map((t) => t.id).filter((x) => x !== id), other: others.map((t) => t.id).filter((x) => x !== id) };
+    const fromList = top.some((t) => t.id === id) ? 'top' : others.some((t) => t.id === id) ? 'other' : null;
+    const source = fromList === 'top' ? top.map((t) => t.id) : fromList === 'other' ? others.map((t) => t.id) : [];
+    // index counts positions in the list as shown, including the dragged task when it's in the same list
+    const at = fromList === list && source.indexOf(id) < index ? index - 1 : index;
+    lists[list].splice(at, 0, id);
+    while (lists.top.length > 3) lists.other.unshift(lists.top.pop()!);
+    const fromElsewhere = !day.tasks.some((t) => t.id === id);
+    if (!fromElsewhere) {
+      const all = new Map(day.tasks.map((t) => [t.id, t]));
+      setDay({ ...day, priorities: lists.top, tasks: [...lists.top, ...lists.other].map((x) => all.get(x)!) });
+    }
+    await run(async () => {
+      if (fromElsewhere) await api.moveTask(id, { to: 'DAY', date });
+      if (lists.top.join() !== day.priorities.join()) await api.setDayPriorities(date, lists.top);
+      await api.setDayOrder(date, [...lists.top, ...lists.other]);
+    });
+  };
+  const quick = (t: Task) => ({
+    onNextDay: () => moveToNextDay(t, todayIso(), load),
+    onDelete: () => deleteTasks([t]),
+  });
   const toggle = (t: Task, done: boolean) => run(() => api.updateTask(t.id, { status: done ? 'DONE' : 'OPEN' }));
 
   const moves = (t: Task, opts: { fromEarlier?: boolean } = {}): TaskAction[] => [
@@ -76,16 +109,28 @@ export default function TodayPage() {
 
       {error && <div className="card error">{error}</div>}
 
+      {day.tasks.length > 0 && (
+        <div className="progress-card">
+          <StatusProgress tasks={top} label="Top 3" />
+          <StatusProgress tasks={day.tasks} label={day.today ? "Today's progress" : 'Day progress'} />
+        </div>
+      )}
+
       {day.unfinishedEarlier.length > 0 && (
         <div className="panel attention">
-          <h2>Not finished from earlier days</h2>
-          <p className="muted small">These stay where they are until you decide. Move each one, send it back to the backlog, or drop it.</p>
+          <h2>Top 3 not finished on earlier days</h2>
+          <p className="muted small">These stay where they are until you decide. Drag one into today, move it, send it back to the backlog, or drop it.</p>
           {day.unfinishedEarlier.map((t) => (
             <TaskItem
               key={t.id}
               task={t}
               context={context}
               note={`planned ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`}
+              draggable
+              dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
+              onDelete={() => deleteTasks([t])}
+              onRename={(v) => rename(t, v)}
+              onStatus={(st) => setStatus(t, st)}
               onToggle={(done) => toggle(t, done)}
               actions={moves(t, { fromEarlier: true })}
               onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
@@ -94,7 +139,7 @@ export default function TodayPage() {
         </div>
       )}
 
-      <div className="panel">
+      <div className="panel accent-amber" {...sort.area('top', top.length)}>
         <div className="panel-head">
           <h2>Top 3</h2>
           {aiReady && !top3 && (
@@ -130,18 +175,23 @@ export default function TodayPage() {
             </div>
           </div>
         )}
-        {top.length === 0 && <p className="empty">Pick up to three tasks that matter most today. Star a task below, or choose from this week's top 5.</p>}
+        {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most today. Drag one here, star a task below, or choose from this week's top 5.</p>}
         {top.map((t, i) => (
+          <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ${sort.marker('top', i, top.length)}`}>
           <TaskItem
-            key={t.id}
             task={t}
             context={context}
+            draggable
+            onRename={(v) => rename(t, v)}
+            onStatus={(st) => setStatus(t, st)}
+            {...quick(t)}
             note={`#${i + 1}`}
             onToggle={(done) => toggle(t, done)}
             star={{ on: true, label: 'Remove from top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
           />
+          </div>
         ))}
         {roomInTop && candidates.length > 0 && (
           <div className="suggest">
@@ -153,19 +203,24 @@ export default function TodayPage() {
         )}
       </div>
 
-      <div className="panel">
-        <h2>Other tasks</h2>
-        {others.length === 0 && <p className="empty">No other tasks for this day.</p>}
-        {others.map((t) => (
+      <div className="panel accent-blue" {...sort.area('other', others.length)}>
+        <h2>Other Tasks and Activities</h2>
+        {others.length === 0 && <p className="empty">No other tasks or activities for this day.</p>}
+        {others.map((t, i) => (
+          <div key={t.id} {...sort.item(t.id, 'other', i)} className={`sortable ${sort.marker('other', i, others.length)}`}>
           <TaskItem
-            key={t.id}
             task={t}
             context={context}
+            draggable
+            onRename={(v) => rename(t, v)}
+            onStatus={(st) => setStatus(t, st)}
+            {...quick(t)}
             onToggle={(done) => toggle(t, done)}
             star={roomInTop ? { on: false, label: 'Add to top 3', toggle: () => setTop([...day.priorities, t.id]) } : undefined}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
           />
+          </div>
         ))}
         <form
           className="add-row"
@@ -182,7 +237,7 @@ export default function TodayPage() {
           <button type="submit">Add</button>
         </form>
         <p className="muted small">
-          Plan more from <Link to="/week">this week</Link> or the <Link to="/backlog">month backlog</Link>.
+          Drag tasks to change their order. Double-click a task to edit it. Plan more from <Link to="/week">this week</Link> or the <Link to="/backlog">month backlog</Link>.
         </p>
       </div>
 
