@@ -31,6 +31,15 @@ public class GoalsApi {
     public record Area(long id, String name, String color) {
     }
 
+    /** A goal as other modules see it (the vision board). */
+    public record GoalRef(long id, String title, long lifeAreaId, String status) {
+    }
+
+    public List<GoalRef> goals(int year) {
+        return goals.findByYearOrderBySortOrderAscIdAsc(year).stream()
+                .map(g -> new GoalRef(g.getId(), g.getTitle(), g.getLifeAreaId(), g.getStatus().name())).toList();
+    }
+
     public List<Area> lifeAreas() {
         return areas.findAllByOrderBySortOrderAscIdAsc().stream()
                 .map(a -> new Area(a.getId(), a.getName(), a.getColor())).toList();

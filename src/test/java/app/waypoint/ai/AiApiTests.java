@@ -226,6 +226,29 @@ class AiApiTests {
         mvc.perform(post("/api/ai/explain?period=decade")).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void visionDesignCoversEveryGoalAndSavesNothing() throws Exception {
+        String goalJson = """
+                {"lifeAreaId": 1, "year": 2034, "title": "%s", "description": "", "metricUnit": "km",
+                 "startValue": 0, "targetValue": 10, "deadline": "2034-12-31"}""";
+        send(post("/api/goals"), goalJson.formatted("Swim 10 km")).andExpect(status().isCreated());
+        send(post("/api/goals"), goalJson.formatted("Walk 10 km")).andExpect(status().isCreated());
+        mvc.perform(post("/api/ai/vision/2035")).andExpect(status().isBadRequest());
+
+        fake.next = new AiService.VisionAnswer(" \"Calm and strong\" ", List.of(
+                new AiService.VisionTileAnswer(2, "I walk every evening.", "quiet path at dusk"),
+                new AiService.VisionTileAnswer(9, "ignored", "ignored")));
+        mvc.perform(post("/api/ai/vision/2034"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.theme").value("Calm and strong"))
+                .andExpect(jsonPath("$.tiles", hasSize(2)))
+                .andExpect(jsonPath("$.tiles[0].title").value("Swim 10 km"))
+                .andExpect(jsonPath("$.tiles[0].affirmation").value(nullValue()))
+                .andExpect(jsonPath("$.tiles[1].affirmation").value("I walk every evening."));
+        assertThat(fake.lastUser).contains("1. [Health] Swim 10 km").contains("2. [Health] Walk 10 km");
+        mvc.perform(get("/api/vision/2034")).andExpect(jsonPath("$.tiles", hasSize(0)));
+    }
+
     private long task(String json) throws Exception {
         String body = send(post("/api/tasks"), json).andExpect(status().is2xxSuccessful()).andReturn().getResponse()
                 .getContentAsString();

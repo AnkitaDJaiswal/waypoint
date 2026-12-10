@@ -4,7 +4,7 @@ A private, local-only life planner. Waypoint connects yearly SMART goals to mile
 
 Everything runs on your own computer. There are no accounts, no cloud sync and no telemetry. The optional AI helpers use a model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
 
-> Status: Phase 4 (local AI). Goals, milestones, month backlog, week board with top 5, Today page with top 3, brain dump, Cmd+K quick capture, monthly routine grid, progress dashboard and backup export/restore work, plus optional on-device AI helpers. The vision board arrives in Phase 5.
+> Status: Phase 5 (vision board). Goals, milestones, month backlog, week board with top 5, Today page with top 3, brain dump, Cmd+K quick capture, monthly routine grid, progress dashboard and backup export/restore work, plus optional on-device AI helpers. A yearly vision board ties it together.
 
 ## Your data stays yours
 
