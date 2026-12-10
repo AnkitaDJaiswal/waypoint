@@ -10,6 +10,7 @@ import BacklogPage from './pages/planning/BacklogPage';
 import BrainDumpPage from './pages/braindump/BrainDumpPage';
 import RoutinesPage from './pages/routines/RoutinesPage';
 import DashboardPage from './pages/insights/DashboardPage';
+import Toasts from './components/Toast';
 import QuickCapture from './components/QuickCapture';
 import { SCREENS } from './screens';
 
@@ -36,6 +37,7 @@ export default function App() {
         </Routes>
       </main>
       <QuickCapture />
+      <Toasts />
     </div>
   );
 }

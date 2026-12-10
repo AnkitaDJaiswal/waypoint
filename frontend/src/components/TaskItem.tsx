@@ -22,6 +22,9 @@ type Props = {
   /** Extra drag handlers, for reordering lists. */
   dragProps?: React.HTMLAttributes<HTMLDivElement>;
   className?: string;
+  /** Quick buttons shown on hover. */
+  onNextDay?: () => void;
+  onDelete?: () => void;
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Dropped' };
@@ -46,6 +49,7 @@ export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?
 /** One task row: checkbox, title, where it comes from, status, and a small menu of moves. */
 export default function TaskItem({
   task, context, onToggle, actions = [], onPickDay, star, draggable, note, onRename, onStatus, dragProps, className = '',
+  onNextDay, onDelete,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -111,13 +115,20 @@ export default function TaskItem({
           </span>
         )}
       </div>
+      {!editing && (onRename || onNextDay || onDelete) && (
+        <span className="quick-tools">
+          {onRename && <button title="Edit" aria-label={`Edit ${task.title}`} onClick={() => setEditing(true)}>✎</button>}
+          {onNextDay && <button title="Move to next day" aria-label={`Move ${task.title} to the next day`} onClick={onNextDay}>→</button>}
+          {onDelete && <button title="Delete" aria-label={`Delete ${task.title}`} className="danger" onClick={onDelete}>🗑</button>}
+        </span>
+      )}
       {onStatus && <StatusPill status={task.status} onChange={onStatus} />}
       {star && (
         <button className={`star ${star.on ? 'on' : ''}`} onClick={star.toggle} aria-pressed={star.on} title={star.label} aria-label={star.label}>
           {star.on ? '★' : '☆'}
         </button>
       )}
-      {(actions.length > 0 || onPickDay || onRename) && (
+      {(actions.length > 0 || onPickDay || onRename || onDelete) && (
         <div className="menu">
           <button className="menu-button" aria-haspopup="menu" aria-expanded={open} aria-label="Move or change task" onClick={() => setOpen(!open)}>⋯</button>
           {open && (
@@ -128,6 +139,7 @@ export default function TaskItem({
                   {a.label}
                 </button>
               ))}
+              {onDelete && <button role="menuitem" className="danger-link" onClick={() => { setOpen(false); onDelete(); }}>Delete task</button>}
               {onPickDay && (
                 <label className="menu-date">
                   Pick a day
