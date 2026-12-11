@@ -39,7 +39,8 @@ Left-over tasks from earlier months fold into one line:
 - The card has a **red** top line, because it needs attention, the same as the unfinished Top 3 card on the Week page.
 
 ### 5. Read the weeks easily
-- Each week is named **`<Month>-Week-<n> (#W<week number>)`**, then its dates. For example:
+- Each week is named **`<Month>-Week-<n> (#W<week number>)`**, with its dates right after it on the
+  left. The right side shows only "x of y done". For example:
   - **Dec-Week-1 (#W49)** 30 Nov to 6 Dec
   - **Jan-Week-1 (#W1)** 4 to 10 Jan
   - **Feb-Week-1 (#W5)** 1 to 7 Feb
@@ -54,15 +55,16 @@ Left-over tasks from earlier months fold into one line:
 ### 6. The Backlog Tasks List
 - "Not Planned Yet" is renamed **Backlog Tasks List**. The count on the right reads "6 tasks".
 - The add row is just **[Add a task to the backlog] [Add]**. The life-area drop-down is removed.
-- **Life area becomes an optional tag.** A task with an area shows a small coloured pill on the right
-  (for example "Health"). A task without one shows nothing. To add or change it, hover the task and
-  click 🏷 (hover text "Add a tag"). Pick an area from the list, or "No Tag" to clear it.
+- **Life area becomes an optional tag, hidden on screen.** Tags are never shown on the page, in any
+  card. Hover a task to see its tag in the hover text ("Book annual health check-up · Tag: Health").
+  To add or change it, hover the task and click 🏷 (hover text "Add a tag"). Pick an area from the
+  list, or "No Tag" to clear it.
 - **Hover buttons** on each task: **→ This Week**, **→ Next Week**, 🏷, ✎ (edit) and 🗑 (delete).
-  Each one has hover text, for example "Plan into Dec-Week-2 (#W50), 7 to 13 Dec".
+  Each button has its own hover text, for example "Plan into Dec-Week-2 (#W50), 7 to 13 Dec".
   For any other week, drag the task onto it.
   When you look at a future month, the two buttons become **→ Week 1** and **→ Week 2** of that month.
   When you look at a past month, they don't show.
-- No coloured line on the left of tasks, anywhere on this page.
+- No coloured line on the left of tasks, and no tag pills, anywhere on this page.
 
 ### 7. The ⋯ menu
 - The **"Plan into week ..."** items are removed. The hover buttons and dragging do this now.
@@ -99,7 +101,7 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 - `frontend/src/pages/planning/BacklogPage.tsx`, kept small by moving parts into their own files:
   `MonthPicker` (the 📅 calendar), `MonthProgressCards`, `WeekCard` (one week, with its arrow),
   and `TagPicker` (the 🏷 list).
-- `TaskItem` gets an option to hide the coloured line and to show the area as a tag pill.
+- `TaskItem` gets an option to hide the coloured line and to put the tag in the row's hover text.
 - `docs/design.md` gets a short "Month Backlog" section in the same pull request.
 
 ## Data
