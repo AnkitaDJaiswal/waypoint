@@ -1,6 +1,6 @@
 # Month Backlog polish
 
-- **Status:** Draft (being written together with the owner)
+- **Status:** Draft (being written together with the owner). Header, top card and Month at a Glance are agreed.
 - **Date:** 2026-12-11
 - **Mockups** (project files, `waypoint/backlog-plan/`):
   - `backlog-v4-normal-month.png`: December, with tasks and one task hovered
@@ -10,7 +10,10 @@
   - `backlog-v6-normal-month.png`: ring with "4/15 tasks" inside, % beside the heading
   - `backlog-v6-leftover-show.png`: the left-over card after clicking Show
   - `backlog-v6-after-bring-all.png`: the page right after Bring All into December
-  - `backlog-v6-more-ideas.png`: extra ideas A to E (not agreed yet)
+  - `backlog-v7-normal-month.png`: **the current agreed page** (December, with tasks)
+  - `backlog-v7-goal-open.png`: a goal in Top 3 Goals clicked open, showing its steps
+  - `backlog-v7-month-picker.png`: the 📅 calendar open, with today's date
+  - `backlog-v7-empty-month.png`: January, with no tasks and no goals picked yet
 
 ## Problem
 The Month Backlog page works, but it is hard to read at a glance. Weeks are called "Week 49" or
@@ -22,10 +25,11 @@ brought in one at a time. The page also looks different from the Today page we j
 
 ### 1. Move between months like on Today
 - The month is the page title, **big and bold**: **December 2026**. Under it, in small grey text: "Month Backlog".
-- Top right: **‹ 📅 Dec 2026 ›**, the same controls as Today's date picker.
+- Top right: **‹ 📅 Fri 11 Dec 2026 ›**, the same controls as Today's date picker. In the current month the
+  button shows **today's date**; in any other month it shows just the month ("📅 Jan 2027").
   - ‹ and › go to the previous and next month.
   - Clicking **📅 Dec 2026** opens a small calendar of 12 months, with ‹ 2026 › to change the year.
-    Click a month to jump to it.
+    Click a month to jump to it. Under the months: "Today: **Fri 11 Dec 2026**".
   - The "This Month" button goes away. The calendar does its job.
 
 ### 2. Rate the month and see how it is going (one top card, like Today's)
@@ -50,7 +54,7 @@ One card across the top, split in two by a thin line, the same layout as Today's
   **"4/15"** with the small word "tasks" under it. The **percentage** ("27% done", teal) sits on the
   right of the heading.
 - The old Planning Check card is folded into the right side, as three chips under the heading:
-  **Not Planned**, **Unfinished Top 3** and **"21 days left in December"** (agreed: keep it).
+  **"6 Not Planned Yet"**, **"2 Unfinished Priorities"** and **"21 days left in December"** (agreed).
   A future month shows "31 days in January". An empty month shows
   "Nothing planned yet. Progress shows here once you add tasks."
 
@@ -63,7 +67,7 @@ No life-area chips.
   earlier month and are still To Do or In Progress. Other unfinished tasks and activities are not
   shown here; they stay where they are (tasks never move by themselves), and you can still find them
   in their own month.
-- They fold into one line: "**2 Unfinished Top 3 Priorities from November** · Renew passport, ...".
+- They fold into one line: "**2 Unfinished Priorities from November** · Renew passport, ...".
   The card has a **red** top line, the same as the unfinished Top 3 card on the Week page.
   When there are none, the card is not shown at all.
 - **Show** (`backlog-v6-leftover-show.png`): the card opens and lists each task with where it came
@@ -101,7 +105,7 @@ No life-area chips.
   card. Hover a task to see its tag in the hover text ("Book annual health check-up · Tag: Health").
   To add or change it, hover the task and click 🏷 (hover text "Add a tag"). Pick an area from the
   list, or "No Tag" to clear it.
-- **Hover buttons** on each task: **→ This Week**, **→ Next Week**, 🏷, ✎ (edit) and 🗑 (delete).
+- **Hover buttons** (they appear only when the mouse is over a task; confirmed) on each task: **→ This Week**, **→ Next Week**, 🏷, ✎ (edit) and 🗑 (delete).
   Each button has its own hover text, for example "Plan into Dec-Week-2 (#W50), 7 to 13 Dec".
   For any other week, drag the task onto it.
   When you look at a future month, the two buttons become **→ Week 1** and **→ Week 2** of that month.
@@ -134,16 +138,31 @@ No life-area chips.
 - **Clicking a day** closes the window and opens that day on the Today page.
 - It only shows tasks. Nothing can be moved or edited from here (that stays on the main page).
 
-## More ideas (suggested, not agreed yet)
-Shown in `backlog-v6-more-ideas.png` with orange letters. Pick any; the rest go to "Not in this version".
-- **A. This Month's Focus**: one line under the rating, set at the start of the month
-  ("This Month's Focus: Get interview-ready"). The rating looks back; the focus looks ahead.
-- **B. Goals This Month**: the goals that have tasks this month, each with "x of y" and a small teal bar.
-  Click a goal to open it.
-- **C. Routines This Month**: one dot per day (full green when every routine was done, light green when
-  some were), today outlined in blue, and "68% kept".
-- **D. My Brain Dump**: how many thoughts are waiting to be sorted, the newest two, and a link to open it.
-- **E. Week celebration**: when every task in a week is done, the week shows "✓ All Done 🎉" in green.
+### 9. Top 3 Goals This Month
+- A card **"Top 3 Goals This Month"** under the top card, on the left (two thirds of the width).
+  The count on the right: "4 of 11 steps done".
+- **You choose up to 3 goals** for the month from your yearly SMART goals: **+ Pick a Goal** opens a
+  list of this year's active goals. Each picked goal shows a blue number circle **1, 2, 3** (like Today's Top 3).
+  Drag to change the order; hover shows ✕ to remove a goal from this month (the goal itself is not touched).
+- Each goal row shows its name, **"3 of 6 steps · 50%"** and a small teal bar.
+- **Click a goal** to open it (`backlog-v7-goal-open.png`). You see its **steps in order**, numbered 1, 2, 3...,
+  each with its checkbox and where it is now (Backlog, Dec-Week-2, ...). Done steps are crossed out.
+  - **Add the next step for this goal** adds a task at the end of the list. It also goes into
+    December's Backlog Tasks List, so you can plan it into a week like any other task.
+  - Drag a step to change the order.
+  - Click the goal again to close it.
+- "Steps" are the goal's tasks in this month (tasks under the goal's milestones), so they also show
+  on the goal's own page.
+- An empty month says "Pick up to three of your yearly goals to work on in January. Their steps go
+  into the Backlog Tasks List." with a **+ Pick a Goal** button.
+
+### 10. Routines This Month
+- A small card on the right of Top 3 Goals: **one dot per day** of the month. Green when every routine
+  was done that day, light green when some were, grey when none or not yet. Today has a blue ring.
+  The count on the right: "68% kept". Hover a dot to see the date.
+
+### 11. Week celebration
+- When every task in a week is done, the week shows **"✓ All Done 🎉"** in green instead of "2 of 2 done".
 
 ## UI rules taken from the Today page
 These follow `docs/design.md`, so this page matches Today and the Week page:
@@ -166,12 +185,14 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 - Board view with one column per week.
 - Extra buttons on an empty month (bring left-overs, pick steps from goals).
 - Life-area filter chips.
+- "This Month's Focus" line and a My Brain Dump card (looked at, not wanted).
 - Free-text tags. A tag is a life area for now.
 
 ## Screens
 - `frontend/src/pages/planning/BacklogPage.tsx`, kept small by moving parts into their own files:
   `MonthPicker` (the 📅 calendar), `MonthStrip` (rating + ring), `WeekCard` (one week, with its arrow),
-  `TagPicker` (the 🏷 list) and `MonthGlance` (the calendar window).
+  `TagPicker` (the 🏷 list), `MonthGlance` (the calendar window), `MonthGoals` (Top 3 Goals and their
+  steps) and `RoutineDots` (Routines This Month).
 - The star rating, the one-line note and the ring are made reusable, so Today and this page share
   the same code (`DayRating` becomes a `StarRating` that takes its labels; `ProgressRing` is pulled
   out of `TodayRoutines`).
@@ -182,21 +203,30 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 - **New migration `V11__month_rating.sql`**: a `month_rating` table, one row per month
   (`month` like `2026-12`, `stars` 1 to 5, an optional one-line `note`, and when it was saved).
   It is user data, so Undo covers it automatically. It goes into backups like every table.
-- No other new tables or columns. The tag is the life area the task already has.
+- In the same migration, a **`month_goal`** table: which goals are picked for a month and in what order
+  (`month`, `goal_id`, `position` 1 to 3). User data, so Undo covers it.
+- No other new tables or columns. The tag is the life area the task already has. Step order uses the
+  task's existing `sort_order`. Routine dots use the routines data that already exists.
 - Hidden weeks are remembered in the browser (localStorage), not in the database.
 
 ## Modules touched
 - **Frontend** for most of it.
 - **planning:**
   - Read all tasks with a day in the month, for Month at a Glance (`GET /api/months/{month}/calendar`). Read only.
+  - Save and read the month's Top 3 goals (`PUT /api/months/{month}/goals`), using `GoalsApi` to list
+    the year's goals and check a goal exists. Steps come from the tasks already linked to each goal.
   - Save and read the month rating and note (`PUT /api/months/{month}/rating`, returned with the backlog).
   - Let a task's life area be changed, or cleared, after it is created (today it can only be set when the task is added).
   - One small endpoint to bring all left-overs into a month in one step, so one Undo puts them all back.
+- **goals:** maybe one small addition to `GoalsApi`, to give each goal's milestone ids, so planning can
+  find a goal's tasks. No goal data changes.
 - No other module changes.
 
 ## How we will know it works
-- API tests: the month calendar returns each task on its day (including the greyed days of next/previous month); rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
-- By hand: open Month at a Glance, check today is highlighted, change month inside it, click a day;
+- API tests: picking, ordering and removing month goals (at most 3); a goal's steps and "x of y" count;
+  adding a step puts it in the month's backlog; the month calendar returns each task on its day (including the greyed days of next/previous month); rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
+- By hand: pick 3 goals, open one, add a step and see it in the Backlog Tasks List, tick it and see
+  "x of y" and the % change; open Month at a Glance, check today is highlighted, change month inside it, click a day;
   rate the month and add a note, then reload; go to other months with ‹ ›, and jump to a month with the calendar; hover a task and plan
   it into This Week and Next Week; add and clear a tag; filter by status; hide and show each week, then
   reload the page; Bring All; drop a task, then delete one, and Undo both; check an empty month and a
@@ -204,4 +234,6 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 - Type-check (`npx tsc -b`) and backend tests pass.
 
 ## Open questions
-None right now. Add anything here while we review.
+1. **Where does a new step go inside the goal?** A goal has milestones, and each task sits under one.
+   Suggested: "Add Step" puts it under the goal's **first unfinished milestone**, with a small drop-down
+   to choose another milestone if the goal has more than one.
