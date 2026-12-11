@@ -7,6 +7,10 @@
   - `backlog-v4-empty-month.png`: January (a future month), with no tasks
   - `backlog-v4-month-picker.png`: the 📅 month calendar, open
   - `backlog-v5-month-at-a-glance.png`: the Month at a Glance calendar, open
+  - `backlog-v6-normal-month.png`: ring with "4/15 tasks" inside, % beside the heading
+  - `backlog-v6-leftover-show.png`: the left-over card after clicking Show
+  - `backlog-v6-after-bring-all.png`: the page right after Bring All into December
+  - `backlog-v6-more-ideas.png`: extra ideas A to E (not agreed yet)
 
 ## Problem
 The Month Backlog page works, but it is hard to read at a glance. Weeks are called "Week 49" or
@@ -42,10 +46,11 @@ One card across the top, split in two by a thin line, the same layout as Today's
     Once saved, the line shows in quotes; click it to edit.
   - A **future month** shows "How will this month go? You can rate this month once it has started."
   - Past months can still be rated, like past days.
-- **Right: Month Progress**, a **teal ring** with the percentage inside, like the Daily Routines ring.
-  "x of y tasks done" sits on the right of the heading.
+- **Right: Month Progress**, a **teal ring** like the Daily Routines ring. Inside the ring:
+  **"4/15"** with the small word "tasks" under it. The **percentage** ("27% done", teal) sits on the
+  right of the heading.
 - The old Planning Check card is folded into the right side, as three chips under the heading:
-  **Not Planned**, **Left Over** and **"21 days left in December"** (agreed: keep it).
+  **Not Planned**, **Unfinished Top 3** and **"21 days left in December"** (agreed: keep it).
   A future month shows "31 days in January". An empty month shows
   "Nothing planned yet. Progress shows here once you add tasks."
 
@@ -53,12 +58,26 @@ One card across the top, split in two by a thin line, the same layout as Today's
 Chips for **All, To Do, In Progress, Done**, plus the **Find a task** box, the same as on the Week page.
 No life-area chips.
 
-### 4. Deal with left-overs in one go
-Left-over tasks from earlier months fold into one line:
-"**2 Tasks Left Over from November** · Renew passport, ...".
-- **Show** opens the list. Each task can still be moved or dropped on its own.
-- **Bring All into December** moves them all at once.
-- The card has a **red** top line, because it needs attention, the same as the unfinished Top 3 card on the Week page.
+### 4. Unfinished Top 3 from earlier months
+- **Only unfinished Top 3 priorities** count as left-overs: tasks that were in a day's Top 3 in an
+  earlier month and are still To Do or In Progress. Other unfinished tasks and activities are not
+  shown here; they stay where they are (tasks never move by themselves), and you can still find them
+  in their own month.
+- They fold into one line: "**2 Unfinished Top 3 Priorities from November** · Renew passport, ...".
+  The card has a **red** top line, the same as the unfinished Top 3 card on the Week page.
+  When there are none, the card is not shown at all.
+- **Show** (`backlog-v6-leftover-show.png`): the card opens and lists each task with where it came
+  from ("Top 3 on Fri 28 Nov"). Each row has three buttons:
+  - **→ This Week**: plans it into this week (Dec-Week-2).
+  - **→ Backlog**: puts it into December's Backlog Tasks List, not planned yet.
+  - **⊘ Drop**: "I decided not to do this".
+  The button then says **Hide**, to fold the card again.
+- **Bring All into December** (`backlog-v6-after-bring-all.png`): every task on the card moves into
+  December's **Backlog Tasks List**, at the top, with a soft amber background for a few seconds and
+  the small text "From November · Top 3 on Fri 28 Nov". The red card disappears, the chip count goes
+  to zero, and a toast says "2 tasks brought into December's Backlog Tasks List · **Undo**".
+  Their status (To Do or In Progress) stays the same; they are no longer in an old day's Top 3.
+  One Undo puts them all back.
 
 ### 5. Read the weeks easily
 - Each week is named **`<Month>-Week-<n> (#W<week number>)`**, with its dates right after it on the
@@ -114,6 +133,17 @@ Left-over tasks from earlier months fold into one line:
 - Tasks planned into a week **without a day** show as a small amber chip under the week name ("1 no day").
 - **Clicking a day** closes the window and opens that day on the Today page.
 - It only shows tasks. Nothing can be moved or edited from here (that stays on the main page).
+
+## More ideas (suggested, not agreed yet)
+Shown in `backlog-v6-more-ideas.png` with orange letters. Pick any; the rest go to "Not in this version".
+- **A. This Month's Focus**: one line under the rating, set at the start of the month
+  ("This Month's Focus: Get interview-ready"). The rating looks back; the focus looks ahead.
+- **B. Goals This Month**: the goals that have tasks this month, each with "x of y" and a small teal bar.
+  Click a goal to open it.
+- **C. Routines This Month**: one dot per day (full green when every routine was done, light green when
+  some were), today outlined in blue, and "68% kept".
+- **D. My Brain Dump**: how many thoughts are waiting to be sorted, the newest two, and a link to open it.
+- **E. Week celebration**: when every task in a week is done, the week shows "✓ All Done 🎉" in green.
 
 ## UI rules taken from the Today page
 These follow `docs/design.md`, so this page matches Today and the Week page:
