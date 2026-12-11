@@ -30,7 +30,7 @@ class AiController {
         this.ai = ai;
     }
 
-    record SettingsRequest(Boolean enabled, String model) {
+    record SettingsRequest(Boolean enabled, String model, String provider) {
     }
 
     record SmartGoalRequest(String idea, Long lifeAreaId, Integer year) {
@@ -43,7 +43,7 @@ class AiController {
 
     @PutMapping("/settings")
     AiService.Status settings(@RequestBody SettingsRequest request) {
-        return ai.update(request.enabled(), request.model());
+        return ai.update(request.enabled(), request.model(), request.provider());
     }
 
     @PostMapping("/smart-goal")
@@ -80,7 +80,7 @@ class AiController {
     @ExceptionHandler(AiUnavailableException.class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     Map<String, String> unavailable(AiUnavailableException e) {
-        if (e.getCause() != null) log.warn("Local AI call failed: {}", e.getCause().toString());
+        if (e.getCause() != null) log.warn("AI call failed: {}", e.getCause().toString());
         return Map.of("message", e.getMessage());
     }
 }

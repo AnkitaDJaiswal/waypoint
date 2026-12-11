@@ -60,7 +60,7 @@ export default function DashboardPage() {
       {aiReady && trends && (
         explained?.period === period ? (
           <div className="ai-box">
-            <span className="ai-label">Local AI · what your {NAMES[period]}ly numbers say</span>
+            <span className="ai-label">AI · what your {NAMES[period]}ly numbers say</span>
             <p style={{ margin: 0 }}>{explained.text}</p>
             <div className="actions"><button onClick={() => setExplained(null)}>Close</button></div>
           </div>

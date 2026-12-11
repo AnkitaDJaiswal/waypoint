@@ -41,7 +41,7 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 | **Vision board** | One board per year, tiles linked to goals, your own pictures |
 | **Brain dump** | Capture any thought (also with Cmd+K), later turn it into a task, a goal or a note |
 | **Safety nets** | Undo and redo on every page, one-click backup to a zip, safe restore |
-| **Local AI** | Write a SMART goal from a rough idea, sort brain dump notes, suggest today's top 3, explain your trends, suggest vision board ideas. It only suggests; you accept |
+| **AI helpers** | Write a SMART goal from a rough idea, sort brain dump notes, suggest today's top 3, explain your trends, suggest vision board ideas. Runs locally by default; OpenAI or Claude only if you opt in. It only suggests; you accept |
 
 ## Screenshots
 
@@ -143,9 +143,18 @@ Setup, once:
 
 1. Install Ollama from [ollama.com/download](https://ollama.com/download) (or `brew install ollama`) and open it.
 2. Download a model: `ollama pull qwen3.5:4b` (about 3.4 GB, good on an 8 GB Mac). For a lighter, faster one: `ollama pull qwen3.5:2b`.
-3. In Waypoint, open **Settings → Local AI** and click **Check again**. You can pick the model there or turn the helpers off.
+3. In Waypoint, open **Settings → AI helpers** and click **Check again**. You can pick the model there or turn the helpers off.
 
 Privacy: the app only talks to Ollama at `127.0.0.1:11434`. It refuses to start if `WAYPOINT_AI_URL` points anywhere other than this computer, so your notes can't be sent to another machine by a config change. The app works fully without Ollama; the AI buttons simply don't appear.
+
+### Cloud AI (optional, off by default)
+
+If you want faster or stronger answers, Waypoint can use OpenAI or Claude instead. This sends the text of each AI request (for example a brain dump note, or task and goal titles) to that company, so it needs two steps from you:
+
+1. Set the API key in your shell before starting Waypoint, for example `export ANTHROPIC_API_KEY=...` or `export OPENAI_API_KEY=...`. Keys are read from environment variables only; never put one in a file in this repo.
+2. In **Settings → AI helpers → Where the AI runs**, pick the provider and confirm.
+
+If the cloud can't be reached, Waypoint falls back to the local Ollama model. Change the models with `WAYPOINT_OPENAI_MODEL` or `WAYPOINT_CLAUDE_MODEL`. See [ADR 0008](docs/adr/0008-optional-cloud-ai-providers.md).
 
 ## Develop
 
@@ -176,7 +185,7 @@ waypoint/
 │   ├── braindump/                  Free capture
 │   ├── insights/                   Dashboard trends (read-only)
 │   ├── vision/                     Yearly vision boards
-│   ├── ai/                         Local AI through Spring AI + Ollama
+│   ├── ai/                         AI through Spring AI: local Ollama, optional OpenAI / Claude
 │   ├── backup/                     Export and safe restore
 │   ├── history/                    Undo and redo (SQLite triggers)
 │   └── system/                     Data folder, settings, clock, errors, SPA routing
@@ -193,7 +202,7 @@ waypoint/
 | Routines | `app.waypoint.routines` | Monthly routines and daily check-offs |
 | Insights | `app.waypoint.insights` | Dashboard and weekly, monthly, quarterly trends |
 | Backup | `app.waypoint.backup` | Export and import |
-| AI | `app.waypoint.ai` | Local AI through Spring AI and Ollama (optional) |
+| AI | `app.waypoint.ai` | AI through Spring AI: local Ollama by default, optional OpenAI or Claude |
 | Vision board | `app.waypoint.vision` | Yearly vision boards |
 | History | `app.waypoint.history` | Undo and redo for every change |
 

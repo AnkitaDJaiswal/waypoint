@@ -13,5 +13,6 @@ A decision is never edited after it is accepted. If it changes, a new record rep
 | [0005](0005-local-only-ai-with-ollama.md) | Optional AI runs locally through Ollama and only suggests | Accepted |
 | [0006](0006-single-jar-with-react.md) | Ship one jar with the React app inside | Accepted |
 | [0007](0007-undo-redo-with-sqlite-triggers.md) | Undo and redo for every change, recorded by SQLite triggers | Accepted |
+| [0008](0008-optional-cloud-ai-providers.md) | Optional cloud AI (OpenAI, Claude), opt-in, falling back to local | Accepted |
 
 To add one, copy [template.md](template.md), give it the next number, and add it to the table.

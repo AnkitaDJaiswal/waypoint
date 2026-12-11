@@ -364,14 +364,23 @@ export function formatMonthLong(ym: string): string {
 
 // --- local AI (optional) ---
 
+export type AiProvider = 'LOCAL' | 'OPENAI' | 'CLAUDE';
+export type AiCloudOption = { provider: AiProvider; label: string; model: string; configured: boolean; keyVariable: string };
 export type AiStatus = {
   enabled: boolean;
+  /** Chosen in Settings; LOCAL unless the person opted in to a cloud provider. */
+  provider: AiProvider;
+  /** Who would answer right now (the chosen provider, or LOCAL as fallback); null if nobody can. */
+  answeredBy: AiProvider | null;
+  activeModel: string | null;
   running: boolean;
   model: string;
   modelInstalled: boolean;
   ready: boolean;
+  problem: string | null;
   installedModels: string[];
   recommended: { name: string; note: string }[];
+  cloud: AiCloudOption[];
 };
 export type SmartGoalDraft = {
   title: string;
@@ -437,7 +446,7 @@ export const visionApi = {
 
 export const aiApi = {
   status: () => call<AiStatus>('GET', '/api/ai/status'),
-  settings: (s: { enabled?: boolean; model?: string }) => call<AiStatus>('PUT', '/api/ai/settings', s),
+  settings: (s: { enabled?: boolean; model?: string; provider?: AiProvider }) => call<AiStatus>('PUT', '/api/ai/settings', s),
   smartGoal: (idea: string, lifeAreaId: number | null, year: number | null) =>
     call<SmartGoalDraft>('POST', '/api/ai/smart-goal', { idea, lifeAreaId, year }),
   brainDump: (entryId: number) => call<BrainDumpSuggestion>('POST', `/api/ai/braindump/${entryId}`),
