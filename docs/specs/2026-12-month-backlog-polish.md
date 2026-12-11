@@ -3,8 +3,9 @@
 - **Status:** Draft (being written together with the owner)
 - **Date:** 2026-12-11
 - **Mockups** (project files, `waypoint/backlog-plan/`):
-  - `backlog-v3-normal-month.png`: December, with tasks, the month calendar open and one task hovered
-  - `backlog-v3-empty-month.png`: January, with no tasks
+  - `backlog-v4-normal-month.png`: December, with tasks and one task hovered
+  - `backlog-v4-empty-month.png`: January (a future month), with no tasks
+  - `backlog-v4-month-picker.png`: the 📅 month calendar, open
 
 ## Problem
 The Month Backlog page works, but it is hard to read at a glance. Weeks are called "Week 49" or
@@ -15,17 +16,37 @@ brought in one at a time. The page also looks different from the Today page we j
 ## What the user can do when it is done
 
 ### 1. Move between months like on Today
-- The page title is **Month Backlog**. Under it, the month in bold: **December 2026**.
+- The month is the page title, **big and bold**: **December 2026**. Under it, in small grey text: "Month Backlog".
 - Top right: **‹ 📅 Dec 2026 ›**, the same controls as Today's date picker.
   - ‹ and › go to the previous and next month.
   - Clicking **📅 Dec 2026** opens a small calendar of 12 months, with ‹ 2026 › to change the year.
     Click a month to jump to it.
   - The "This Month" button goes away. The calendar does its job.
 
-### 2. See how the month is going
-- **Month Progress** card: "x of y done" on the right, and a **teal** bar with Done, In Progress and To Do.
-- **Planning Check** card: "x of y in a week" on the right, and three chips:
+### 2. Rate the month and see how it is going (one top card, like Today's)
+One card across the top, split in two by a thin line, the same layout as Today's top strip:
+
+```
++---------------------------------------------------------------------------+
+| How was your month? ★★★★☆ Good month  |  (27%)  Month Progress  4 of 15    |
+| "Career moved well; health slipped."  |  ring   [6 Not Planned] [2 Left    |
+|                                       |         Over] [21 days left]       |
++---------------------------------------------------------------------------+
+```
+
+- **Left: "How was your month?"** with 5 stars, exactly like "How was your day?":
+  **Rough month, Meh month, Normal month, Good month, Great month**. Click a star to rate,
+  click the same star again to clear it.
+  - Under the stars: **✎ Add One Line About This Month**, hidden until clicked, like the day note.
+    Once saved, the line shows in quotes; click it to edit.
+  - A **future month** shows "How will this month go? You can rate this month once it has started."
+  - Past months can still be rated, like past days.
+- **Right: Month Progress**, a **teal ring** with the percentage inside, like the Daily Routines ring.
+  "x of y tasks done" sits on the right of the heading.
+- The old Planning Check card is folded into the right side, as three chips under the heading:
   **Not Planned**, **Left Over** and **"21 days left in December"** (agreed: keep it).
+  A future month shows "31 days in January". An empty month shows
+  "Nothing planned yet. Progress shows here once you add tasks."
 
 ### 3. Filter by status
 Chips for **All, To Do, In Progress, Done**, plus the **Find a task** box, the same as on the Week page.
@@ -53,7 +74,8 @@ Left-over tasks from earlier months fold into one line:
   The page remembers what you hid.
 
 ### 6. The Backlog Tasks List
-- "Not Planned Yet" is renamed **Backlog Tasks List**. The count on the right reads "6 tasks".
+- "Not Planned Yet" is renamed **Backlog Tasks List**, with **(Not Yet Planned)** after it in small
+  grey text. The count on the right reads "6 tasks".
 - The add row is just **[Add a task to the backlog] [Add]**. The life-area drop-down is removed.
 - **Life area becomes an optional tag, hidden on screen.** Tags are never shown on the page, in any
   card. Hover a task to see its tag in the hover text ("Book annual health check-up · Tag: Health").
@@ -77,12 +99,13 @@ Left-over tasks from earlier months fold into one line:
 
 ## UI rules taken from the Today page
 These follow `docs/design.md`, so this page matches Today and the Week page:
-- Bold page header: title, then the month in bold underneath; the picker on the far right.
+- Page header: the month big and bold, "Month Backlog" small underneath; the picker on the far right.
+- Top strip: rating on the left, progress on the right, in one card, like Today.
 - **Every card has the 3px blue top line** (the left-over card uses red, for attention).
 - Card heading on the left, small grey count on the right ("4 of 15 done", "6 tasks").
 - **20px gap** between all cards.
 - **Title Case** for the title, card headings and buttons; sentence case for help text.
-- Progress bars are **teal**. Status colours stay fixed: To Do slate, In Progress green, Done blue.
+- Progress (the ring and the week bars) is **teal**. Status colours stay fixed: To Do slate, In Progress green, Done blue.
 - **Hover text on every icon button**, including the week arrows and the calendar.
 - **Undo and Redo** work for every change on the page.
 - Empty cards say what to do next ("No tasks yet. Add what you want to get done in January, then
@@ -99,25 +122,32 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 
 ## Screens
 - `frontend/src/pages/planning/BacklogPage.tsx`, kept small by moving parts into their own files:
-  `MonthPicker` (the 📅 calendar), `MonthProgressCards`, `WeekCard` (one week, with its arrow),
+  `MonthPicker` (the 📅 calendar), `MonthStrip` (rating + ring), `WeekCard` (one week, with its arrow),
   and `TagPicker` (the 🏷 list).
+- The star rating, the one-line note and the ring are made reusable, so Today and this page share
+  the same code (`DayRating` becomes a `StarRating` that takes its labels; `ProgressRing` is pulled
+  out of `TodayRoutines`).
 - `TaskItem` gets an option to hide the coloured line and to put the tag in the row's hover text.
 - `docs/design.md` gets a short "Month Backlog" section in the same pull request.
 
 ## Data
-- No new tables or columns. The tag is the life area the task already has.
+- **New migration `V11__month_rating.sql`**: a `month_rating` table, one row per month
+  (`month` like `2026-12`, `stars` 1 to 5, an optional one-line `note`, and when it was saved).
+  It is user data, so Undo covers it automatically. It goes into backups like every table.
+- No other new tables or columns. The tag is the life area the task already has.
 - Hidden weeks are remembered in the browser (localStorage), not in the database.
 
 ## Modules touched
 - **Frontend** for most of it.
 - **planning:**
+  - Save and read the month rating and note (`PUT /api/months/{month}/rating`, returned with the backlog).
   - Let a task's life area be changed, or cleared, after it is created (today it can only be set when the task is added).
   - One small endpoint to bring all left-overs into a month in one step, so one Undo puts them all back.
 - No other module changes.
 
 ## How we will know it works
-- API tests: changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
-- By hand: go to other months with ‹ ›, and jump to a month with the calendar; hover a task and plan
+- API tests: rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
+- By hand: rate the month and add a note, then reload; go to other months with ‹ ›, and jump to a month with the calendar; hover a task and plan
   it into This Week and Next Week; add and clear a tag; filter by status; hide and show each week, then
   reload the page; Bring All; drop a task, then delete one, and Undo both; check an empty month and a
   future month.
