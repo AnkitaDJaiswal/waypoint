@@ -13,7 +13,7 @@ brought in one at a time.
 ## What the user can do when it is done
 1. **See how the month is going.** A teal **Month Progress** card at the top shows "x of y done"
    and a bar with Done, In Progress and To Do. Next to it, a **Planning Check** card shows how many
-   tasks are not planned yet, how many are left over, and how many days are left in the month.
+   tasks are not planned yet, how many are left over, and a "16 days left in December" chip (agreed: keep it).
 2. **Plan a task with one click.** Hovering over a task in Not Planned Yet shows small buttons:
    **→ This Week**, **→ Next Week**, edit (✎) and delete (🗑). Each one has hover text, for example
    "Plan into Week 2 (7 to 13 Dec)". For any other week, drag the task onto it.
@@ -89,4 +89,3 @@ None. No new tables or columns. Hidden weeks are remembered in the browser (loca
    buttons be **→ Week 1** and **→ Week 2** of that month instead? (Suggested: yes.)
 2. With the coloured line gone, should each task still show its **life area as small grey text**
    under the title, as in the mockup, or nothing at all?
-3. Should the **"16 days left in December"** chip stay in Planning Check?
