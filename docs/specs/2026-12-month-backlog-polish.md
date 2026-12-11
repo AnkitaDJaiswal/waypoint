@@ -6,6 +6,7 @@
   - `backlog-v4-normal-month.png`: December, with tasks and one task hovered
   - `backlog-v4-empty-month.png`: January (a future month), with no tasks
   - `backlog-v4-month-picker.png`: the 📅 month calendar, open
+  - `backlog-v5-month-at-a-glance.png`: the Month at a Glance calendar, open
 
 ## Problem
 The Month Backlog page works, but it is hard to read at a glance. Weeks are called "Week 49" or
@@ -97,6 +98,23 @@ Left-over tasks from earlier months fold into one line:
   - **Delete** means "this should never have been here" (a typo or a duplicate). The task is removed
     for good, after the 6-second Undo toast.
 
+### 8. Month at a Glance
+- A **🗓 Month at a Glance** button sits at the top right, just left of ‹ 📅 Dec 2026 ›
+  (hover text "See the whole month as a calendar").
+- It opens a **large calendar** over the page (a window with a dark backdrop), titled
+  "December 2026 at a Glance". ‹ › inside it change the month; ✕ or Esc closes it.
+- **Layout:** one row per week, Mon to Sun. On the left of each row is the week's name and number
+  ("Dec-Week-2", "#W50"). Days from the next or previous month are shown greyed out.
+- **Each day** shows its date, "x/y" done in the corner, and up to 3 tasks planned for that day:
+  - ✓ Done: blue, crossed out
+  - ◐ In Progress: green
+  - ○ To Do: grey
+  - "+2 more" if there are more. Hovering a task shows its full name.
+- **Today** has a blue border, a light blue background and a **Today** badge.
+- Tasks planned into a week **without a day** show as a small amber chip under the week name ("1 no day").
+- **Clicking a day** closes the window and opens that day on the Today page.
+- It only shows tasks. Nothing can be moved or edited from here (that stays on the main page).
+
 ## UI rules taken from the Today page
 These follow `docs/design.md`, so this page matches Today and the Week page:
 - Page header: the month big and bold, "Month Backlog" small underneath; the picker on the far right.
@@ -123,7 +141,7 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 ## Screens
 - `frontend/src/pages/planning/BacklogPage.tsx`, kept small by moving parts into their own files:
   `MonthPicker` (the 📅 calendar), `MonthStrip` (rating + ring), `WeekCard` (one week, with its arrow),
-  and `TagPicker` (the 🏷 list).
+  `TagPicker` (the 🏷 list) and `MonthGlance` (the calendar window).
 - The star rating, the one-line note and the ring are made reusable, so Today and this page share
   the same code (`DayRating` becomes a `StarRating` that takes its labels; `ProgressRing` is pulled
   out of `TodayRoutines`).
@@ -140,14 +158,16 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 ## Modules touched
 - **Frontend** for most of it.
 - **planning:**
+  - Read all tasks with a day in the month, for Month at a Glance (`GET /api/months/{month}/calendar`). Read only.
   - Save and read the month rating and note (`PUT /api/months/{month}/rating`, returned with the backlog).
   - Let a task's life area be changed, or cleared, after it is created (today it can only be set when the task is added).
   - One small endpoint to bring all left-overs into a month in one step, so one Undo puts them all back.
 - No other module changes.
 
 ## How we will know it works
-- API tests: rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
-- By hand: rate the month and add a note, then reload; go to other months with ‹ ›, and jump to a month with the calendar; hover a task and plan
+- API tests: the month calendar returns each task on its day (including the greyed days of next/previous month); rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
+- By hand: open Month at a Glance, check today is highlighted, change month inside it, click a day;
+  rate the month and add a note, then reload; go to other months with ‹ ›, and jump to a month with the calendar; hover a task and plan
   it into This Week and Next Week; add and clear a tag; filter by status; hide and show each week, then
   reload the page; Bring All; drop a task, then delete one, and Undo both; check an empty month and a
   future month.
