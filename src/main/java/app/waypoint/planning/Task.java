@@ -10,8 +10,15 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 
 /**
- * A small step to do. It may hang under a milestone (goal work) or stand alone.
- * Later phases plan it into a month backlog, a week and a day.
+ * In plain words: one task, a small step to do. It may hang under a goal's milestone or stand alone.
+ *
+ * <p>This class is one row of the {@code task} table. Besides its title, notes and status, a task
+ * carries three "where is it" labels, each more specific than the one before: the backlog month ("2027-01"),
+ * the planned week ("2027-W03") and the planned day. The move methods below keep those three in step, so the
+ * rule "a task on 19 January is also in that week and that month" lives in exactly one place.
+ *
+ * <p>Fields are private and change only through these methods (encapsulation), so no other class can put a
+ * task into an impossible state, such as a day outside its week.
  */
 @Entity
 @Table(name = "task")
@@ -38,8 +45,10 @@ class Task {
     /** The user's own monthly goal this task is a step of; null for other tasks. */
     private Long monthGoalId;
 
+    /** The "last place" position for a task new to a day, so it shows at the bottom until you drag it. */
     static final int END = 1_000_000;
 
+    /** Needed by the database library (JPA) to load a task; not used by our code. */
     protected Task() {
     }
 
@@ -97,6 +106,7 @@ class Task {
         this.plannedDate = null;
     }
 
+    /** Changes the status. Marking it DONE records today as the day it was finished; any other status clears that. */
     void setStatus(TaskStatus status, LocalDate today) {
         this.status = status;
         this.doneDate = status == TaskStatus.DONE ? today : null;
@@ -117,5 +127,6 @@ class Task {
 
     int getDayOrder() { return dayOrder; }
 
+    /** Its position on the Today page, as dragged. */
     void setDayOrder(int dayOrder) { this.dayOrder = dayOrder; }
 }

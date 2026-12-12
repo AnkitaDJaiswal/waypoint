@@ -15,7 +15,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** In plain words: the waiter for single tasks. */
+/**
+ * In plain words: the waiter for single tasks. It lists, creates, edits, tags and deletes a task. Moving a task
+ * between the backlog, a week and a day goes through {@link PlanningController} instead.
+ */
 @RestController
 @RequestMapping("/api/tasks")
 class TasksController {
@@ -26,6 +29,7 @@ class TasksController {
         this.tasks = tasks;
     }
 
+    /** Tasks under some milestones: {@code GET /api/tasks?milestoneIds=1,2}. */
     @GetMapping
     List<TaskView> byMilestones(@RequestParam List<Long> milestoneIds) {
         return tasks.forMilestones(milestoneIds);
@@ -34,6 +38,7 @@ class TasksController {
     record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
     }
 
+    /** Creates a task; replies 201 Created with the new task. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TaskView create(@RequestBody CreateRequest r) {
@@ -43,6 +48,7 @@ class TasksController {
     record UpdateRequest(String title, String notes, TaskStatus status, String backlogMonth) {
     }
 
+    /** Changes only the fields sent; the others stay as they are. */
     @PatchMapping("/{id}")
     TaskView update(@PathVariable long id, @RequestBody UpdateRequest r) {
         return tasks.update(id, r.title(), r.notes(), r.status(), r.backlogMonth());
@@ -57,6 +63,7 @@ class TasksController {
         return tasks.tag(id, r.lifeAreaId());
     }
 
+    /** Deletes a task for good; replies 204 No Content. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable long id) {

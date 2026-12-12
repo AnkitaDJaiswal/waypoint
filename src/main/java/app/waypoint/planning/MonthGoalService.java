@@ -127,8 +127,7 @@ class MonthGoalService {
             for (Task t : tasks.findMilestoneSteps(r.milestoneId())) {
                 if (r.month().equals(t.getBacklogMonth())) {
                     t.leaveMonth();
-                    priorities.removeTaskFromWeeksOtherThan(t.getId(), null);
-                    priorities.removeTaskFromDaysOtherThan(t.getId(), null);
+                    priorities.keepOnlyIn(t.getId(), null, null);
                 }
             }
         }

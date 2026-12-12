@@ -230,4 +230,49 @@ class PlanningApiTests {
                 .andExpect(jsonPath("$[*].status", contains("TASK", "NOTE")));
         mvc.perform(get("/api/braindump/day/2027-01-18")).andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    void choosingPrioritiesMovesTasksAndKeepsListsTidy() throws Exception {
+        long backlog = task("{\"title\":\"Plan trip\",\"backlogMonth\":\"2027-01\"}");
+        long weekTask = task("{\"title\":\"Tidy desk\",\"backlogMonth\":\"2027-01\"}");
+
+        // Picking a backlog task as a top 3 puts it on that day, in that week and month
+        send(put("/api/days/2027-01-19/priorities"), "{\"taskIds\":[" + backlog + "]}")
+                .andExpect(jsonPath("$.priorities", contains((int) backlog)));
+        mvc.perform(get("/api/weeks/2027-W03")).andExpect(jsonPath("$.tasks[?(@.id == " + backlog + ")].plannedDate")
+                .value(contains("2027-01-19")));
+
+        // Taking it off the day keeps it in the week but takes it off the day's top 3
+        move(backlog, "{\"to\":\"UNPLAN_DAY\"}");
+        mvc.perform(get("/api/days/2027-01-19")).andExpect(jsonPath("$.priorities", hasSize(0)));
+        mvc.perform(get("/api/weeks/2027-W03")).andExpect(jsonPath("$.tasks[?(@.id == " + backlog + ")]").exists());
+
+        // Moving a week's top 5 task to the next week takes it off this week's top 5
+        send(put("/api/weeks/2027-W03/priorities"), "{\"taskIds\":[" + weekTask + "]}")
+                .andExpect(jsonPath("$.priorities", contains((int) weekTask)));
+        move(weekTask, "{\"to\":\"WEEK\",\"week\":\"2027-W04\"}");
+        mvc.perform(get("/api/weeks/2027-W03")).andExpect(jsonPath("$.priorities", hasSize(0)));
+    }
+
+    @Test
+    void mistakesGetAClearMessage() throws Exception {
+        long a = task("{\"title\":\"A\",\"backlogMonth\":\"2027-01\"}");
+        send(put("/api/days/2027-01-19/priorities"), "{\"taskIds\":[1,2,3,4]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Pick at most 3 priorities for a day"));
+        send(post("/api/tasks/" + a + "/schedule"), "{\"to\":\"YEAR\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Unknown move: YEAR"));
+        send(post("/api/tasks/" + a + "/schedule"), "{\"to\":\"DAY\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Pick a day"));
+        send(post("/api/tasks/" + a + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W60\"}")
+                .andExpect(status().isBadRequest());
+        send(post("/api/tasks/999999/schedule"), "{\"to\":\"BACKLOG\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Task 999999 not found"));
+        mvc.perform(get("/api/backlog/January")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Month must look like 2027-01"));
+        send(post("/api/tasks"), "{\"title\":\"B\",\"backlogMonth\":\"Jan\"}").andExpect(status().isBadRequest());
+    }
 }
