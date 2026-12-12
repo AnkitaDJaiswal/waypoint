@@ -2,13 +2,13 @@
 
 - **Status:** Draft, being reviewed together with the owner, part by part
 - **Started:** 2026-12-11 · **Last change:** 2026-12-12
-- **Mockups** (project files, `waypoint/backlog-plan/`):
+- **Mockups** (project files, `waypoint/month-backlog-plan/`; older rounds in `earlier-rounds/`):
   - `backlog-v7-normal-month.png`: the whole page, December, with tasks
   - `backlog-v7-goal-open.png`: a monthly goal clicked open, showing its steps
   - `backlog-v7-month-picker.png`: the 📅 month calendar, open
   - `backlog-v7-empty-month.png`: January, a future month with nothing in it yet
-  - `backlog-v6-leftover-show.png`: the Unfinished Priorities card after clicking Show
-  - `backlog-v6-after-bring-all.png`: the page right after Bring All into December
+  - `backlog-v7-leftover-show.png`: the Unfinished Priorities card after clicking Show
+  - `backlog-v7-after-bring-all.png`: the page right after Bring All into December
   - `backlog-v5-month-at-a-glance.png`: the Month at a Glance calendar, open
 
 ## 1. Problem
@@ -181,7 +181,13 @@ The count on the right: "68% kept". Hover a dot to see the date.
 The menu item, the page title and any button or link that says "Goals" now says **"Annual Goals"**.
 Only words change; web addresses and code names stay the same.
 
-## 4. Look and feel (same rules as Today)
+## 4. Look and feel: one theme for the whole app
+This page uses **the same theme as every other page**: the same colours, fonts, card style, spacing,
+buttons and wording rules, all from `docs/design.md` and the shared CSS variables in `styles.css`.
+No new colours are added just for this page. Anything new that this page introduces (the big month
+title, the big teal ring, the week arrows, number circles for goals) is written into `docs/design.md`
+in the same pull request, so other pages can use it the same way.
+
 - Every card has the **3px blue top line**; the Unfinished Priorities card uses **red**.
 - Card heading on the left, small grey count on the right.
 - **20px gap** between all cards.
