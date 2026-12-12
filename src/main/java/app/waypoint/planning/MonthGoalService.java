@@ -39,11 +39,13 @@ class MonthGoalService {
     private final MonthGoals store;
     private final TaskRepository tasks;
     private final GoalsApi goals;
+    private final Priorities priorities;
 
-    MonthGoalService(MonthGoals store, TaskRepository tasks, GoalsApi goals) {
+    MonthGoalService(MonthGoals store, TaskRepository tasks, GoalsApi goals, Priorities priorities) {
         this.store = store;
         this.tasks = tasks;
         this.goals = goals;
+        this.priorities = priorities;
     }
 
     @Transactional(readOnly = true)
@@ -81,9 +83,9 @@ class MonthGoalService {
                 throw new IllegalArgumentException("That milestone is already one of this month's goals");
             }
             store.insert(month, null, milestoneId, existing.size() + 1);
-            // Its unfinished tasks that aren't in any month yet join this month's backlog
+            // Its tasks that aren't in any month (for example after it was taken off a month) join this month's backlog
             for (Task t : tasks.findMilestoneSteps(milestoneId)) {
-                if (t.getBacklogMonth() == null && t.getPlannedWeek() == null && t.getStatus() != TaskStatus.DONE) {
+                if (t.getBacklogMonth() == null && t.getPlannedWeek() == null) {
                     t.setBacklogMonth(month.toString());
                 }
             }
@@ -116,15 +118,17 @@ class MonthGoalService {
 
     /**
      * Takes a goal off its month. An own goal's steps stay in the backlog as ordinary tasks. For a linked goal,
-     * its unfinished tasks that are still in this month's backlog (not planned into a week) leave the month;
-     * they stay under the milestone on the Annual Goals page. The milestone itself is not touched.
+     * every one of its tasks in this month (in the backlog, planned into a week or day, or done) leaves the month,
+     * and off any top 5 or top 3. They stay under the milestone on the Annual Goals page; nothing is deleted.
      */
     YearMonth remove(long id) {
         Row r = find(id);
         if (r.milestoneId() != null) {
             for (Task t : tasks.findMilestoneSteps(r.milestoneId())) {
-                if (r.month().equals(t.getBacklogMonth()) && t.getPlannedWeek() == null && t.getStatus() != TaskStatus.DONE) {
-                    t.setBacklogMonth(null);
+                if (r.month().equals(t.getBacklogMonth())) {
+                    t.leaveMonth();
+                    priorities.removeTaskFromWeeksOtherThan(t.getId(), null);
+                    priorities.removeTaskFromDaysOtherThan(t.getId(), null);
                 }
             }
         }
