@@ -35,6 +35,8 @@ class Task {
     private int sortOrder;
     /** Order within its day (Today page); new arrivals go to the end. */
     private int dayOrder = END;
+    /** The user's own monthly goal this task is a step of; null for other tasks. */
+    private Long monthGoalId;
 
     static final int END = 1_000_000;
 
@@ -52,6 +54,10 @@ class Task {
     void rename(String title) { this.title = title.strip(); }
     void setNotes(String notes) { this.notes = notes == null || notes.isBlank() ? null : notes.strip(); }
     void setBacklogMonth(String month) { this.backlogMonth = month; }
+    /** The task's tag: a life area, or null for no tag. */
+    void setLifeAreaId(Long lifeAreaId) { this.lifeAreaId = lifeAreaId; }
+    void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
+    void setMonthGoalId(Long monthGoalId) { this.monthGoalId = monthGoalId; }
 
     /** Plan into a week, keeping the day only if it falls in that week. */
     void planForWeek(String week) {
@@ -100,6 +106,7 @@ class Task {
     LocalDate getPlannedDate() { return plannedDate; }
     LocalDate getDoneDate() { return doneDate; }
     int getSortOrder() { return sortOrder; }
+    Long getMonthGoalId() { return monthGoalId; }
 
     int getDayOrder() { return dayOrder; }
 

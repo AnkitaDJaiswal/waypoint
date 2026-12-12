@@ -1,5 +1,6 @@
 package app.waypoint.planning;
 
+import app.waypoint.goals.GoalsApi;
 import app.waypoint.goals.MilestonesRemoved;
 import app.waypoint.system.NotFoundException;
 import java.time.Clock;
@@ -11,15 +12,18 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/** In plain words: the task keeper. Creates, changes and deletes single tasks. */
 @Service
 @Transactional
 class TaskService {
 
     private final TaskRepository tasks;
+    private final GoalsApi goals;
     private final Clock clock;
 
-    TaskService(TaskRepository tasks, Clock clock) {
+    TaskService(TaskRepository tasks, GoalsApi goals, Clock clock) {
         this.tasks = tasks;
+        this.goals = goals;
         this.clock = clock;
     }
 
@@ -64,6 +68,16 @@ class TaskService {
         if (backlogMonth != null) {
             t.setBacklogMonth(backlogMonth.isBlank() ? null : validMonth(backlogMonth));
         }
+        return TaskView.of(t);
+    }
+
+    /** Sets the task's tag (a life area), or removes it when {@code lifeAreaId} is null. */
+    TaskView tag(long id, Long lifeAreaId) {
+        Task t = find(id);
+        if (lifeAreaId != null && goals.lifeAreas().stream().noneMatch(a -> a.id() == lifeAreaId)) {
+            throw new NotFoundException("Life area", lifeAreaId);
+        }
+        t.setLifeAreaId(lifeAreaId);
         return TaskView.of(t);
     }
 
