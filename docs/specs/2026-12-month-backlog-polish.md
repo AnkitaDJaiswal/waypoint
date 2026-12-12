@@ -139,32 +139,38 @@ No life-area chips.
 - It only shows tasks. Nothing can be moved or edited from here (that stays on the main page).
 
 ### 9. Top 3 Goals This Month
-**Monthly goals are their own thing**, separate from the yearly goals on the Goals page:
+A monthly goal can be **one of two kinds** (decided 12 Dec):
 
 ```
-Yearly goal (Goals page)          Monthly goal (this page)
-  └─ Milestones                     └─ Steps (tasks), in order
-       └─ Steps
+1. Your own goal (not linked)          2. Linked to an annual goal's milestone
+   Monthly goal                           Annual goal: Become a senior engineer
+     └─ Steps                               └─ Milestone: Interview-ready  <== Monthly goal
+                                                  └─ Steps  (the SAME tasks, no copies)
 ```
 
 - A card **"Top 3 Goals This Month"** under the top card, on the left (two thirds of the width).
-  The count on the right: "4 of 11 steps done".
-- **You write up to 3 goals** for the month in your own words, ideally SMART
-  ("Do 10 system design questions by 31 Dec"). **+ Add a Goal** opens a one-line box.
-  Each goal shows a blue number circle **1, 2, 3** (like Today's Top 3). Drag to change the order.
-  Hover shows ✎ to edit and 🗑 to delete a goal (6-second Undo toast).
-- Each goal row shows its name, **"3 of 6 steps · 50%"** and a small teal bar.
-- **Click a goal** to open it (`backlog-v7-goal-open.png`). You see its **steps in order**, numbered
-  1, 2, 3..., each with its checkbox and where it is now (Backlog, Dec-Week-2, ...). Done steps are crossed out.
-  - **Add the next step for this goal** adds a task at the end of the list. It also goes into
-    December's Backlog Tasks List, so you can plan it into a week like any other task.
-  - Drag a step to change the order.
-  - Click the goal again to close it.
-- **No milestones** for monthly goals: just the goal and its steps.
-- A goal is complete when all its steps are done; it then shows "✓ Done" in green.
+  The count on the right: "4 of 11 steps done". At most **3 goals** a month, of either kind.
+- Two buttons at the bottom of the card:
+  - **+ Write a Goal**: a one-line box for your own goal, ideally SMART ("Do 10 system design
+    questions by 31 Dec"). It has steps only, no milestones.
+  - **+ From an Annual Goal**: a list of this year's annual goals with their **unfinished milestones**.
+    Pick one; the milestone becomes a monthly goal.
+- Each goal shows a blue number circle **1, 2, 3** (like Today's Top 3), its name,
+  **"3 of 6 steps · 50%"** and a small teal bar. Drag to change the order.
+  A linked goal shows a small 🔗; its hover text says "From annual goal: Become a senior engineer".
+- Hover shows ✎ to edit and 🗑 to remove (6-second Undo toast). Removing a linked goal only takes it off
+  this month; the milestone and its steps stay on the Annual Goals page.
+- **Click a goal** to open it (`backlog-v7-goal-open.png`): its **steps in order**, numbered 1, 2, 3...,
+  each with its checkbox and where it is now (Backlog, Dec-Week-2, ...). Done steps are crossed out.
+  - **Add the next step for this goal** adds a task at the end. It also goes into December's
+    Backlog Tasks List, so you can plan it into a week like any other task.
+  - Drag a step to change the order. Click the goal again to close it.
+- **Linked goals share their steps with the milestone.** Ticking a step here ticks it on the Annual
+  Goals page too, so the annual goal's progress moves. A step added here is added to the milestone.
+  When every step is done, Waypoint asks **"Mark this milestone as done?"**. It never does this by itself.
 - An unfinished goal stays in its month. It does not move to the next month by itself.
-- An empty month says "Write up to three goals for January, then add the steps to reach each one.
-  The steps go into the Backlog Tasks List." with a **+ Add a Goal** button.
+- An empty month says "Write up to three goals for January, or pick a milestone from an annual goal.
+  The steps go into the Backlog Tasks List." with both buttons.
 
 ### 10. Routines This Month
 - A small card on the right of Top 3 Goals: **one dot per day** of the month. Green when every routine
@@ -173,6 +179,10 @@ Yearly goal (Goals page)          Monthly goal (this page)
 
 ### 11. Week celebration
 - When every task in a week is done, the week shows **"✓ All Done 🎉"** in green instead of "2 of 2 done".
+
+### 12. Rename "Goals" to "Annual Goals" (whole app)
+- The menu item, the page title and any button or link that says "Goals" now says **"Annual Goals"**,
+  so it is clear next to the monthly goals. Only words change; the web address and the code names stay the same.
 
 ## UI rules taken from the Today page
 These follow `docs/design.md`, so this page matches Today and the Week page:
@@ -196,8 +206,7 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 - Extra buttons on an empty month (bring left-overs, pick steps from goals).
 - Life-area filter chips.
 - "This Month's Focus" line and a My Brain Dump card (looked at, not wanted).
-- Linking a monthly goal to a yearly goal, copying an unfinished goal into the next month, and AI help
-  to write a SMART monthly goal. Easy to add later.
+- Copying an unfinished goal into the next month, and AI help to write a SMART monthly goal. Easy to add later.
 - Free-text tags. A tag is a life area for now.
 
 ## Screens
@@ -216,10 +225,12 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
   (`month` like `2026-12`, `stars` 1 to 5, an optional one-line `note`, and when it was saved).
   It is user data, so Undo covers it automatically. It goes into backups like every table.
 - In the same migration, a **`month_goal`** table: one row per monthly goal
-  (`id`, `month`, `title`, `position` 1 to 3). User data, so Undo covers it.
+  (`id`, `month`, `title`, `position` 1 to 3, and `milestone_id`, empty for your own goals).
+  User data, so Undo covers it.
 - A new nullable column **`task.month_goal_id`**: which monthly goal a step belongs to (empty for
   ordinary tasks). A step is an ordinary task in that month's backlog, so it can be planned, ticked,
-  moved and undone like any task.
+  moved and undone like any task. Linked goals don't use this column: their steps are simply the
+  milestone's tasks, so nothing is stored twice.
 - No other new tables or columns. The tag is the life area the task already has. Step order uses the
   task's existing `sort_order`. Routine dots use the routines data that already exists.
 - Hidden weeks are remembered in the browser (localStorage), not in the database.
@@ -229,18 +240,24 @@ These follow `docs/design.md`, so this page matches Today and the Week page:
 - **planning:**
   - Read all tasks with a day in the month, for Month at a Glance (`GET /api/months/{month}/calendar`). Read only.
   - Add, edit, reorder and delete the month's goals (`/api/months/{month}/goals`), at most 3.
-    Steps are tasks with that `month_goal_id`; adding a step creates a task in the month's backlog.
+    Own goals: steps are tasks with that `month_goal_id`. Linked goals: steps are the milestone's tasks.
+    Adding a step creates a task in the month's backlog (under the milestone, for a linked goal).
     Deleting a goal keeps its steps as ordinary tasks (with Undo).
   - Save and read the month rating and note (`PUT /api/months/{month}/rating`, returned with the backlog).
   - Let a task's life area be changed, or cleared, after it is created (today it can only be set when the task is added).
   - One small endpoint to bring all left-overs into a month in one step, so one Undo puts them all back.
-- **goals:** no change. Monthly goals live in the planning module, next to the backlog.
+- **goals:** two small additions to the public `GoalsApi`, so planning never reaches inside the goals module:
+  list this year's goals with their unfinished milestones, and mark a milestone done (after the user says yes).
+  Monthly goals themselves live in the planning module, next to the backlog.
+- **Frontend wording:** "Goals" becomes "Annual Goals" in `screens.ts` and on the Goals page.
 - No other module changes.
 
 ## How we will know it works
 - API tests: adding, editing, reordering and deleting month goals (a 4th is refused); a goal's steps
-  and "x of y" count; adding a step puts it in the month's backlog; deleting a goal keeps its steps; the month calendar returns each task on its day (including the greyed days of next/previous month); rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
-- By hand: write 3 goals, open one, add a step and see it in the Backlog Tasks List, tick it and see
+  and "x of y" count; adding a step puts it in the month's backlog; deleting a goal keeps its steps;
+  a linked goal shows the milestone's tasks, ticking one changes the annual goal's progress, and
+  removing the linked goal leaves the milestone untouched; the month calendar returns each task on its day (including the greyed days of next/previous month); rating a month, clearing the rating, saving the month note; changing and clearing a task's life area; bringing all left-overs into a month, then Undo.
+- By hand: write 2 goals and link 1 milestone, open one, add a step and see it in the Backlog Tasks List, tick it and see
   "x of y" and the % change; open Month at a Glance, check today is highlighted, change month inside it, click a day;
   rate the month and add a note, then reload; go to other months with ‹ ›, and jump to a month with the calendar; hover a task and plan
   it into This Week and Next Week; add and clear a tag; filter by status; hide and show each week, then
