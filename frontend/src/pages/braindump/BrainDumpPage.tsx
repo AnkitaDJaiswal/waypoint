@@ -151,7 +151,7 @@ export default function BrainDumpPage() {
               onAcceptTask={() => run(() => api.entryToTask(e.id, {
                 title: suggestions[e.id].title,
                 lifeAreaId: suggestions[e.id].lifeAreaId,
-                backlogMonth: suggestions[e.id].backlogMonth,
+                planMonth: suggestions[e.id].planMonth,
                 plannedDate: suggestions[e.id].plannedDate,
               }))}
               onEdit={() => setConverting({ id: e.id, kind: suggestions[e.id].kind === 'GOAL' ? 'goal' : 'task' })}
@@ -186,7 +186,7 @@ function firstLine(text: string) {
   return line.length > 80 ? `${line.slice(0, 77)}…` : line;
 }
 
-type TaskInput = { title: string; lifeAreaId: number | null; backlogMonth: string | null; plannedDate: string | null };
+type TaskInput = { title: string; lifeAreaId: number | null; planMonth: string | null; plannedDate: string | null };
 
 function ToTaskForm({ entry, areas, suggestion, onSubmit, onCancel }: {
   entry: BrainDumpEntry; areas: LifeArea[]; suggestion?: BrainDumpSuggestion; onSubmit: (t: TaskInput) => void; onCancel: () => void;
@@ -205,7 +205,7 @@ function ToTaskForm({ entry, areas, suggestion, onSubmit, onCancel }: {
         onSubmit({
           title,
           lifeAreaId: areaId ? Number(areaId) : null,
-          backlogMonth: when === 'month' ? todayIso().slice(0, 7) : when === 'next' ? addMonths(todayIso().slice(0, 7), 1) : null,
+          planMonth: when === 'month' ? todayIso().slice(0, 7) : when === 'next' ? addMonths(todayIso().slice(0, 7), 1) : null,
           plannedDate: when === 'today' ? todayIso() : when === 'day' ? date : null,
         });
       }}
@@ -233,7 +233,7 @@ const WHEN_TEXT = { TODAY: 'for today', THIS_MONTH: 'for this month', NEXT_MONTH
 function SuggestionBox({ s, area, onAcceptTask, onEdit, onNote, onDismiss }: {
   s: BrainDumpSuggestion; area?: string; onAcceptTask: () => void; onEdit: () => void; onNote: () => void; onDismiss: () => void;
 }) {
-  const where = s.kind === 'TASK' && s.when ? (s.backlogMonth && s.when === 'NEXT_MONTH' ? `for ${formatMonthLong(s.backlogMonth)}` : WHEN_TEXT[s.when]) : '';
+  const where = s.kind === 'TASK' && s.when ? (s.planMonth && s.when === 'NEXT_MONTH' ? `for ${formatMonthLong(s.planMonth)}` : WHEN_TEXT[s.when]) : '';
   return (
     <div className="ai-box">
       <span className="ai-label">AI suggests</span>

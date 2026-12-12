@@ -32,13 +32,13 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * The Month Backlog page: month rating and note, top 3 goals with steps (own or linked to a milestone),
+ * The Month Planner page: month rating and note, top 3 goals with steps (own or linked to a milestone),
  * unfinished priorities from earlier months with "Bring All", the Month at a Glance calendar and task tags.
  * Each test uses its own month so they don't see each other's data.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-class MonthBacklogApiTests {
+class MonthPlannerApiTests {
 
     /** "Today" is Tuesday 19 January 2027 in these tests. */
     @TestConfiguration
@@ -83,7 +83,7 @@ class MonthBacklogApiTests {
     void monthsCanBeRatedWithANote() throws Exception {
         send(put("/api/months/2027-01/rating"), "{\"stars\":4}").andExpect(jsonPath("$.rating").value(4));
         send(put("/api/months/2027-01/note"), "{\"text\":\"  Strong start  \"}").andExpect(jsonPath("$.note").value("Strong start"));
-        mvc.perform(get("/api/backlog/2027-01")).andExpect(jsonPath("$.rating").value(4)).andExpect(jsonPath("$.note").value("Strong start"));
+        mvc.perform(get("/api/months/2027-01")).andExpect(jsonPath("$.rating").value(4)).andExpect(jsonPath("$.note").value("Strong start"));
         send(put("/api/months/2027-01/rating"), "{\"stars\":null}").andExpect(jsonPath("$.rating").doesNotExist());
         send(put("/api/months/2027-01/rating"), "{\"stars\":6}").andExpect(status().isBadRequest());
         // A past month can still be rated; a month ahead can't yet
@@ -116,7 +116,7 @@ class MonthBacklogApiTests {
         long second = id(steps, "$[1].steps[1].id");
 
         // Steps sit in the month's backlog like any other task
-        mvc.perform(get("/api/backlog/2027-03"))
+        mvc.perform(get("/api/months/2027-03"))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + first + ")]").exists())
                 .andExpect(jsonPath("$.goals", hasSize(3)));
 
@@ -131,7 +131,7 @@ class MonthBacklogApiTests {
         mvc.perform(delete("/api/month-goals/" + save)).andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].position").value(1));
         mvc.perform(delete("/api/month-goals/" + run)).andExpect(jsonPath("$", hasSize(1)));
-        mvc.perform(get("/api/backlog/2027-03")).andExpect(jsonPath("$.tasks[?(@.id == " + second + ")].monthGoalId").value(
+        mvc.perform(get("/api/months/2027-03")).andExpect(jsonPath("$.tasks[?(@.id == " + second + ")].monthGoalId").value(
                 org.hamcrest.Matchers.contains((Object) null)));
     }
 
@@ -144,7 +144,7 @@ class MonthBacklogApiTests {
         long goalId = id(goal, "$.summary.id");
         long milestone = id(send(post("/api/goals/" + goalId + "/milestones"), "{\"title\":\"Finish A1\"}")
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
-        long existing = task("{\"title\":\"Lesson 1\",\"milestoneId\":" + milestone + ",\"backlogMonth\":\"2027-04\"}");
+        long existing = task("{\"title\":\"Lesson 1\",\"milestoneId\":" + milestone + ",\"planMonth\":\"2027-04\"}");
 
         mvc.perform(get("/api/annual-goals/open-milestones?year=2027"))
                 .andExpect(jsonPath("$[?(@.id == " + goalId + ")].openMilestones[0].title").value(contains("Finish A1")));
@@ -164,7 +164,7 @@ class MonthBacklogApiTests {
         send(put("/api/month-goals/" + linked), "{\"title\":\"Other\"}").andExpect(status().isBadRequest());
 
         // Planned and done tasks of the milestone are part of the month too
-        long planned = task("{\"title\":\"Lesson 3\",\"milestoneId\":" + milestone + ",\"backlogMonth\":\"2027-04\"}");
+        long planned = task("{\"title\":\"Lesson 3\",\"milestoneId\":" + milestone + ",\"planMonth\":\"2027-04\"}");
         send(post("/api/tasks/" + planned + "/schedule"), "{\"to\":\"DAY\",\"date\":\"2027-04-06\"}").andExpect(status().isOk());
         send(put("/api/days/2027-04-06/priorities"), "{\"taskIds\":[" + planned + "]}").andExpect(status().isOk());
         send(patch("/api/tasks/" + existing), "{\"status\":\"DONE\"}").andExpect(status().isOk());
@@ -173,14 +173,14 @@ class MonthBacklogApiTests {
         // but they stay under the milestone on the Annual Goals page
         mvc.perform(delete("/api/month-goals/" + linked)).andExpect(jsonPath("$", hasSize(0)));
         mvc.perform(get("/api/tasks?milestoneIds=" + milestone)).andExpect(jsonPath("$", hasSize(3)));
-        mvc.perform(get("/api/backlog/2027-04"))
+        mvc.perform(get("/api/months/2027-04"))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + existing + ")]").doesNotExist())
                 .andExpect(jsonPath("$.tasks[?(@.id == " + planned + ")]").doesNotExist());
         mvc.perform(get("/api/days/2027-04-06")).andExpect(jsonPath("$.tasks", hasSize(0))).andExpect(jsonPath("$.priorities", hasSize(0)));
 
         // Linking it again brings them back into the backlog
         send(post(m), "{\"milestoneId\":" + milestone + "}").andExpect(status().isOk());
-        mvc.perform(get("/api/backlog/2027-04")).andExpect(jsonPath("$.tasks[?(@.id == " + existing + ")]").exists());
+        mvc.perform(get("/api/months/2027-04")).andExpect(jsonPath("$.tasks[?(@.id == " + existing + ")]").exists());
     }
 
     @Test
@@ -195,13 +195,13 @@ class MonthBacklogApiTests {
         send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
 
         // Only unfinished top 3 tasks from before this month, not other tasks, finished ones or this month's
-        mvc.perform(get("/api/backlog/2027-01"))
+        mvc.perform(get("/api/months/2027-01"))
                 .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").exists())
                 .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + other + ")]").doesNotExist())
                 .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + done + ")]").doesNotExist())
                 .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + thisMonth + ")]").doesNotExist());
         // A month that is already over doesn't list them
-        mvc.perform(get("/api/backlog/2026-12")).andExpect(jsonPath("$.unfinishedPriorities", hasSize(0)));
+        mvc.perform(get("/api/months/2026-12")).andExpect(jsonPath("$.unfinishedPriorities", hasSize(0)));
 
         mvc.perform(post("/api/months/2027-01/bring-unfinished"))
                 .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").doesNotExist())
@@ -209,15 +209,15 @@ class MonthBacklogApiTests {
 
         // One Undo puts it back where it was
         mvc.perform(post("/api/history/undo")).andExpect(status().isOk());
-        mvc.perform(get("/api/backlog/2027-01")).andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").exists());
+        mvc.perform(get("/api/months/2027-01")).andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").exists());
     }
 
     @Test
     void monthAtAGlanceListsTasksOfEveryWeek() throws Exception {
         long a = task("{\"title\":\"Dentist\",\"plannedDate\":\"2027-05-03\"}");
-        long b = task("{\"title\":\"Tax forms\",\"backlogMonth\":\"2027-05\"}");
+        long b = task("{\"title\":\"Tax forms\",\"planMonth\":\"2027-05\"}");
         send(post("/api/tasks/" + b + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W20\"}").andExpect(status().isOk());
-        long unplanned = task("{\"title\":\"Someday\",\"backlogMonth\":\"2027-05\"}");
+        long unplanned = task("{\"title\":\"Someday\",\"planMonth\":\"2027-05\"}");
         mvc.perform(get("/api/months/2027-05/calendar"))
                 .andExpect(jsonPath("$.weeks[0].week").value("2027-W18"))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + a + ")].plannedDate").value(contains("2027-05-03")))
@@ -227,10 +227,29 @@ class MonthBacklogApiTests {
 
     @Test
     void tasksCanBeTaggedWithALifeArea() throws Exception {
-        long t = task("{\"title\":\"Yoga class\",\"backlogMonth\":\"2027-06\"}");
+        long t = task("{\"title\":\"Yoga class\",\"planMonth\":\"2027-06\"}");
         long health = areaId("Health");
         send(put("/api/tasks/" + t + "/life-area"), "{\"lifeAreaId\":" + health + "}").andExpect(jsonPath("$.lifeAreaId").value((int) health));
         send(put("/api/tasks/" + t + "/life-area"), "{\"lifeAreaId\":null}").andExpect(jsonPath("$.lifeAreaId").doesNotExist());
         send(put("/api/tasks/" + t + "/life-area"), "{\"lifeAreaId\":99999}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void plannedAndDoneTasksStayInTheMonthAndTopThreeIsListedPerWeek() throws Exception {
+        long planned = task("{\"title\":\"Gym x3\",\"planMonth\":\"2027-07\"}");
+        long done = task("{\"title\":\"Pay insurance\",\"planMonth\":\"2027-07\"}");
+        long priority = task("{\"title\":\"Finish report\",\"plannedDate\":\"2027-07-14\"}");
+        send(post("/api/tasks/" + planned + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W28\"}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+        send(put("/api/days/2027-07-14/priorities"), "{\"taskIds\":[" + priority + "]}").andExpect(status().isOk());
+
+        // Planned into a week, ticked done, or a day's top 3: all still belong to the month's list
+        mvc.perform(get("/api/months/2027-07"))
+                .andExpect(jsonPath("$.tasks[?(@.id == " + planned + ")].plannedWeek").value(contains("2027-W28")))
+                .andExpect(jsonPath("$.tasks[?(@.id == " + done + ")].status").value(contains("DONE")))
+                .andExpect(jsonPath("$.tasks[?(@.id == " + priority + ")]").exists())
+                // Only the task that was in a day's top 3 is listed for its week
+                .andExpect(jsonPath("$.weekTopThree['2027-W28']", contains((int) priority)))
+                .andExpect(jsonPath("$.weekTopThree['2027-W27']", hasSize(0)));
     }
 }

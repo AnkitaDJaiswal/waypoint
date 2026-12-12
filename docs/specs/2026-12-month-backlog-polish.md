@@ -1,5 +1,6 @@
 # Month Backlog page: redesign
 
+- **Replaced by:** [2026-12-month-planner.md](2026-12-month-planner.md) (two tabs, new names). This page records what PR #14 built.
 - **Status:** Agreed 12 Dec 2026 ("All good, go ahead"); built on branch `claude/project-thread-vbwjm1`
 - **Started:** 2026-12-11 · **Last change:** 2026-12-12
 - **Mockups** (project files, `waypoint/month-backlog-plan/`; older rounds in `earlier-rounds/`):

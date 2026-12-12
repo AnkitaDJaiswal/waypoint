@@ -55,12 +55,12 @@ class BrainDumpController {
         return service.edit(id, r.text());
     }
 
-    record ToTaskRequest(String title, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
+    record ToTaskRequest(String title, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
     }
 
     @PostMapping("/{id}/to-task")
     EntryView toTask(@PathVariable long id, @RequestBody ToTaskRequest r) {
-        return service.toTask(id, r.title(), r.lifeAreaId(), r.backlogMonth(), r.plannedDate());
+        return service.toTask(id, r.title(), r.lifeAreaId(), r.planMonth(), r.plannedDate());
     }
 
     record LinkGoalRequest(long goalId) {

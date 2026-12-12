@@ -81,7 +81,7 @@ export default function MilestoneList({ goal, tasks, defaultMonth, lifeAreaId, o
                         onChange={(e) => run(() => api.updateTask(t.id, { status: e.target.checked ? 'DONE' : 'OPEN' }))}
                       />
                       <span className="task-title">{t.title}</span>
-                      {t.backlogMonth && <span className="chip">{formatMonth(t.backlogMonth)} backlog</span>}
+                      {t.planMonth && <span className="chip">In {formatMonth(t.planMonth)}</span>}
                       <button className="row-tools-btn" aria-label="Delete task" onClick={() => run(() => api.deleteTask(t.id))}>✕</button>
                     </div>
                   ))}
@@ -92,7 +92,7 @@ export default function MilestoneList({ goal, tasks, defaultMonth, lifeAreaId, o
                       const text = (taskTitle[m.id] ?? '').trim();
                       if (!text) return;
                       run(async () => {
-                        await api.createTask({ title: text, milestoneId: m.id, lifeAreaId, backlogMonth: taskMonth[m.id] ?? defaultMonth });
+                        await api.createTask({ title: text, milestoneId: m.id, lifeAreaId, planMonth: taskMonth[m.id] ?? defaultMonth });
                         setTaskTitle({ ...taskTitle, [m.id]: '' });
                       });
                     }}

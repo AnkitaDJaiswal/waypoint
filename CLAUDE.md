@@ -8,7 +8,7 @@
 
 # Waypoint: notes for Claude
 
-Waypoint is a private, local-only life planner: yearly goals, a monthly backlog, a week plan,
+Waypoint is a private, local-only life planner: yearly goals, a Month Planner, a Week Planner,
 a Today page, routines, a dashboard and a vision board. It is the owner's daily app **and** an
 interview portfolio project, so code must be clean, well commented and easy to explain.
 

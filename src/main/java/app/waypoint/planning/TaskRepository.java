@@ -18,8 +18,8 @@ interface TaskRepository extends JpaRepository<Task, Long> {
     void deleteByMilestoneIds(Collection<Long> ids);
 
     /** The month backlog: tasks for that month, whether or not they are planned into a week yet. */
-    @Query("select t from Task t where t.backlogMonth = :month and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.id")
-    List<Task> findBacklog(String month);
+    @Query("select t from Task t where t.planMonth = :month and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.id")
+    List<Task> findMonthTasks(String month);
 
     /** The steps of the user's own monthly goal, in their order. */
     @Query("select t from Task t where t.monthGoalId = :goalId and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.sortOrder, t.id")

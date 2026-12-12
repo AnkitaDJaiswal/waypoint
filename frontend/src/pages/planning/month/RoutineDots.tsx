@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { formatDate, routinesApi, weekdayShort, type RoutineMonth } from '../../../api';
 
 /**
- * "Routines This Month": one dot per day. Green when every routine was done that day,
- * light green when some were, grey when none (or the day hasn't come yet). Today has a blue ring.
+ * In plain words: "Routines This Month": one circle per day with the day's number on it. Dark green when
+ * every routine was done that day, light green when some were, grey when none (or the day hasn't come
+ * yet). Today has a blue ring. A small legend explains the shades.
  */
 export default function RoutineDots({ month }: { month: string }) {
   const [view, setView] = useState<RoutineMonth | null>(null);
@@ -33,8 +34,17 @@ export default function RoutineDots({ month }: { month: string }) {
         <div className="routine-dots">
           {days.map((d) => {
             const { cls, text } = dot(d);
-            return <i key={d} className={`${cls} ${d === view.today ? 'today' : ''}`} title={`${weekdayShort(d)} ${formatDate(d)}: ${text}`} />;
+            return (
+              <i key={d} className={`${cls} ${d === view.today ? 'today' : ''}`} title={`${weekdayShort(d)} ${formatDate(d)}: ${text}`}>
+                {Number(d.slice(8))}
+              </i>
+            );
           })}
+        </div>
+      )}
+      {view && view.routines.length > 0 && month <= view.today.slice(0, 7) && (
+        <div className="dot-legend" aria-hidden>
+          <span><i className="full" />All done</span><span><i className="some" />Some done</span><span><i />None</span>
         </div>
       )}
       <p className="muted small"><Link to={`/routines?month=${month}`}>See the Routines Page</Link></p>

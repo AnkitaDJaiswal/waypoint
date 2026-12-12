@@ -70,8 +70,8 @@ class GoalsApiTests {
         send(post("/api/goals/" + goalId + "/milestones"), "{\"title\":\"Half marathon\"}").andExpect(status().isCreated());
 
         // Step tasks under the first milestone
-        String t1 = send(post("/api/tasks"), "{\"title\":\"Buy running shoes\",\"milestoneId\":" + m1Id + ",\"backlogMonth\":\"2027-01\"}")
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.backlogMonth").value("2027-01"))
+        String t1 = send(post("/api/tasks"), "{\"title\":\"Buy running shoes\",\"milestoneId\":" + m1Id + ",\"planMonth\":\"2027-01\"}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.planMonth").value("2027-01"))
                 .andReturn().getResponse().getContentAsString();
         long t1Id = ((Number) JsonPath.read(t1, "$.id")).longValue();
         send(patch("/api/tasks/" + t1Id), "{\"status\":\"DONE\"}").andExpect(jsonPath("$.status").value("DONE"))
