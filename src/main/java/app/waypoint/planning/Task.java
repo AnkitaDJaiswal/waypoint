@@ -90,6 +90,13 @@ class Task {
         }
     }
 
+    /** Leaves its month entirely: no month, no week, no day. Used only when the user takes a linked goal off a month. */
+    void leaveMonth() {
+        this.backlogMonth = null;
+        this.plannedWeek = null;
+        this.plannedDate = null;
+    }
+
     void setStatus(TaskStatus status, LocalDate today) {
         this.status = status;
         this.doneDate = status == TaskStatus.DONE ? today : null;
