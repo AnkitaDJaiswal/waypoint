@@ -163,9 +163,24 @@ class MonthBacklogApiTests {
         mvc.perform(get("/api/tasks?milestoneIds=" + milestone)).andExpect(jsonPath("$", hasSize(2)));
         send(put("/api/month-goals/" + linked), "{\"title\":\"Other\"}").andExpect(status().isBadRequest());
 
-        // Taking it off the month leaves the milestone and its tasks alone
+        // Planned and done tasks of the milestone are part of the month too
+        long planned = task("{\"title\":\"Lesson 3\",\"milestoneId\":" + milestone + ",\"backlogMonth\":\"2027-04\"}");
+        send(post("/api/tasks/" + planned + "/schedule"), "{\"to\":\"DAY\",\"date\":\"2027-04-06\"}").andExpect(status().isOk());
+        send(put("/api/days/2027-04-06/priorities"), "{\"taskIds\":[" + planned + "]}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + existing), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+
+        // Taking it off the month takes all its tasks out of the month (backlog, weeks, days, top 3),
+        // but they stay under the milestone on the Annual Goals page
         mvc.perform(delete("/api/month-goals/" + linked)).andExpect(jsonPath("$", hasSize(0)));
-        mvc.perform(get("/api/tasks?milestoneIds=" + milestone)).andExpect(jsonPath("$", hasSize(2)));
+        mvc.perform(get("/api/tasks?milestoneIds=" + milestone)).andExpect(jsonPath("$", hasSize(3)));
+        mvc.perform(get("/api/backlog/2027-04"))
+                .andExpect(jsonPath("$.tasks[?(@.id == " + existing + ")]").doesNotExist())
+                .andExpect(jsonPath("$.tasks[?(@.id == " + planned + ")]").doesNotExist());
+        mvc.perform(get("/api/days/2027-04-06")).andExpect(jsonPath("$.tasks", hasSize(0))).andExpect(jsonPath("$.priorities", hasSize(0)));
+
+        // Linking it again brings them back into the backlog
+        send(post(m), "{\"milestoneId\":" + milestone + "}").andExpect(status().isOk());
+        mvc.perform(get("/api/backlog/2027-04")).andExpect(jsonPath("$.tasks[?(@.id == " + existing + ")]").exists());
     }
 
     @Test

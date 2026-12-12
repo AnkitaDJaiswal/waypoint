@@ -101,8 +101,9 @@ Monthly goals are their own thing. A monthly goal can be **one of two kinds**:
 - Each goal shows a blue number circle **1, 2, 3**, its name, **"3 of 6 tasks · 50%"** (12 Dec: the owner chose "tasks" over "steps" on screen) and a small
   teal bar. Drag to change the order. A linked goal shows a small 🔗; its hover text says
   "From annual goal: Become a senior engineer".
-- Hover a goal for ✎ (edit) and 🗑 (remove, with a 6-second Undo toast). Removing a linked goal only
-  takes it off this month; the milestone and its steps stay on the Annual Goals page.
+- Hover a goal for ✎ (edit) and 🗑 (remove, with a 6-second Undo toast). Removing a linked goal takes it
+  off this month, and all its tasks in that month leave it (backlog, weeks, days and Top 3, done ones too;
+  12 Dec, owner's ask). They stay under the milestone on the Annual Goals page; linking it again brings them back.
 - **Click a goal** to open it: its **steps in order**, numbered 1, 2, 3..., each with a checkbox and
   where it is now (Backlog, Dec-Week-2, ...). Done steps are crossed out.
   - **Add the next task for this goal** adds a step at the end. It also goes into December's

@@ -39,11 +39,13 @@ class MonthGoalService {
     private final MonthGoals store;
     private final TaskRepository tasks;
     private final GoalsApi goals;
+    private final Priorities priorities;
 
-    MonthGoalService(MonthGoals store, TaskRepository tasks, GoalsApi goals) {
+    MonthGoalService(MonthGoals store, TaskRepository tasks, GoalsApi goals, Priorities priorities) {
         this.store = store;
         this.tasks = tasks;
         this.goals = goals;
+        this.priorities = priorities;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +83,12 @@ class MonthGoalService {
                 throw new IllegalArgumentException("That milestone is already one of this month's goals");
             }
             store.insert(month, null, milestoneId, existing.size() + 1);
+            // Its tasks that aren't in any month (for example after it was taken off a month) join this month's backlog
+            for (Task t : tasks.findMilestoneSteps(milestoneId)) {
+                if (t.getBacklogMonth() == null && t.getPlannedWeek() == null) {
+                    t.setBacklogMonth(month.toString());
+                }
+            }
         } else {
             store.insert(month, cleanTitle(title), null, existing.size() + 1);
         }
@@ -109,10 +117,20 @@ class MonthGoalService {
     }
 
     /**
-     * Takes a goal off its month. The steps stay as ordinary tasks; a linked milestone and its tasks are not touched.
+     * Takes a goal off its month. An own goal's steps stay in the backlog as ordinary tasks. For a linked goal,
+     * every one of its tasks in this month (in the backlog, planned into a week or day, or done) leaves the month,
+     * and off any top 5 or top 3. They stay under the milestone on the Annual Goals page; nothing is deleted.
      */
     YearMonth remove(long id) {
         Row r = find(id);
+        if (r.milestoneId() != null) {
+            for (Task t : tasks.findMilestoneSteps(r.milestoneId())) {
+                if (r.month().equals(t.getBacklogMonth())) {
+                    t.leaveMonth();
+                    priorities.keepOnlyIn(t.getId(), null, null);
+                }
+            }
+        }
         tasks.detachFromMonthGoal(id);
         store.delete(id);
         List<Long> rest = store.forMonth(YearMonth.parse(r.month())).stream().map(Row::id).toList();
