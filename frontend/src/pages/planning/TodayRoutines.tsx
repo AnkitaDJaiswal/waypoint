@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { routinesApi, type RoutineMonth } from '../../api';
+import ProgressRing from '../../components/ProgressRing';
 
 /** Today's routines as a short checklist, so morning and evening check-ins stay on one page. */
 export default function TodayRoutines({ date }: { date: string }) {
@@ -33,18 +34,14 @@ export default function TodayRoutines({ date }: { date: string }) {
   // Streaks count up to today, so they show on today's page only
   const streakOf = (r: RoutineMonth['routines'][number]) => (date === view.today ? r.streak : 0);
   const percent = Math.round((done * 100) / active.length);
-  const R = 28;
-  const around = 2 * Math.PI * R;
 
   return (
     <div className="panel accent-blue today-routines">
       <h2 className="card-title">Daily Routines <span className="card-count">{done} of {active.length} done{date === view.today ? ' today' : ''}</span></h2>
       <div className="routine-ring-row">
-        <svg className="routine-ring" width="70" height="70" viewBox="0 0 70 70" role="img" aria-label={`${percent}% of routines done`}>
-          <circle cx="35" cy="35" r={R} className="ring-track" />
-          <circle cx="35" cy="35" r={R} className="ring-fill" strokeDasharray={around} strokeDashoffset={around * (1 - done / active.length)} transform="rotate(-90 35 35)" />
+        <ProgressRing fraction={done / active.length} label={`${percent}% of routines done`}>
           <text x="35" y="40" textAnchor="middle">{percent}%</text>
-        </svg>
+        </ProgressRing>
       </div>
       <div className="routine-list">
         {active.map((r) => (

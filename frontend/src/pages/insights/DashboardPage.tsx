@@ -110,7 +110,7 @@ export default function DashboardPage() {
 
       {trends && (
         <div className="panel">
-          <h2>Goals This Year</h2>
+          <h2>Annual Goals This Year</h2>
           {trends.goals.length === 0 ? (
             <p className="empty">No goals with a numeric target yet.</p>
           ) : (

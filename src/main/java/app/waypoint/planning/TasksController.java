@@ -8,12 +8,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+/** In plain words: the waiter for single tasks. */
 @RestController
 @RequestMapping("/api/tasks")
 class TasksController {
@@ -44,6 +46,15 @@ class TasksController {
     @PatchMapping("/{id}")
     TaskView update(@PathVariable long id, @RequestBody UpdateRequest r) {
         return tasks.update(id, r.title(), r.notes(), r.status(), r.backlogMonth());
+    }
+
+    record TagRequest(Long lifeAreaId) {
+    }
+
+    /** Sets or clears a task's tag (life area). Tags are only shown in hover text. */
+    @PutMapping("/{id}/life-area")
+    TaskView tag(@PathVariable long id, @RequestBody TagRequest r) {
+        return tasks.tag(id, r.lifeAreaId());
     }
 
     @DeleteMapping("/{id}")

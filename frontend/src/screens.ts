@@ -4,7 +4,7 @@ export const SCREENS = [
   { path: '/week', label: 'Week', purpose: 'This week’s sprint: top 5 priorities and planned tasks.', phase: 2 },
   { path: '/backlog', label: 'Month Backlog', purpose: 'Every candidate task for the month, ready to drag into a week.', phase: 2 },
   { path: '/routines', label: 'Routines', purpose: 'This month’s routines with a checkbox for each day.', phase: 3 },
-  { path: '/goals', label: 'Goals', purpose: 'Yearly SMART goals by life area, with milestones and tasks.', phase: 1 },
+  { path: '/goals', label: 'Annual Goals', purpose: 'Yearly SMART goals by life area, with milestones and tasks.', phase: 1 },
   { path: '/vision', label: 'Vision Board', purpose: 'Your board for the year, built from your goals.', phase: 5 },
   { path: '/braindump', label: 'My Brain Dump', purpose: 'Write anything down, then turn it into a task or goal.', phase: 2 },
   { path: '/dashboard', label: 'Dashboard', purpose: 'Weekly, monthly and quarterly progress and trends.', phase: 3 },

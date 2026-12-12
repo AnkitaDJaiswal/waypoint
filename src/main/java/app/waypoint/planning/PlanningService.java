@@ -24,12 +24,17 @@ class PlanningService {
     private final TaskRepository tasks;
     private final Priorities priorities;
     private final DayJournal journal;
+    private final MonthJournal monthJournal;
+    private final MonthGoalService monthGoals;
     private final Clock clock;
 
-    PlanningService(TaskRepository tasks, Priorities priorities, DayJournal journal, Clock clock) {
+    PlanningService(TaskRepository tasks, Priorities priorities, DayJournal journal, MonthJournal monthJournal,
+            MonthGoalService monthGoals, Clock clock) {
         this.tasks = tasks;
         this.priorities = priorities;
         this.journal = journal;
+        this.monthJournal = monthJournal;
+        this.monthGoals = monthGoals;
         this.clock = clock;
     }
 
@@ -40,7 +45,17 @@ class PlanningService {
         }
     }
 
-    record BacklogView(String month, List<WeekRef> weeks, List<TaskView> tasks, List<TaskView> leftovers) {
+    /**
+     * The Month Backlog page. {@code unfinishedPriorities} lists top 3 tasks from days in earlier months that were
+     * never finished (shown only on this month and later ones); {@code rating} and {@code note} are the
+     * "How was your month?" stars and one line; {@code goals} are the month's top 3 goals with their steps.
+     */
+    record BacklogView(String month, List<WeekRef> weeks, List<TaskView> tasks, List<TaskView> unfinishedPriorities,
+            Integer rating, String note, List<MonthGoalService.MonthGoalView> goals) {
+    }
+
+    /** The "Month at a Glance" calendar: every task planned into the month's weeks. */
+    record CalendarView(String month, List<WeekRef> weeks, List<TaskView> tasks) {
     }
 
     /**
@@ -61,10 +76,55 @@ class PlanningService {
     @Transactional(readOnly = true)
     BacklogView backlog(String monthText) {
         YearMonth month = Calendar.parseMonth(monthText);
+        boolean pastMonth = month.isBefore(YearMonth.from(today()));
+        List<TaskView> unfinished = pastMonth ? List.of()
+                : views(tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString()));
         return new BacklogView(month.toString(),
                 Calendar.weeksOfMonth(month).stream().map(WeekRef::of).toList(),
-                views(tasks.findBacklog(month.toString())),
-                views(tasks.findLeftoverBacklog(month.toString())));
+                views(tasks.findBacklog(month.toString())), unfinished,
+                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month));
+    }
+
+    @Transactional(readOnly = true)
+    CalendarView calendar(String monthText) {
+        YearMonth month = Calendar.parseMonth(monthText);
+        List<String> weeks = Calendar.weeksOfMonth(month);
+        List<TaskView> all = weeks.stream().flatMap(w -> tasks.findByWeek(w).stream()).map(TaskView::of).toList();
+        return new CalendarView(month.toString(), weeks.stream().map(WeekRef::of).toList(), all);
+    }
+
+    /** Rates a month (1 to 5 stars), or clears it when {@code stars} is null. Months ahead can't be rated yet. */
+    BacklogView rateMonth(String monthText, Integer stars) {
+        YearMonth month = startedMonth(monthText, "You can rate a month once it has started");
+        monthJournal.setRating(month, stars);
+        return backlog(month.toString());
+    }
+
+    /** Saves the one line about a month (blank clears it). */
+    BacklogView noteMonth(String monthText, String text) {
+        YearMonth month = startedMonth(monthText, "You can write about a month once it has started");
+        monthJournal.setNote(month, text);
+        return backlog(month.toString());
+    }
+
+    /**
+     * "Bring All": moves every unfinished top 3 task from earlier months into this month's backlog, in one step
+     * (so one Undo puts them all back). Only ever runs because the user pressed the button.
+     */
+    BacklogView bringUnfinished(String monthText) {
+        YearMonth month = Calendar.parseMonth(monthText);
+        for (Task t : tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString())) {
+            moveToMonth(t.getId(), month.toString());
+        }
+        return backlog(month.toString());
+    }
+
+    private YearMonth startedMonth(String monthText, String message) {
+        YearMonth month = Calendar.parseMonth(monthText);
+        if (month.isAfter(YearMonth.from(today()))) {
+            throw new IllegalArgumentException(message);
+        }
+        return month;
     }
 
     @Transactional(readOnly = true)

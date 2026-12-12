@@ -23,13 +23,13 @@ evening, so the most important thing on each page must be visible without scroll
 | Page background `--bg` | `#f7f7f5` | Behind all cards |
 | Card `--panel` | `#ffffff` | Cards, with a 1px `--line` (`#e3e3df`) border |
 | Blue `--accent` | `#3b6fd8` | Buttons, links, active menu item, **top line on every Today card**, rank circles 1/2/3 |
-| Teal `--teal` | `#0d9488` | **Overall progress** bar (Today's Overall Progress) |
+| Teal `--teal` | `#0d9488` | **Progress**: Today's Overall Progress bar, the Month Progress ring, goal and week mini bars |
 | Coral | `#f97316` | Available as a progress tone (`tone="coral"`) |
 | Green `--progress` | `#16a34a` | Status "In Progress", the routines ring |
 | Blue `--done` | `#2563eb` | Status "Done" |
 | Slate `--todo` | `#64748b` | Status "To Do" |
 | Amber `--amber` | `#d97706` | Week "Top 5 Priorities" card top line |
-| Red | `#dc2626` | Cards that need attention (e.g. unfinished Top 3 on the Week page) |
+| Red | `#dc2626` | Cards that need attention (unfinished Top 3 on the Week page, Unfinished Priorities on the Month Backlog) |
 | Gold | `#f5b301` | Lit rating stars |
 | Orange chip | `#c2410c` on `#ffedd5` | Streak badges ("🔥 5") |
 
@@ -75,6 +75,32 @@ Status colours are fixed: **To Do = slate, In Progress = green, Done = blue.**
 - Routines: a green ring, "x of y done today", a streak per routine (no "best streak"), two columns where there is room.
 - Today rows stay simple: no life-area colour bar, no goal link.
 - Below 1000px wide, columns stack into one.
+
+## 5b. The Month Backlog page (agreed layout)
+
+The full spec is `docs/specs/2026-12-month-backlog-polish.md`. Patterns it adds, for any page to reuse:
+
+- **Big period title:** `h1.month-title` ("December 2026", 30px, extra bold) with the page name small and grey under it.
+- **Period picker:** ‹ 📅 › like Today's. The 📅 button shows today's date in the current period, otherwise
+  the period itself ("📅 Jan 2027"), and opens a small 12-month grid (`MonthPicker`).
+- **Top strip** is the same card as Today's: rating ("How was your month?", Rough month ... Great month) and a
+  one-line note on the left, progress on the right.
+- **Big progress ring** (`ProgressRing`, 110px, teal) with "x/y" large and bold inside and "tasks done" small
+  under it; the % sits beside the card heading in large bold teal (`.big-percent`). The routines ring uses
+  the same component, small and green.
+- **Number circles** 1, 2, 3 (`.goal-number`, blue) for a ranked list such as Top 3 Goals.
+- **Mini bar** (`.mini-bar`, teal, 6px) for a goal or week's progress.
+- **Hide/show arrow** ▾ open, ▸ hidden (`.week-arrow`) on every collapsible section, with hover text; the
+  choice is remembered in the browser.
+- **This Week** gets a 2px blue border and a "This Week" badge. A fully done section says "✓ All Done 🎉" in green.
+- **Hover-only buttons** on a task row (`quick` in `TaskItem`): pill buttons like "→ This Week" first, then
+  🏷 ✎ 🗑. Each has hover text such as "Plan into Dec-Week-2 (#W50), 7 to 13 Dec".
+- **Tags are never shown on screen**, only in the task's hover text ("… · Tag: Health"). No coloured life-area
+  line on this page.
+- **Week names:** `Dec-Week-2 (#W50)` then the dates ("7 to 13 Dec") on the left, "x of y done" on the right.
+- Goals card two thirds wide, Routines This Month (one dot per day: green all done, light green some,
+  grey none, today ringed in blue) one third.
+- Things brought in from earlier months flash a soft amber background for a few seconds.
 
 ## 6. Behaviour
 

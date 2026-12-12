@@ -1,6 +1,7 @@
 package app.waypoint.planning;
 
 import app.waypoint.planning.PlanningService.BacklogView;
+import app.waypoint.planning.PlanningService.CalendarView;
 import app.waypoint.planning.PlanningService.DayView;
 import app.waypoint.planning.PlanningService.WeekView;
 import java.time.LocalDate;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** In plain words: the waiter for planning. Takes month, week and day requests from the screens to the planner. */
 @RestController
 @RequestMapping("/api")
 class PlanningController {
@@ -26,6 +28,27 @@ class PlanningController {
     @GetMapping("/backlog/{month}")
     BacklogView backlog(@PathVariable String month) {
         return planning.backlog(month);
+    }
+
+    @GetMapping("/months/{month}/calendar")
+    CalendarView calendar(@PathVariable String month) {
+        return planning.calendar(month);
+    }
+
+    @PutMapping("/months/{month}/rating")
+    BacklogView rateMonth(@PathVariable String month, @RequestBody RatingRequest r) {
+        return planning.rateMonth(month, r.stars());
+    }
+
+    @PutMapping("/months/{month}/note")
+    BacklogView noteMonth(@PathVariable String month, @RequestBody NoteRequest r) {
+        return planning.noteMonth(month, r.text());
+    }
+
+    /** "Bring All": unfinished top 3 tasks from earlier months move into this month's backlog. */
+    @PostMapping("/months/{month}/bring-unfinished")
+    BacklogView bringUnfinished(@PathVariable String month) {
+        return planning.bringUnfinished(month);
     }
 
     @GetMapping("/weeks/{week}")
@@ -74,7 +97,7 @@ class PlanningController {
 
     /**
      * Moves a task. {@code to} is one of: WEEK (with week), DAY (with date), UNPLAN_DAY (stay in the week),
-     * BACKLOG (back to the month backlog), MONTH (with month, for leftovers from earlier months).
+     * BACKLOG (back to the month backlog), MONTH (with month, for unfinished priorities from earlier months).
      */
     record ScheduleRequest(String to, String week, LocalDate date, String month) {
     }

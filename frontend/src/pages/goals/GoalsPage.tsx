@@ -35,7 +35,7 @@ export default function GoalsPage() {
     <section>
       <header className="page-head">
         <div>
-          <h1>Goals</h1>
+          <h1>Annual Goals</h1>
           <p className="muted">
             {goals === null ? 'Loading…' : `${goals.length} goals in ${year}: ${active} active, ${done} done`}
           </p>
