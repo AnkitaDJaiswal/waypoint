@@ -57,7 +57,7 @@ export default function GoalDetailPage() {
 
   return (
     <section>
-      <Link to={`/goals?year=${s.year}`} className="back">‹ {s.year} goals</Link>
+      <Link to={`/goals?year=${s.year}`} className="back">‹ {s.year} Annual Goals</Link>
 
       {mode === 'edit' ? (
         <GoalForm

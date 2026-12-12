@@ -7,10 +7,14 @@ const EVENING_HOUR = 17;
  * "One line about today": stays out of the way until you click it. On today's page the link appears
  * in the evening only, so the morning check-in stays clean. A saved line shows as text; click it to edit.
  */
-export default function DayNote({ date, note, isToday, onSave }: { date: string; note: string | null; isToday: boolean; onSave: (text: string) => Promise<unknown> }) {
+export default function DayNote({ date, note, isToday, onSave, period = 'day' }: {
+  date: string; note: string | null; isToday: boolean; onSave: (text: string) => Promise<unknown>; period?: 'day' | 'month';
+}) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(note ?? '');
-  const evening = new Date().getHours() >= EVENING_HOUR;
+  // The evening-only rule is for today's page; a month's line can be added any time
+  const evening = period === 'month' || new Date().getHours() >= EVENING_HOUR;
+  const name = period === 'month' ? 'This Month' : isToday ? 'Today' : 'This Day';
 
   if (!editing) {
     if (note) {
@@ -23,7 +27,7 @@ export default function DayNote({ date, note, isToday, onSave }: { date: string;
     if (isToday && !evening) return null;
     return (
       <button type="button" className="link-button day-note-link" onClick={() => { setText(''); setEditing(true); }}>
-        ✎ Add One Line About {isToday ? 'Today' : 'This Day'}
+        ✎ Add One Line About {name}
       </button>
     );
   }
@@ -40,7 +44,7 @@ export default function DayNote({ date, note, isToday, onSave }: { date: string;
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}
-        placeholder={isToday ? 'What went well today? One line is enough.' : 'One line about this day'}
+        placeholder={period === 'month' ? 'How did this month go? One line is enough.' : isToday ? 'What went well today? One line is enough.' : 'One line about this day'}
         aria-label={`One line about ${date}`}
       />
       <button type="submit" className="primary">Save</button>

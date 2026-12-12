@@ -1,6 +1,6 @@
 # Month Backlog page: redesign
 
-- **Status:** Draft, being reviewed together with the owner, part by part
+- **Status:** Agreed 12 Dec 2026 ("All good, go ahead"); built on branch `claude/project-thread-vbwjm1`
 - **Started:** 2026-12-11 · **Last change:** 2026-12-12
 - **Mockups** (project files, `waypoint/month-backlog-plan/`; older rounds in `earlier-rounds/`):
   - `backlog-v7-normal-month.png`: the whole page, December, with tasks
@@ -217,7 +217,8 @@ in the same pull request, so other pages can use it the same way.
 - `docs/design.md` gets a short "Month Backlog" section in the same pull request.
 
 ### Data (one new migration, `V11__month_planning.sql`)
-- `month_rating`: one row per month (`month` like `2026-12`, `stars` 1 to 5, optional `note`, saved time).
+- `month_rating`: one row per month (`month` like `2026-12`, `stars` 1 to 5, saved time).
+- `month_note`: the one line about the month, in its own table, the same way `day_note` sits beside `day_rating`.
 - `month_goal`: one row per monthly goal (`id`, `month`, `title`, `position` 1 to 3, `milestone_id`
   empty for own goals).
 - New nullable column `task.month_goal_id`: the own goal a step belongs to. Linked goals don't use it;
@@ -230,8 +231,9 @@ in the same pull request, so other pages can use it the same way.
   (`/api/months/{month}/goals`, at most 3); month rating and note (`PUT /api/months/{month}/rating`);
   change or clear a task's life area; bring all unfinished priorities into a month in one step;
   unfinished priorities = earlier days' Top 3 that are still open.
-- **goals:** two small additions to the public `GoalsApi`: list this year's goals with their unfinished
-  milestones, and mark a milestone done (only after the user says yes). Planning never reaches inside goals.
+- **goals:** two small additions to the public `GoalsApi`: look up milestones by id, and list this year's
+  goals with their unfinished milestones. Marking a milestone done (only after the user says yes) uses the
+  existing `/api/milestones/{id}/done`. Planning never reaches inside goals.
 - **Frontend wording:** "Goals" becomes "Annual Goals" in `screens.ts` and on the goals page.
 
 ### Tests

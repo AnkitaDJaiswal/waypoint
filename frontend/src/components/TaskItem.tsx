@@ -4,6 +4,8 @@ import type { Task, TaskStatus } from '../api';
 import type { TaskContext } from '../hooks/useTaskContext';
 
 export type TaskAction = { label: string; run: () => void; danger?: boolean };
+/** A small button shown on hover, such as "→ This Week". {@code tip} is its hover text. */
+export type QuickButton = { label: string; tip: string; run: () => void; className?: string };
 
 type Props = {
   task: Task;
@@ -25,6 +27,12 @@ type Props = {
   /** Quick buttons shown on hover. */
   onNextDay?: () => void;
   onDelete?: () => void;
+  /** More hover buttons, shown before ✎ (for example → This Week, 🏷). */
+  quick?: QuickButton[];
+  /** Hover text for the title, such as "Book check-up · Tag: Health". */
+  tip?: string;
+  /** Hide the coloured life-area line on the left (the Month Backlog page doesn't show it). */
+  hideArea?: boolean;
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Dropped' };
@@ -49,7 +57,7 @@ export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?
 /** One task row: checkbox, title, where it comes from, status, and a small menu of moves. */
 export default function TaskItem({
   task, context, onToggle, actions = [], onPickDay, star, draggable, note, onRename, onStatus, dragProps, className = '',
-  onNextDay, onDelete,
+  onNextDay, onDelete, quick = [], tip, hideArea = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -82,7 +90,7 @@ export default function TaskItem({
         dragProps?.onDragStart?.(e);
       }}
     >
-      <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />
+      {!hideArea && <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />}
       <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />
       <div className="task-text">
         {editing ? (
@@ -102,7 +110,7 @@ export default function TaskItem({
           <span
             className="task-title"
             onDoubleClick={onRename ? () => setEditing(true) : undefined}
-            title={onRename ? 'Double-click to edit' : undefined}
+            title={[tip, onRename ? 'Double-click to edit' : null].filter(Boolean).join(' · ') || undefined}
           >
             {task.title}
           </span>
@@ -115,8 +123,11 @@ export default function TaskItem({
           </span>
         )}
       </div>
-      {!editing && (onRename || onNextDay || onDelete) && (
+      {!editing && (onRename || onNextDay || onDelete || quick.length > 0) && (
         <span className="quick-tools">
+          {quick.map((q) => (
+            <button key={q.tip} type="button" className={q.className} title={q.tip} aria-label={q.tip} onClick={q.run}>{q.label}</button>
+          ))}
           {onRename && <button title="Edit" aria-label={`Edit ${task.title}`} onClick={() => setEditing(true)}>✎</button>}
           {onNextDay && <button title="Move to next day" aria-label={`Move ${task.title} to the next day`} onClick={onNextDay}>→</button>}
           {onDelete && <button title="Delete" aria-label={`Delete ${task.title}`} className="danger" onClick={onDelete}>🗑</button>}
