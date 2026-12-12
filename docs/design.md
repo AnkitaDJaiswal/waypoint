@@ -29,7 +29,8 @@ evening, so the most important thing on each page must be visible without scroll
 | Blue `--done` | `#2563eb` | Status "Done" |
 | Slate `--todo` | `#64748b` | Status "To Do" |
 | Amber `--amber` | `#d97706` | Week "Top 5 Priorities" card top line |
-| Red | `#dc2626` | Cards that need attention (unfinished Top 3 on the Week page, Unfinished Priorities on the Month Backlog) |
+| Red | `#dc2626` | Cards that need attention (unfinished Top 3 on the Week page, Unfinished Priorities on the Month Planner) |
+| Very light yellow `--planned-soft` | `#fffcee` | A task planned into a week but not done yet (Month Planner's Backlog Tasks List). Just a hint of colour |
 | Gold | `#f5b301` | Lit rating stars |
 | Orange chip | `#c2410c` on `#ffedd5` | Streak badges ("🔥 5") |
 
@@ -76,18 +77,28 @@ Status colours are fixed: **To Do = slate, In Progress = green, Done = blue.**
 - Today rows stay simple: no life-area colour bar, no goal link.
 - Below 1000px wide, columns stack into one.
 
-## 5b. The Month Backlog page (agreed layout)
+## 5b. The Month Planner page (agreed layout)
 
-The full spec is `docs/specs/2026-12-month-backlog-polish.md`. Patterns it adds, for any page to reuse:
+The full spec is `docs/specs/2026-12-month-planner.md` (earlier: `2026-12-month-backlog-polish.md`).
+Patterns it adds, for any page to reuse:
+
+- **Page tabs** (`.page-tabs`) under the title: "🎯 Goal Setting | 📋 Backlog Planning". The open tab is blue
+  and bold with a 3px blue line under it. The tab is kept in the address (`?tab=plan`).
+- **Two-part switch** (`.switch`): "All Tasks | Only Top 3 Priorities", the chosen side solid blue.
+- **Numbered list** (`TaskItem number`): "1." "2." in small grey before the checkbox. Used for the Backlog
+  Tasks List; week boxes are not numbered.
+- **Planned rows** get the very light yellow `--planned-soft` and stay in the list, so they can be dragged
+  again. In Progress keeps its green.
+- **No strike-through** on the Month Planner: a done task shows the blue tick only, and stays where it is.
+- **Counts** read "3/14 Tasks Planned"; "(Not Yet Planned)" shows beside the list title only when it is empty.
 
 - **Big period title:** `h1.month-title` ("December 2026", 30px, extra bold) with the page name small and grey under it.
 - **Period picker:** ‹ 📅 › like Today's. The 📅 button shows today's date in the current period, otherwise
   the period itself ("📅 Jan 2027"), and opens a small 12-month grid (`MonthPicker`).
-- **Top strip** is the same card as Today's: rating ("How was your month?", Rough month ... Great month) and a
-  one-line note on the left, progress on the right.
-- **Big progress ring** (`ProgressRing`, 110px, teal) with "x/y" large and bold inside and "tasks done" small
-  under it; the % sits beside the card heading in large bold teal (`.big-percent`). The routines ring uses
-  the same component, small and green.
+- **Goal Setting tab:** Top 3 Goals two thirds wide; one third holds three stacked cards: Month Progress,
+  How was your month? (Rough month ... Great month, plus a one-line note), Routines This Month.
+- **Big progress ring** (`ProgressRing`, 110px, teal) with the **% inside** in bold teal and "9/27 tasks done"
+  under the ring; the three count chips sit beside it. The routines ring uses the same component, small and green.
 - **Number circles** 1, 2, 3 (`.goal-number`, blue) for a ranked list such as Top 3 Goals.
 - **Mini bar** (`.mini-bar`, teal, 6px) for a goal or week's progress.
 - **Hide/show arrow** ▾ open, ▸ hidden (`.week-arrow`) on every collapsible section, with hover text; the
@@ -98,8 +109,10 @@ The full spec is `docs/specs/2026-12-month-backlog-polish.md`. Patterns it adds,
 - **Tags are never shown on screen**, only in the task's hover text ("… · Tag: Health"). No coloured life-area
   line on this page.
 - **Week names:** `Dec-Week-2 (#W50)` then the dates ("7 to 13 Dec") on the left, "x of y done" on the right.
-- Goals card two thirds wide, Routines This Month (one dot per day: green all done, light green some,
-  grey none, today ringed in blue) one third.
+- **Routines This Month:** one circle per day with the day number on it: dark green all done, light green
+  some, grey none, today ringed in blue, with a small legend.
+- **Backlog Planning tab:** Backlog Tasks List one third (tall), weeks two thirds in two columns
+  (Week 1 | Week 2, Week 3 | Week 4, Week 5 under Week 3). No status filter chips, no Find box, an "Add Task" button.
 - Things brought in from earlier months flash a soft amber background for a few seconds.
 
 ## 6. Behaviour

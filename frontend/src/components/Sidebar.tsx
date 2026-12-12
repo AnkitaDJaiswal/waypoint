@@ -7,7 +7,7 @@ import UndoRedo from './UndoRedo';
 const DOT: Record<string, string> = {
   '/today': 'var(--amber)',
   '/week': 'var(--accent)',
-  '/backlog': 'var(--todo)',
+  '/month': 'var(--todo)',
   '/routines': 'var(--progress)',
   '/goals': 'var(--violet)',
   '/vision': '#db2777',

@@ -90,7 +90,7 @@ export default function TodayPage() {
   const moves = (t: Task): TaskAction[] => [
     { label: 'Move to Next Day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
     { label: 'Keep in This Week, No Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) },
-    { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+    { label: 'Back to the Month’s Backlog List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
     { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
@@ -197,7 +197,7 @@ export default function TodayPage() {
           <button type="submit">Add</button>
         </form>
         <p className="muted small">
-          Drag tasks to change their order. Double-click a task to edit it. Plan more from <Link to="/week">this week</Link> or the <Link to="/backlog">month backlog</Link>.
+          Drag tasks to change their order. Double-click a task to edit it. Plan more from <Link to="/week">this week</Link> or the <Link to="/month">Month Planner</Link>.
           Unfinished top 3 tasks from earlier days wait on the <Link to="/week">Week page</Link>.
         </p>
       </div>

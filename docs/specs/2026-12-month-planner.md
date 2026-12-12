@@ -1,6 +1,6 @@
 # Month Planner: two tabs, and new names
 
-- **Status:** Agreed 12 Dec 2026 ("Agreed. Go ahead")
+- **Status:** Agreed 12 Dec 2026 ("Agreed. Go ahead"); built on branch `claude/project-thread-vbwjm1`
 - **Date:** 2026-12-12
 - **Replaces:** the layout in [2026-12-month-backlog-polish.md](2026-12-month-backlog-polish.md). That spec stays
   as the record of what PR #14 built. Every rule from it still holds unless this page changes it.

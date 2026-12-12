@@ -111,7 +111,7 @@ The dotted line is an **event**, not a dependency: Goals publishes `MilestonesRe
 | Module | Package | Responsibility | Owns tables |
 | --- | --- | --- | --- |
 | Goals | `goals` | Life areas, yearly SMART goals, milestones, progress log | `life_area`, `goal`, `milestone`, `goal_progress_entry` |
-| Planning | `planning` | Tasks, month backlog, week top 5, day top 3, day rating and note | `task`, `week_priority`, `day_priority`, `day_rating`, `day_note` |
+| Planning | `planning` | Tasks, Month Planner, week top 5, day top 3, day rating and note | `task`, `week_priority`, `day_priority`, `day_rating`, `day_note` |
 | Routines | `routines` | Monthly routine list, daily check grid, streaks | `routine`, `routine_month`, `routine_check`, `routine_month_plan` |
 | Brain dump | `braindump` | Free capture, turn a note into a task or goal | `brain_dump_entry` |
 | Vision board | `vision` | One board per year, tiles linked to goals, pictures | `vision_board`, `vision_tile` + `vision/` folder |
@@ -210,7 +210,7 @@ classDiagram
 - `GoalsApi` is the only door other modules use. Insights and the vision board read goals through it and get simple records back.
 - Deleting a milestone publishes `MilestonesRemoved`; Planning listens and removes the tasks under it.
 
-The Planning module follows the same layering: a controller for pages (backlog, week, day) and one for tasks, services for tasks, priorities and day reflection, and `PlanningApi` as its public door (used by Brain dump to create tasks).
+The Planning module follows the same layering: a controller for pages (month, week, day) and one for tasks, services for tasks, priorities and day reflection, and `PlanningApi` as its public door (used by Brain dump to create tasks).
 
 ### 4.3 Example: the AI module and dependency inversion
 
@@ -417,7 +417,7 @@ erDiagram
         text title
         int milestone_id
         int life_area_id
-        text backlog_month
+        text plan_month
         text planned_week
         text planned_date
         text status

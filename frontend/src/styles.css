@@ -246,8 +246,6 @@ table.log td { border-bottom: 1px solid var(--line); padding: 6px 8px; }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--text); text-decoration: none; padding: 2px 4px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .day-head span { color: var(--muted); font-size: 13px; }
 
-.backlog-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.weeks-col .panel { margin-top: 20px; }
 .week-drop-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
 .week-drop-head a { color: var(--text); text-decoration: none; }
 
@@ -264,7 +262,6 @@ textarea { width: 100%; resize: vertical; }
 .dialog h2 { margin: 0 0 10px; font-size: 17px; }
 
 @media (max-width: 1100px) {
-  .backlog-layout { grid-template-columns: 1fr; }
   .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -277,13 +274,6 @@ textarea { width: 100%; resize: vertical; }
 .day-col .task-item .star + .menu { margin-left: 0; }
 .day-col .task-item .menu-button { font-size: 15px; }
 
-/* Keep the weeks in view while scrolling a long backlog, so any task can be dragged onto any week. */
-@media (min-width: 1101px) {
-  .weeks-col { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 4px; }
-  .weeks-col .panel:first-child { margin-top: 0; }
-  .backlog-layout > .drop-zone { margin-top: 0; }
-}
-.backlog-layout { margin-top: 20px; }
 
 /* ---------- Routines grid ---------- */
 .routine-panel { padding: 12px 16px; }
@@ -390,6 +380,8 @@ textarea { width: 100%; resize: vertical; }
   --violet-soft: #ede9fe;
   --teal: #0d9488;
   --teal-soft: #ccfbf1;
+  /* A very light yellow: "planned, not done yet" (Month Planner backlog list) */
+  --planned-soft: #fffcee;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -399,6 +391,7 @@ textarea { width: 100%; resize: vertical; }
     --amber: #fbbf24; --amber-soft: #3a2e12;
     --violet: #a78bfa; --violet-soft: #2b2342;
     --teal: #2dd4bf; --teal-soft: #13302d;
+    --planned-soft: #2a2614;
   }
 }
 
@@ -744,7 +737,7 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .sortable.ranked > .task-item { flex: 1; min-width: 0; }
 .ranked .rank { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e8eefb; color: var(--accent); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 
-/* ---------- Month Backlog (see docs/design.md, "Month Backlog") ---------- */
+/* ---------- Month Planner (see docs/design.md, "Month Planner") ---------- */
 /* Big bold title for a period page: "December 2026", with the page name small and grey under it */
 .month-title { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; }
 .month-picker { position: relative; display: inline-flex; }
@@ -760,20 +753,11 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .month-picker-today { display: block; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .month-picker-today b { color: var(--text); }
 
-/* Top card: rating | teal ring with "x/y tasks done" inside and a big % beside the heading */
-.month-progress-row { display: flex; align-items: center; gap: 20px; }
-.month-progress-text { flex: 1; min-width: 0; }
-.month-progress h2.card-title { font-size: 17px; margin: 0 0 8px; align-items: center; }
-.big-percent { font-size: 26px; font-weight: 800; color: var(--teal); line-height: 1; white-space: nowrap; }
-.big-percent small { font-size: 14px; font-weight: 600; }
 .routine-ring.ring-teal .ring-fill { stroke: var(--teal); }
 .routine-ring .ring-big { font-size: 24px; font-weight: 800; fill: var(--text); }
 .routine-ring .ring-small { font-size: 11px; font-weight: 500; fill: var(--muted); }
 .status-count.status-unfinished { background: #fde8e8; color: #dc2626; border-color: color-mix(in srgb, #dc2626 30%, transparent); }
 
-/* Goals (two thirds) beside routine dots (one third) */
-.month-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
-.month-row > .panel { margin-top: 0; }
 .month-goal { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; cursor: pointer; margin-top: 4px; }
 .month-goal:hover, .month-goal.open { background: var(--bg); }
 .month-goal:hover .quick-tools { opacity: 1; }
@@ -794,13 +778,12 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .month-goal-buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .annual-pick { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .annual-pick-goal + .annual-pick-goal { margin-top: 8px; }
-.routine-dots { display: grid; grid-template-columns: repeat(auto-fill, 20px); gap: 7px; margin: 8px 0 12px; }
-.routine-dots i { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--line); }
 .routine-dots i.full { background: var(--progress); }
 .routine-dots i.some { background: color-mix(in srgb, var(--progress) 40%, var(--panel)); }
 .routine-dots i.today { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
 
 /* Unfinished priorities: one line with a red top edge, opens into a list */
+.month-page .unfinished-card { margin-top: 20px; }
 .unfinished-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .unfinished-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .unfinished-buttons { display: flex; gap: 8px; }
@@ -809,7 +792,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .chip-button.drop-button { color: #c2410c; }
 
 /* Backlog Tasks List and weeks */
-.month-page .backlog-layout > .panel { margin-top: 0; }
 .title-note { font-weight: 400; }
 /* Hover buttons float over the end of the row, so titles keep the full width */
 .month-page .task-item { position: relative; }
@@ -832,6 +814,55 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .week-arrow:hover { color: var(--accent); }
 .month-goal .week-arrow { padding: 0; }
 .badge-now, .week-card .badge, .glance .badge { background: var(--accent-soft); color: var(--accent); }
+
+/* Two tabs under the page title (Goal Setting | Backlog Planning) */
+.page-tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--line); }
+.page-tabs button { border: none; background: none; border-radius: 8px 8px 0 0; padding: 8px 16px; color: var(--muted); font-size: 15px; font-weight: 500; }
+.page-tabs button:hover { color: var(--accent); }
+.page-tabs button.on { color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* Goal Setting tab: goals two thirds, a stack of three cards one third */
+.goals-tab { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-top: 20px; }
+.goals-tab > .panel, .side-stack > .panel { margin-top: 0; }
+.side-stack { display: flex; flex-direction: column; gap: 20px; }
+.month-progress h2.card-title { margin: 0 0 8px; }
+.month-progress-row { display: flex; align-items: center; gap: 18px; }
+.ring-box { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.routine-ring .ring-percent { font-size: 24px; font-weight: 800; fill: var(--teal); }
+.ring-caption { font-size: 13px; color: var(--muted); }
+.ring-caption b { color: var(--text); }
+.status-summary.stacked { flex-direction: column; align-items: flex-start; gap: 6px; }
+.status-summary.stacked .status-count { white-space: nowrap; }
+.routine-dots { display: grid; grid-template-columns: repeat(7, 28px); gap: 8px; margin: 10px 0 8px; }
+.routine-dots i { display: block; width: 28px; height: 28px; border-radius: 50%; background: var(--line); font-style: normal; font-size: 11px; line-height: 28px; text-align: center; color: var(--muted); }
+.routine-dots i.full { color: #fff; font-weight: 600; }
+.routine-dots i.some { color: var(--text); }
+.dot-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.dot-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dot-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dot-legend i.full { background: var(--progress); }
+.dot-legend i.some { background: color-mix(in srgb, var(--progress) 40%, var(--panel)); }
+
+/* Backlog Planning tab: switch, then the list (one third) beside the weeks (two thirds, two columns) */
+.switch-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--panel); }
+.switch button { border: none; background: none; padding: 4px 12px; border-radius: 7px; font-size: 14px; color: var(--muted); }
+.switch button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.planning-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; margin-top: 20px; }
+.planning-layout > .panel { margin-top: 0; }
+.weeks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.weeks-grid > .panel { margin-top: 0; }
+.backlog-list .card-title > span:first-child { white-space: nowrap; }
+.backlog-list .card-title .card-count { white-space: nowrap; }
+.task-number { flex: none; width: 22px; text-align: right; color: var(--muted); font-size: 12.5px; }
+/* Planned into a week, not done yet: a very light yellow row that can still be dragged to another week */
+/* In Progress keeps its green, so the yellow is only for planned tasks still To Do or Done */
+.task-item.is-planned:not(.status-row-in-progress) { background: var(--planned-soft); border-radius: 8px; }
+.month-page .task-item.is-planned:not(.status-row-in-progress) .quick-tools { background: var(--planned-soft); box-shadow: none; }
+/* On the Month Planner a done task keeps a blue tick only, no strike-through */
+.month-page .task-item.is-done .task-title, .month-page .goal-step.is-done .task-title { text-decoration: none; color: var(--text); }
+/* The rating sits straight in its card (no box inside the box) */
+.month-rating .day-rating { display: block; background: none; border: 0; padding: 0; }
 
 /* Month at a Glance */
 .glance-overlay { padding-top: 4vh; }
@@ -858,8 +889,7 @@ li.glance-done { text-decoration: line-through; }
 .tag-dialog .picker-item.on { color: var(--accent); font-weight: 600; }
 
 @media (max-width: 1000px) {
-  .month-row { grid-template-columns: 1fr; }
+  .goals-tab, .planning-layout { grid-template-columns: 1fr; }
   .month-progress-row { flex-wrap: wrap; }
   .glance-grid { grid-template-columns: 80px repeat(7, minmax(0, 1fr)); }
 }
-@media (max-width: 1100px) { .month-page .weeks-col > .panel:first-child { margin-top: 0; } }

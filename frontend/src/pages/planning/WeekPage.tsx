@@ -120,7 +120,7 @@ export default function WeekPage() {
 
   const actions = (t: Task): TaskAction[] => [
     ...(t.plannedDate ? [{ label: 'Remove from Its Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) }] : []),
-    { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+    { label: 'Back to the Month’s Backlog List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
     { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
   const item = (t: Task, list: string, index: number, length: number, note?: string) => (
@@ -171,7 +171,7 @@ export default function WeekPage() {
           <h1>Week {Number(week.slice(6))}</h1>
           <p className="muted">
             {formatRange(view.week.start, view.week.end)} ·{' '}
-            <Link to={`/backlog?month=${view.month}`}>{formatMonthLong(view.month)} Backlog</Link>
+            <Link to={`/month?month=${view.month}`}>{formatMonthLong(view.month)} Planner</Link>
           </p>
         </div>
         <div className="head-tools">
@@ -209,7 +209,7 @@ export default function WeekPage() {
               weekTasks={tasks.filter((t) => !view.priorities.includes(t.id) && isActive(t.status))}
               onPick={(id) => setTop([...view.priorities, id])}
               onCreate={(title) => run(async () => {
-                const t = await api.createTask({ title, backlogMonth: view.month });
+                const t = await api.createTask({ title, planMonth: view.month });
                 await api.setWeekPriorities(week, [...view.priorities, t.id]);
               })}
             />
@@ -239,7 +239,7 @@ export default function WeekPage() {
               onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
               actions={[
                 { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
-                { label: 'Back to Month Backlog', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+                { label: 'Back to the Month’s Backlog List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
                 { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
               ]}
               onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
@@ -282,7 +282,7 @@ export default function WeekPage() {
       <>
       <div className={`panel drop-list ${sort.isOver('none') ? 'over' : ''}`} {...sort.area('none', unscheduledShown.length)}>
         <h2>This Week, No Day Yet</h2>
-        {unscheduled.length === 0 && <p className="empty">Drag tasks here from a day, or add them from the <Link to={`/backlog?month=${view.month}`}>month backlog</Link>.</p>}
+        {unscheduled.length === 0 && <p className="empty">Drag tasks here from a day, or add them from the <Link to={`/month?month=${view.month}`}>Month Planner</Link>.</p>}
         {listItems('none', unscheduledShown)}
       </div>
 
