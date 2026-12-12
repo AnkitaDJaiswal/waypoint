@@ -146,11 +146,11 @@ class RoutinesAndInsightsTests {
 
     @Test
     void boardGroupsTheMonthsTasks() throws Exception {
-        long a = ((Number) JsonPath.read(send(post("/api/tasks"), "{\"title\":\"A\",\"backlogMonth\":\"2027-03\"}")
+        long a = ((Number) JsonPath.read(send(post("/api/tasks"), "{\"title\":\"A\",\"planMonth\":\"2027-03\"}")
                 .andReturn().getResponse().getContentAsString(), "$.id")).longValue();
-        long b = ((Number) JsonPath.read(send(post("/api/tasks"), "{\"title\":\"B\",\"backlogMonth\":\"2027-03\"}")
+        long b = ((Number) JsonPath.read(send(post("/api/tasks"), "{\"title\":\"B\",\"planMonth\":\"2027-03\"}")
                 .andReturn().getResponse().getContentAsString(), "$.id")).longValue();
-        send(post("/api/tasks"), "{\"title\":\"C\",\"backlogMonth\":\"2027-03\"}");
+        send(post("/api/tasks"), "{\"title\":\"C\",\"planMonth\":\"2027-03\"}");
         send(post("/api/tasks/" + a + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W10\"}");
         send(patch("/api/tasks/" + b), "{\"status\":\"DONE\"}");
         mvc.perform(get("/api/insights/board/2027-03"))

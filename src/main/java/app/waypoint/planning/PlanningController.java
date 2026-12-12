@@ -1,6 +1,6 @@
 package app.waypoint.planning;
 
-import app.waypoint.planning.PlanningService.BacklogView;
+import app.waypoint.planning.PlanningService.MonthPlanView;
 import app.waypoint.planning.PlanningService.CalendarView;
 import app.waypoint.planning.PlanningService.DayView;
 import app.waypoint.planning.PlanningService.WeekView;
@@ -25,9 +25,9 @@ class PlanningController {
         this.planning = planning;
     }
 
-    @GetMapping("/backlog/{month}")
-    BacklogView backlog(@PathVariable String month) {
-        return planning.backlog(month);
+    @GetMapping("/months/{month}")
+    MonthPlanView monthPlan(@PathVariable String month) {
+        return planning.monthPlan(month);
     }
 
     @GetMapping("/months/{month}/calendar")
@@ -36,18 +36,18 @@ class PlanningController {
     }
 
     @PutMapping("/months/{month}/rating")
-    BacklogView rateMonth(@PathVariable String month, @RequestBody RatingRequest r) {
+    MonthPlanView rateMonth(@PathVariable String month, @RequestBody RatingRequest r) {
         return planning.rateMonth(month, r.stars());
     }
 
     @PutMapping("/months/{month}/note")
-    BacklogView noteMonth(@PathVariable String month, @RequestBody NoteRequest r) {
+    MonthPlanView noteMonth(@PathVariable String month, @RequestBody NoteRequest r) {
         return planning.noteMonth(month, r.text());
     }
 
     /** "Bring All": unfinished top 3 tasks from earlier months move into this month's backlog. */
     @PostMapping("/months/{month}/bring-unfinished")
-    BacklogView bringUnfinished(@PathVariable String month) {
+    MonthPlanView bringUnfinished(@PathVariable String month) {
         return planning.bringUnfinished(month);
     }
 

@@ -73,11 +73,11 @@ class PlanningApiTests {
 
     @Test
     void backlogToWeekToDayWithPriorities() throws Exception {
-        long a = task("{\"title\":\"Book dentist\",\"backlogMonth\":\"2027-01\"}");
-        long b = task("{\"title\":\"Run 5 km\",\"backlogMonth\":\"2027-01\"}");
-        long c = task("{\"title\":\"Read chapter 3\",\"backlogMonth\":\"2027-01\"}");
+        long a = task("{\"title\":\"Book dentist\",\"planMonth\":\"2027-01\"}");
+        long b = task("{\"title\":\"Run 5 km\",\"planMonth\":\"2027-01\"}");
+        long c = task("{\"title\":\"Read chapter 3\",\"planMonth\":\"2027-01\"}");
 
-        mvc.perform(get("/api/backlog/2027-01"))
+        mvc.perform(get("/api/months/2027-01"))
                 .andExpect(jsonPath("$.weeks", hasSize(4)))
                 .andExpect(jsonPath("$.weeks[0].week").value("2027-W01"))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + a + ")]").exists())

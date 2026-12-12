@@ -35,12 +35,12 @@ class TaskService {
         return tasks.findByMilestoneIdInOrderBySortOrderAscIdAsc(milestoneIds).stream().map(TaskView::of).toList();
     }
 
-    TaskView create(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
+    TaskView create(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Title is required");
         }
         int next = milestoneId == null ? 0 : (int) tasks.countByMilestoneId(milestoneId);
-        String month = validMonth(backlogMonth);
+        String month = validMonth(planMonth);
         if (month == null && plannedDate == null) {
             month = YearMonth.now(clock).toString();
         }
@@ -51,7 +51,7 @@ class TaskService {
         return TaskView.of(tasks.save(task));
     }
 
-    TaskView update(long id, String title, String notes, TaskStatus status, String backlogMonth) {
+    TaskView update(long id, String title, String notes, TaskStatus status, String planMonth) {
         Task t = find(id);
         if (title != null) {
             if (title.isBlank()) {
@@ -65,8 +65,8 @@ class TaskService {
         if (status != null) {
             t.setStatus(status, LocalDate.now(clock));
         }
-        if (backlogMonth != null) {
-            t.setBacklogMonth(backlogMonth.isBlank() ? null : validMonth(backlogMonth));
+        if (planMonth != null) {
+            t.setPlanMonth(planMonth.isBlank() ? null : validMonth(planMonth));
         }
         return TaskView.of(t);
     }
