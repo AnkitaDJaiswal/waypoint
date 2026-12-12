@@ -10,7 +10,7 @@
   - `backlog-v6-normal-month.png`: ring with "4/15 tasks" inside, % beside the heading
   - `backlog-v6-leftover-show.png`: the left-over card after clicking Show
   - `backlog-v6-after-bring-all.png`: the page right after Bring All into December
-  - `backlog-v7-normal-month.png`: **the current agreed page** (December, with tasks)
+  - `backlog-v7-normal-month.png`: **the current agreed page** (December, with tasks, big ring)
   - `backlog-v7-goal-open.png`: a goal in Top 3 Goals clicked open, showing its steps
   - `backlog-v7-month-picker.png`: the 📅 calendar open, with today's date
   - `backlog-v7-empty-month.png`: January, with no tasks and no goals picked yet
@@ -50,9 +50,9 @@ One card across the top, split in two by a thin line, the same layout as Today's
     Once saved, the line shows in quotes; click it to edit.
   - A **future month** shows "How will this month go? You can rate this month once it has started."
   - Past months can still be rated, like past days.
-- **Right: Month Progress**, a **teal ring** like the Daily Routines ring. Inside the ring:
-  **"4/15"** with the small word "tasks" under it. The **percentage** ("27% done", teal) sits on the
-  right of the heading.
+- **Right: Month Progress**, a **big teal ring** (about 110px, larger than the Daily Routines ring).
+  Inside the ring, large and bold: **"4/15"**, with "tasks done" in small grey text under it.
+  The **percentage** sits on the right of the heading in a large bold teal font: **"27%"** done.
 - The old Planning Check card is folded into the right side, as three chips under the heading:
   **"6 Not Planned Yet"**, **"2 Unfinished Priorities"** and **"21 days left in December"** (agreed).
   A future month shows "31 days in January". An empty month shows
