@@ -3,7 +3,7 @@ import { aiApi, type AiStatus } from '../api';
 
 let cached: Promise<AiStatus | null> | null = null;
 
-/** Whether the local AI is on and ready. Asked once per page load; Settings refreshes it. */
+/** Whether the AI helpers are on and ready (local, or a cloud provider the person opted in to). Asked once per page load; Settings refreshes it. */
 export function useAiReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {

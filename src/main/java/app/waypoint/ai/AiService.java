@@ -4,7 +4,6 @@ import app.waypoint.insights.InsightsService;
 import app.waypoint.insights.InsightsService.PeriodStats;
 import app.waypoint.insights.InsightsService.Trends;
 import app.waypoint.planning.Calendar;
-import app.waypoint.system.AppSettings;
 import app.waypoint.system.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -21,15 +20,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * The four AI helpers. Each one only <em>suggests</em>: nothing is saved until the person accepts it on
- * screen, through the normal endpoints. All context is read from the local database and sent only to the
- * local model.
+ * The AI helpers. Each one only <em>suggests</em>: nothing is saved until the person accepts it on screen,
+ * through the normal endpoints.
+ *
+ * <p>In plain words: this class writes the questions and cleans up the answers. It never knows which model
+ * answers: it asks {@link ModelSelector} for "the current model", which is the local Ollama model unless the
+ * person opted in to OpenAI or Claude in Settings. Context is read from the local database and goes only to
+ * that model.
  */
 @Service
 class AiService {
-
-    static final String ENABLED = "ai.enabled";
-    static final String MODEL = "ai.model";
 
     record Recommended(String name, String note) {
     }
@@ -38,8 +38,24 @@ class AiService {
             new Recommended("qwen3.5:4b", "Best answers on an 8 GB Mac. About a 3.4 GB download."),
             new Recommended("qwen3.5:2b", "Lighter and faster, a little less careful. About a 2 GB download."));
 
-    record Status(boolean enabled, boolean running, String model, boolean modelInstalled, boolean ready,
-            List<String> installedModels, List<Recommended> recommended) {
+    /** A cloud provider as the Settings page shows it. {@code configured} means its API key is set. */
+    record CloudOption(AiProvider provider, String label, String model, boolean configured, String keyVariable) {
+    }
+
+    /**
+     * Everything the Settings page and the AI buttons need.
+     *
+     * @param provider       the provider chosen in Settings (LOCAL by default)
+     * @param answeredBy     who would answer right now (the chosen one, or LOCAL as fallback), null if nobody
+     * @param activeModel    the model that would answer right now
+     * @param running        local: Ollama answers
+     * @param model          local: the Ollama model picked in Settings
+     * @param modelInstalled local: that model is downloaded
+     * @param problem        when not ready, one sentence on what to do
+     */
+    record Status(boolean enabled, AiProvider provider, AiProvider answeredBy, String activeModel, boolean running,
+            String model, boolean modelInstalled, boolean ready, String problem, List<String> installedModels,
+            List<Recommended> recommended, List<CloudOption> cloud) {
     }
 
     // --- what the model is asked to return (field names are what the model sees) ---
@@ -87,18 +103,16 @@ class AiService {
     record Explanation(String period, String text) {
     }
 
-    private final LocalModel model;
-    private final AppSettings settings;
-    private final AiProperties properties;
+    private final ModelSelector models;
+    private final AiPreferences preferences;
     private final JdbcTemplate jdbc;
     private final InsightsService insights;
     private final Clock clock;
 
-    AiService(LocalModel model, AppSettings settings, AiProperties properties, JdbcTemplate jdbc,
-            InsightsService insights, Clock clock) {
-        this.model = model;
-        this.settings = settings;
-        this.properties = properties;
+    AiService(ModelSelector models, AiPreferences preferences, JdbcTemplate jdbc, InsightsService insights,
+            Clock clock) {
+        this.models = models;
+        this.preferences = preferences;
         this.jdbc = jdbc;
         this.insights = insights;
         this.clock = clock;
@@ -107,50 +121,66 @@ class AiService {
     // ---------- status and settings ----------
 
     Status status() {
-        boolean enabled = enabled();
-        String name = modelName();
-        LocalModel.Status s = enabled ? model.status() : new LocalModel.Status(false, List.of());
-        boolean installed = s.installedModels().stream().anyMatch(m -> sameModel(m, name));
-        return new Status(enabled, s.running(), name, installed, enabled && s.running() && installed,
-                s.installedModels(), RECOMMENDED);
+        boolean enabled = preferences.enabled();
+        AiProvider chosen = preferences.provider();
+        List<CloudOption> cloud = models.cloud().stream().map(m -> {
+            LanguageModel.Status s = m.status();
+            return new CloudOption(m.provider(), m.provider().label(), s.model(), s.running(), m.provider().keyVariable());
+        }).toList();
+        LanguageModel.Status local = models.local().status();
+        if (!enabled) {
+            return new Status(false, chosen, null, null, local.running(), local.model(), local.ready(), false,
+                    "AI helpers are turned off. You can turn them on in Settings.", local.installedModels(),
+                    RECOMMENDED, cloud);
+        }
+        // For a cloud choice this is the fallback chain, so it reports whoever would really answer.
+        LanguageModel.Status active = chosen.isCloud() ? models.current().status() : local;
+        return new Status(true, chosen, active.ready() ? active.provider() : null, active.ready() ? active.model() : null,
+                local.running(), local.model(), local.ready(), active.ready(), active.problem(),
+                local.installedModels(), RECOMMENDED, cloud);
     }
 
-    Status update(Boolean enabled, String modelName) {
-        if (enabled != null) settings.put(ENABLED, enabled.toString());
+    /**
+     * Saves the choices from Settings. Picking a cloud provider is the opt-in: the screen asks the person to
+     * confirm first, and it is refused here unless that provider's API key is set.
+     */
+    Status update(Boolean enabled, String modelName, String provider) {
+        if (enabled != null) preferences.setEnabled(enabled);
         if (modelName != null && !modelName.isBlank()) {
             if (!modelName.matches("[A-Za-z0-9._:/-]{1,100}")) throw new IllegalArgumentException("That model name looks wrong");
-            settings.put(MODEL, modelName.trim());
+            preferences.setLocalModel(modelName.trim());
+        }
+        if (provider != null && !provider.isBlank()) {
+            AiProvider p;
+            try {
+                p = AiProvider.valueOf(provider.strip().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Provider must be LOCAL, OPENAI or CLAUDE");
+            }
+            if (!models.isAvailable(p)) {
+                throw new IllegalArgumentException(p.label() + " isn't set up. Set " + p.keyVariable()
+                        + " before starting Waypoint.");
+            }
+            preferences.setProvider(p);
         }
         return status();
     }
 
-    private boolean enabled() {
-        return settings.get(ENABLED).map(Boolean::parseBoolean).orElse(true);
-    }
-
-    private String modelName() {
-        return settings.get(MODEL).orElse(properties.defaultModel());
-    }
-
-    static boolean sameModel(String installed, String wanted) {
-        return installed.equals(wanted) || installed.equals(wanted + ":latest");
-    }
-
-    private String readyModel() {
-        Status s = status();
-        if (!s.enabled()) throw new AiUnavailableException("Local AI is turned off. You can turn it on in Settings.");
-        if (!s.running()) throw new AiUnavailableException("Ollama isn't running. Open the Ollama app, then try again.");
-        if (!s.modelInstalled()) throw new AiUnavailableException(
-                "The model " + s.model() + " isn't downloaded yet. See Settings for the one-line command.");
-        return s.model();
+    /** The model to ask, or a friendly reason why nobody can answer. */
+    private LanguageModel readyModel() {
+        if (!preferences.enabled()) throw new AiUnavailableException("AI helpers are turned off. You can turn them on in Settings.");
+        LanguageModel model = models.current();
+        LanguageModel.Status s = model.status();
+        if (!s.ready()) throw new AiUnavailableException(s.problem());
+        return model;
     }
 
     private <T> T ask(String system, String user, Class<T> type) {
-        String m = readyModel();
+        LanguageModel model = readyModel();
         try {
-            return model.structured(m, system, user, type);
+            return model.structured(system, user, type);
         } catch (RuntimeException e) {
-            throw new AiUnavailableException("The local AI couldn't answer this time. Please try again.", e);
+            throw new AiUnavailableException("The AI couldn't answer this time. Please try again.", e);
         }
     }
 
@@ -298,7 +328,7 @@ class AiService {
     // ---------- 4. Explain my trends ----------
 
     Explanation explain(InsightsService.Period period) {
-        String m = readyModel();
+        LanguageModel model = readyModel();
         Trends t = insights.trends(period, 6);
         String unit = period.name().toLowerCase(Locale.ROOT);
         Map<Long, String> areaNames = new LinkedHashMap<>();
@@ -322,10 +352,10 @@ class AiService {
                 Use only the numbers given. Don't invent facts. Speak to them as "you".
                 """.formatted(unit, unit, unit);
         try {
-            String text = model.text(m, system, facts.toString());
+            String text = model.text(system, facts.toString());
             return new Explanation(unit, text == null ? "" : text.strip());
         } catch (RuntimeException e) {
-            throw new AiUnavailableException("The local AI couldn't answer this time. Please try again.", e);
+            throw new AiUnavailableException("The AI couldn't answer this time. Please try again.", e);
         }
     }
 

@@ -315,7 +315,7 @@ function DesignReview({ design, areas, board, onUse, onClose }: {
   const toggle = (id: number) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <div className="ai-box vision-design">
-      <span className="ai-label">Local AI suggests · untick anything you don't want</span>
+      <span className="ai-label">AI suggests · untick anything you don't want</span>
       {design.theme && (
         <label className="inline-check">
           <input type="checkbox" checked={theme} onChange={() => setTheme(!theme)} />

@@ -11,9 +11,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Week and month maths, shared by the whole app.
+ * In plain words: week and month maths, shared by the whole app.
  *
- * <p>In plain words: weeks are numbered the international (ISO) way and start on Monday, written like
+ * <p>Weeks are numbered the international (ISO) way and start on Monday, written like
  * "2027-W03". Some weeks cross into a new month or even a new year, so one rule decides where they belong:
  * <b>a week belongs to the month its Thursday falls in</b>. That way every week belongs to exactly one month.
  * The AI and Insights modules use this class too, so every part of the app agrees on what "this week" means.

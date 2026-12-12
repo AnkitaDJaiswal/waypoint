@@ -8,11 +8,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Saves and loads the day's reflections: the "How was your day?" rating (1 to 5 stars, table {@code day_rating})
+ * In plain words: saves and loads the day's reflections: the "How was your day?" rating (1 to 5 stars, table {@code day_rating})
  * and the optional one-line note (table {@code day_note}).
  *
- * <p>In plain words: storage only. It checks that a value is well formed (stars 1 to 5, a note of one line);
- * the rule about which days may be rated lives in {@link DayReflectionService}.
+ * <p>Storage only. It checks that a value is well formed (stars 1 to 5, a note of one line);
+ * the rule about which days may be rated lives in {@link ReflectionService}.
  */
 @Component
 class DayJournal {

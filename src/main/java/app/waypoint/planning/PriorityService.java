@@ -11,9 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sets the week's top 5, the day's top 3, and the order of tasks on a day.
+ * In plain words: sets the week's top 5, the day's top 3, and the order of tasks on a day.
  *
- * <p>In plain words: when you pick priorities, this class checks the limit, makes sure every chosen task is
+ * <p>When you pick priorities, this class checks the limit, makes sure every chosen task is
  * actually in that week or on that day (moving it there if not), and then saves the list in order.
  * It returns the refreshed page so the screen can redraw straight away.
  */

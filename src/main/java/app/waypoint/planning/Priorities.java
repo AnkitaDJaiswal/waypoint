@@ -6,10 +6,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Saves and loads the ordered priority lists: the top 5 for each week ({@code week_priority}) and the
+ * In plain words: the shelf for priority lists: the top 5 for each week ({@code week_priority}) and
  * top 3 for each day ({@code day_priority}).
  *
- * <p>In plain words: a priority list is just "which tasks, in which order", so it is kept in its own small table
+ * <p>A priority list is just "which tasks, in which order", so it is kept in its own small table
  * rather than on the task. That lets one task be in a week's top 5 and a day's top 3 at the same time.
  * This class only stores lists; the limits are checked by {@link PriorityService} before anything is saved.
  */

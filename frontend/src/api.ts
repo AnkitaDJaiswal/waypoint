@@ -54,10 +54,42 @@ export type Task = {
   plannedWeek: string | null;
   plannedDate: string | null;
   doneDate: string | null;
+  /** The user's own monthly goal this task is a step of (null for other tasks). */
+  monthGoalId: number | null;
 };
 
 export type WeekRef = { week: string; start: string; end: string };
-export type BacklogView = { month: string; weeks: WeekRef[]; tasks: Task[]; leftovers: Task[] };
+/**
+ * One of the month's top 3 goals. Own goals have their own steps; a goal linked to a milestone of an annual
+ * goal (milestoneId set) uses that milestone's tasks as its steps.
+ */
+export type MonthGoal = {
+  id: number;
+  position: number;
+  title: string;
+  milestoneId: number | null;
+  annualGoalId: number | null;
+  annualGoalTitle: string | null;
+  milestoneDone: boolean;
+  steps: Task[];
+  done: number;
+  total: number;
+};
+/** The Month Backlog page. unfinishedPriorities: top 3 tasks from earlier months that were never finished. */
+export type BacklogView = {
+  month: string;
+  weeks: WeekRef[];
+  tasks: Task[];
+  unfinishedPriorities: Task[];
+  /** "How was your month?" 1 to 5 stars, or null. */
+  rating: number | null;
+  note: string | null;
+  goals: MonthGoal[];
+};
+/** Month at a Glance: every task planned into the month's weeks. */
+export type MonthCalendar = { month: string; weeks: WeekRef[]; tasks: Task[] };
+export type OpenMilestone = { id: number; title: string; done: boolean; goalId: number; goalTitle: string; lifeAreaId: number };
+export type OpenAnnualGoal = { id: number; title: string; lifeAreaId: number; openMilestones: OpenMilestone[] };
 /** unfinishedEarlier: top 3 tasks from days before today that weren't finished (on this week and later weeks). */
 export type WeekView = { week: WeekRef; month: string; tasks: Task[]; priorities: number[]; unfinishedEarlier: Task[] };
 export type DayView = {
@@ -162,6 +194,18 @@ export const api = {
     ids.length === 0 ? Promise.resolve([] as MilestoneContext[]) : call<MilestoneContext[]>('GET', `/api/milestones/context?ids=${ids.join(',')}`),
 
   backlog: (month: string) => call<BacklogView>('GET', `/api/backlog/${month}`),
+  monthCalendar: (month: string) => call<MonthCalendar>('GET', `/api/months/${month}/calendar`),
+  rateMonth: (month: string, stars: number | null) => call<BacklogView>('PUT', `/api/months/${month}/rating`, { stars }),
+  noteMonth: (month: string, text: string) => call<BacklogView>('PUT', `/api/months/${month}/note`, { text }),
+  bringUnfinished: (month: string) => call<BacklogView>('POST', `/api/months/${month}/bring-unfinished`),
+  tagTask: (id: number, lifeAreaId: number | null) => call<Task>('PUT', `/api/tasks/${id}/life-area`, { lifeAreaId }),
+  addMonthGoal: (month: string, goal: { title?: string; milestoneId?: number }) => call<MonthGoal[]>('POST', `/api/months/${month}/goals`, goal),
+  orderMonthGoals: (month: string, ids: number[]) => call<MonthGoal[]>('PUT', `/api/months/${month}/goals/order`, { ids }),
+  renameMonthGoal: (id: number, title: string) => call<MonthGoal[]>('PUT', `/api/month-goals/${id}`, { title }),
+  removeMonthGoal: (id: number) => call<MonthGoal[]>('DELETE', `/api/month-goals/${id}`),
+  addGoalStep: (id: number, title: string) => call<MonthGoal[]>('POST', `/api/month-goals/${id}/steps`, { title }),
+  orderGoalSteps: (id: number, ids: number[]) => call<MonthGoal[]>('PUT', `/api/month-goals/${id}/steps/order`, { ids }),
+  openMilestones: (year: number) => call<OpenAnnualGoal[]>('GET', `/api/annual-goals/open-milestones?year=${year}`),
   week: (week: string) => call<WeekView>('GET', `/api/weeks/${week}`),
   day: (date: string) => call<DayView>('GET', `/api/days/${date}`),
   setWeekPriorities: (week: string, taskIds: number[]) => call<WeekView>('PUT', `/api/weeks/${week}/priorities`, { taskIds }),
@@ -357,6 +401,36 @@ export function formatRange(start: string, end: string): string {
   return sm === em ? `${s.getDate()} to ${e.getDate()} ${em} ${e.getFullYear()}` : `${s.getDate()} ${sm} to ${e.getDate()} ${em} ${e.getFullYear()}`;
 }
 
+/** The Monday of an ISO week such as 2027-W03 (week 1 is the week holding 4 January). */
+export function weekStart(week: string): string {
+  const year = Number(week.slice(0, 4));
+  const n = Number(week.slice(6));
+  const jan4 = `${year}-01-04`;
+  const day = (fromIso(jan4).getDay() + 6) % 7; // Monday = 0
+  return addDays(jan4, -day + (n - 1) * 7);
+}
+
+/** The month a week belongs to: the one holding its Thursday, as YYYY-MM. */
+export function monthOfWeek(week: string): string {
+  return addDays(weekStart(week), 3).slice(0, 7);
+}
+
+/**
+ * "Dec-Week-2 (#W50)": the short month name, the week's number within its month, and the ISO week number.
+ * A week belongs to the month holding its Thursday, so the Thursday's day of the month gives the number.
+ */
+export function weekName(week: string): string {
+  const thursday = addDays(weekStart(week), 3);
+  const [, m, d] = thursday.split('-').map(Number);
+  return `${MONTHS[m - 1]}-Week-${Math.floor((d - 1) / 7) + 1} (#W${Number(week.slice(6))})`;
+}
+
+/** "7 to 13 Dec": a week's dates without the year, for short labels. */
+export function weekDates(week: string): string {
+  const start = weekStart(week);
+  return formatRange(start, addDays(start, 6)).replace(/ \d{4}$/, '');
+}
+
 export function formatMonthLong(ym: string): string {
   const [y, m] = ym.split('-').map(Number);
   return `${MONTH_NAMES[m - 1]} ${y}`;
@@ -364,14 +438,23 @@ export function formatMonthLong(ym: string): string {
 
 // --- local AI (optional) ---
 
+export type AiProvider = 'LOCAL' | 'OPENAI' | 'CLAUDE';
+export type AiCloudOption = { provider: AiProvider; label: string; model: string; configured: boolean; keyVariable: string };
 export type AiStatus = {
   enabled: boolean;
+  /** Chosen in Settings; LOCAL unless the person opted in to a cloud provider. */
+  provider: AiProvider;
+  /** Who would answer right now (the chosen provider, or LOCAL as fallback); null if nobody can. */
+  answeredBy: AiProvider | null;
+  activeModel: string | null;
   running: boolean;
   model: string;
   modelInstalled: boolean;
   ready: boolean;
+  problem: string | null;
   installedModels: string[];
   recommended: { name: string; note: string }[];
+  cloud: AiCloudOption[];
 };
 export type SmartGoalDraft = {
   title: string;
@@ -437,7 +520,7 @@ export const visionApi = {
 
 export const aiApi = {
   status: () => call<AiStatus>('GET', '/api/ai/status'),
-  settings: (s: { enabled?: boolean; model?: string }) => call<AiStatus>('PUT', '/api/ai/settings', s),
+  settings: (s: { enabled?: boolean; model?: string; provider?: AiProvider }) => call<AiStatus>('PUT', '/api/ai/settings', s),
   smartGoal: (idea: string, lifeAreaId: number | null, year: number | null) =>
     call<SmartGoalDraft>('POST', '/api/ai/smart-goal', { idea, lifeAreaId, year }),
   brainDump: (entryId: number) => call<BrainDumpSuggestion>('POST', `/api/ai/braindump/${entryId}`),

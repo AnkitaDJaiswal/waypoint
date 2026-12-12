@@ -366,6 +366,8 @@ textarea { width: 100%; resize: vertical; }
 .state-dot.ok { background: #16a34a; }
 .state-dot.warn { background: #d97706; }
 .model-notes { margin: 6px 0 0; padding-left: 18px; }
+.provider-list { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.row-actions { display: flex; gap: 8px; margin-top: 8px; }
 .setup { margin-top: 12px; }
 .setup ol { margin: 6px 0 0; padding-left: 20px; }
 .setup li { margin: 6px 0; }
@@ -741,3 +743,123 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .sortable.ranked { display: flex; align-items: center; gap: 10px; }
 .sortable.ranked > .task-item { flex: 1; min-width: 0; }
 .ranked .rank { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e8eefb; color: var(--accent); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Month Backlog (see docs/design.md, "Month Backlog") ---------- */
+/* Big bold title for a period page: "December 2026", with the page name small and grey under it */
+.month-title { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; }
+.month-picker { position: relative; display: inline-flex; }
+.month-picker > button { font-size: 14px; padding: 4px 12px; white-space: nowrap; }
+.month-picker-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 250px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); padding: 12px; font-size: 14px; }
+.month-picker-year { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.month-picker-year button { padding: 0 10px; font-size: 15px; }
+.month-picker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.month-picker-grid button { border: none; background: none; padding: 6px 0; border-radius: 8px; font-size: 13px; }
+.month-picker-grid button:hover { background: var(--accent-soft); }
+.month-picker-grid button.now { box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+.month-picker-grid button.on { background: var(--accent); color: #fff; font-weight: 700; }
+.month-picker-today { display: block; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.month-picker-today b { color: var(--text); }
+
+/* Top card: rating | teal ring with "x/y tasks done" inside and a big % beside the heading */
+.month-progress-row { display: flex; align-items: center; gap: 20px; }
+.month-progress-text { flex: 1; min-width: 0; }
+.month-progress h2.card-title { font-size: 17px; margin: 0 0 8px; align-items: center; }
+.big-percent { font-size: 26px; font-weight: 800; color: var(--teal); line-height: 1; white-space: nowrap; }
+.big-percent small { font-size: 14px; font-weight: 600; }
+.routine-ring.ring-teal .ring-fill { stroke: var(--teal); }
+.routine-ring .ring-big { font-size: 24px; font-weight: 800; fill: var(--text); }
+.routine-ring .ring-small { font-size: 11px; font-weight: 500; fill: var(--muted); }
+.status-count.status-unfinished { background: #fde8e8; color: #dc2626; border-color: color-mix(in srgb, #dc2626 30%, transparent); }
+
+/* Goals (two thirds) beside routine dots (one third) */
+.month-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
+.month-row > .panel { margin-top: 0; }
+.month-goal { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; cursor: pointer; margin-top: 4px; }
+.month-goal:hover, .month-goal.open { background: var(--bg); }
+.month-goal:hover .quick-tools { opacity: 1; }
+.month-goal-title { flex: 1; min-width: 0; font-weight: 600; }
+.month-goal-edit { flex: 1; display: flex; gap: 8px; }
+.month-goal-edit input { flex: 1; }
+/* Number circles for a ranked list: 1, 2, 3 */
+.goal-number { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.mini-bar { display: block; flex: none; width: 70px; height: 6px; border-radius: 999px; background: var(--todo-soft); overflow: hidden; }
+.mini-bar i { display: block; height: 100%; background: var(--teal); border-radius: 999px; }
+.all-done { color: var(--progress); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.goal-steps { margin: 2px 0 8px 44px; padding: 4px 10px; border-left: 2px solid var(--line); }
+.goal-step { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; cursor: grab; }
+.goal-step .task-title { flex: 1; min-width: 0; }
+.goal-step.is-done .task-title { text-decoration: line-through; color: var(--muted); }
+.step-number { color: var(--muted); width: 20px; font-size: 13px; }
+.milestone-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 6px 44px; padding: 8px 12px; border-radius: 8px; background: var(--progress-soft); font-size: 14px; }
+.month-goal-buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.annual-pick { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.annual-pick-goal + .annual-pick-goal { margin-top: 8px; }
+.routine-dots { display: grid; grid-template-columns: repeat(auto-fill, 20px); gap: 7px; margin: 8px 0 12px; }
+.routine-dots i { display: block; aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+.routine-dots i.full { background: var(--progress); }
+.routine-dots i.some { background: color-mix(in srgb, var(--progress) 40%, var(--panel)); }
+.routine-dots i.today { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+
+/* Unfinished priorities: one line with a red top edge, opens into a list */
+.unfinished-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.unfinished-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unfinished-buttons { display: flex; gap: 8px; }
+.unfinished-list { margin-top: 8px; }
+.row-buttons { display: inline-flex; gap: 6px; }
+.chip-button.drop-button { color: #c2410c; }
+
+/* Backlog Tasks List and weeks */
+.month-page .backlog-layout > .panel { margin-top: 0; }
+.title-note { font-weight: 400; }
+/* Hover buttons float over the end of the row, so titles keep the full width */
+.month-page .task-item { position: relative; }
+.month-page .task-item .quick-tools { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); background: var(--bg); padding-left: 8px; box-shadow: -12px 0 10px -4px var(--bg); }
+.month-page .task-item.status-row-in-progress .quick-tools { background: color-mix(in srgb, var(--progress-soft) 55%, var(--bg)); box-shadow: none; }
+.month-page .task-item:not(:hover) .quick-tools:not(:focus-within) { pointer-events: none; }
+.quick-tools .chip-button { border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 12px; padding: 1px 8px; }
+.quick-tools .chip-button:hover { border-color: var(--accent); }
+.task-item.just-brought { background: var(--amber-soft); transition: background 0.6s; }
+.task-item.just-brought .task-sub { color: var(--amber); }
+.week-card-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.week-card-name { font-weight: 700; color: var(--text); text-decoration: none; }
+.week-card-name:hover { color: var(--accent); }
+.week-card-count { margin-left: auto; }
+.week-card .mini-bar { width: 100%; margin: 8px 0 4px; }
+.week-card.this-week { border: 2px solid var(--accent); border-top-width: 3px; box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 15%, transparent); }
+.week-card.collapsed { padding-top: 10px; padding-bottom: 10px; }
+/* ▾ / ▸ arrow to hide or show a section */
+.week-arrow { border: none; background: none; padding: 0 4px; width: 22px; color: var(--muted); font-size: 13px; }
+.week-arrow:hover { color: var(--accent); }
+.month-goal .week-arrow { padding: 0; }
+.badge-now, .week-card .badge, .glance .badge { background: var(--accent-soft); color: var(--accent); }
+
+/* Month at a Glance */
+.glance-overlay { padding-top: 4vh; }
+.dialog.glance { width: min(1160px, 96vw); max-height: 92vh; overflow-y: auto; }
+.glance-head { display: flex; justify-content: space-between; align-items: center; }
+.glance-head h2 { font-size: 20px; margin: 0; }
+.glance-legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 12px; }
+.glance-grid { display: grid; grid-template-columns: 110px repeat(7, minmax(0, 1fr)); gap: 6px; }
+.glance-dayname { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+.glance-week { display: flex; flex-direction: column; gap: 2px; justify-content: center; font-size: 13px; }
+.chip-amber { align-self: flex-start; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); }
+.glance-day { display: flex; flex-direction: column; align-items: stretch; text-align: left; min-height: 104px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; }
+.glance-day:hover { border-color: var(--accent); }
+.glance-day.is-today { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
+.glance-day.other-month { opacity: 0.45; }
+.glance-date { display: flex; align-items: center; gap: 6px; }
+.glance-date .muted { margin-left: auto; }
+.glance-day ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.glance-task { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+.glance-done { color: var(--done); }
+li.glance-done { text-decoration: line-through; }
+.glance-in-progress { color: var(--progress); }
+.glance-open { color: var(--todo); }
+.tag-dialog .picker-item.on { color: var(--accent); font-weight: 600; }
+
+@media (max-width: 1000px) {
+  .month-row { grid-template-columns: 1fr; }
+  .month-progress-row { flex-wrap: wrap; }
+  .glance-grid { grid-template-columns: 80px repeat(7, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) { .month-page .weeks-col > .panel:first-child { margin-top: 0; } }

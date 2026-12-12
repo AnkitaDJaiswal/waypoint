@@ -7,9 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Moves tasks between the month backlog, a week and a day.
- *
- * <p>In plain words: every drag on the Backlog, Week and Today pages ends up here. The task itself knows how
+ * In plain words: the mover. It moves tasks between the month backlog, a week and a day. Every drag on the Backlog, Week and Today pages ends up here. The task itself knows how
  * its month, week and day change together (see {@link Task}); this class adds the one thing the task can't do
  * alone: taking it off any top 5 or top 3 list it no longer belongs to.
  *
@@ -59,9 +57,20 @@ class TaskMoveService {
         return toMonth(taskId, YearMonth.now(clock));
     }
 
-    /** Into a given month's backlog; used to pull a leftover from an earlier month forward. */
+    /** Into a given month's backlog; used to pull an unfinished task from an earlier month forward. */
     TaskView toMonth(long taskId, String monthText) {
         return toMonth(taskId, Calendar.parseMonth(monthText));
+    }
+
+    /**
+     * "Bring All": moves every unfinished top 3 task from earlier months into this month's backlog, in one step
+     * (so one Undo puts them all back). Only ever runs because you pressed the button.
+     */
+    void bringUnfinishedInto(String monthText) {
+        YearMonth month = Calendar.parseMonth(monthText);
+        for (Task task : tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString())) {
+            toMonth(task.getId(), month);
+        }
     }
 
     private TaskView toMonth(long taskId, YearMonth month) {

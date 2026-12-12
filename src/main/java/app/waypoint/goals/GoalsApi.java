@@ -2,25 +2,65 @@ package app.waypoint.goals;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What other modules (the dashboard) may read about goals. */
+/** What other modules (the dashboard, the vision board, the month backlog) may read about goals. */
 @Component
 @Transactional(readOnly = true)
 public class GoalsApi {
 
     private final GoalRepository goals;
+    private final MilestoneRepository milestones;
     private final ProgressEntryRepository progress;
     private final LifeAreaRepository areas;
 
-    GoalsApi(GoalRepository goals, ProgressEntryRepository progress, LifeAreaRepository areas) {
+    GoalsApi(GoalRepository goals, MilestoneRepository milestones, ProgressEntryRepository progress, LifeAreaRepository areas) {
         this.goals = goals;
+        this.milestones = milestones;
         this.progress = progress;
         this.areas = areas;
+    }
+
+    /** A milestone together with the annual goal it belongs to (for monthly goals linked to it). */
+    public record MilestoneRef(long id, String title, boolean done, long goalId, String goalTitle, long lifeAreaId) {
+    }
+
+    /** An active annual goal and its milestones that are not done yet, to pick from on the Month Backlog. */
+    public record OpenGoal(long id, String title, long lifeAreaId, List<MilestoneRef> openMilestones) {
+    }
+
+    /** The milestones with these ids (missing ones are left out), each with its goal. */
+    public List<MilestoneRef> milestones(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<Milestone> found = milestones.findAllById(ids);
+        Map<Long, Goal> byId = goals.findAllById(found.stream().map(Milestone::getGoalId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Goal::getId, g -> g));
+        return found.stream().filter(m -> byId.containsKey(m.getGoalId()))
+                .map(m -> ref(m, byId.get(m.getGoalId()))).toList();
+    }
+
+    /** This year's active goals with their unfinished milestones, in the same order as the Annual Goals page. */
+    public List<OpenGoal> openMilestones(int year) {
+        List<Goal> active = goals.findByYearOrderBySortOrderAscIdAsc(year).stream()
+                .filter(g -> g.getStatus() == GoalStatus.ACTIVE).toList();
+        Map<Long, List<Milestone>> byGoal = milestones.findByGoalIdIn(active.stream().map(Goal::getId).toList()).stream()
+                .collect(Collectors.groupingBy(Milestone::getGoalId));
+        return active.stream().map(g -> new OpenGoal(g.getId(), g.getTitle(), g.getLifeAreaId(),
+                byGoal.getOrDefault(g.getId(), List.of()).stream().filter(m -> !m.isDone())
+                        .sorted(Comparator.comparingInt(Milestone::getSortOrder).thenComparing(Milestone::getId))
+                        .map(m -> ref(m, g)).toList())).toList();
+    }
+
+    private static MilestoneRef ref(Milestone m, Goal g) {
+        return new MilestoneRef(m.getId(), m.getTitle(), m.isDone(), g.getId(), g.getTitle(), g.getLifeAreaId());
     }
 
     /** A goal's percent at the end of each period; null where the goal has no number target. */

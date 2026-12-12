@@ -201,16 +201,6 @@ class PlanningApiTests {
     }
 
     @Test
-    void leftoversFromEarlierMonthsCanBePulledForward() throws Exception {
-        long old = task("{\"title\":\"Renew passport\",\"backlogMonth\":\"2026-11\"}");
-        mvc.perform(get("/api/backlog/2027-01")).andExpect(jsonPath("$.leftovers[?(@.id == " + old + ")]").exists());
-        move(old, "{\"to\":\"MONTH\",\"month\":\"2027-01\"}");
-        mvc.perform(get("/api/backlog/2027-01"))
-                .andExpect(jsonPath("$.leftovers[?(@.id == " + old + ")]").doesNotExist())
-                .andExpect(jsonPath("$.tasks[?(@.id == " + old + ")]").exists());
-    }
-
-    @Test
     void brainDumpBecomesTaskOrNote() throws Exception {
         String body = send(post("/api/braindump"), "{\"text\":\"I keep forgetting to call Mum on Sundays\"}")
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("NEW"))

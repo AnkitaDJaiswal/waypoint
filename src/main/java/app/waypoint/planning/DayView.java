@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Everything the Today page needs for one day, sent in one reply.
+ * In plain words: everything the Today page needs for one day, sent in one reply.
  *
  * @param date           the day shown
  * @param week           the week the day is in, such as "2027-W03"

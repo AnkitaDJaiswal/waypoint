@@ -1,7 +1,7 @@
 package app.waypoint.planning;
 
 /**
- * Where a task is in its life.
+ * In plain words: where a task is in its life.
  *
  * <ul>
  *   <li>{@code OPEN}: still to do.</li>

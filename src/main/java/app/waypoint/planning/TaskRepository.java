@@ -9,9 +9,9 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 /**
- * Reads and saves {@link Task}s in the {@code task} table.
+ * In plain words: reads and saves {@link Task}s in the {@code task} table.
  *
- * <p>In plain words: this is the only class that talks to the database about tasks. Spring Data writes the
+ * <p>This is the only class that talks to the database about tasks. Spring Data writes the
  * actual database code: for a method like {@code countByMilestoneId} it works out the query from the name,
  * and for the others it runs the query written above the method.
  */
@@ -34,12 +34,17 @@ interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("select t from Task t where t.backlogMonth = :month and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.id")
     List<Task> findBacklog(String month);
 
-    /** Open tasks from earlier months that were never planned into a week. */
-    @Query("""
-            select t from Task t where t.backlogMonth < :month and t.plannedWeek is null
-            and t.status in (app.waypoint.planning.TaskStatus.OPEN, app.waypoint.planning.TaskStatus.IN_PROGRESS)
-            order by t.backlogMonth, t.id""")
-    List<Task> findLeftoverBacklog(String month);
+    /** The steps of the user's own monthly goal, in their order. */
+    @Query("select t from Task t where t.monthGoalId = :goalId and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.sortOrder, t.id")
+    List<Task> findSteps(long goalId);
+
+    /** The tasks of a milestone (the steps of a monthly goal linked to it), in their order. */
+    @Query("select t from Task t where t.milestoneId = :milestoneId and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.sortOrder, t.id")
+    List<Task> findMilestoneSteps(long milestoneId);
+
+    @Modifying
+    @Query("update Task t set t.monthGoalId = null where t.monthGoalId = :goalId")
+    void detachFromMonthGoal(long goalId);
 
     @Query("select t from Task t where t.plannedWeek = :week and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.plannedDate, t.dayOrder, t.id")
     List<Task> findByWeek(String week);

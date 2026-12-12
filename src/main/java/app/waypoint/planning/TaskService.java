@@ -1,6 +1,8 @@
 package app.waypoint.planning;
 
+import app.waypoint.goals.GoalsApi;
 import app.waypoint.goals.MilestonesRemoved;
+import app.waypoint.system.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -11,20 +13,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The life of a single task: create it, edit it, delete it, and list the tasks under some milestones.
- *
- * <p>In plain words: this is about the task itself (its title, notes, status). Where the task sits in time is
- * handled by {@link TaskMoveService}.
+ * In plain words: the task keeper. It handles the life of a single task: create it, edit it, tag it, delete it,
+ * and list the tasks under some milestones. Where the task sits in time is handled by {@link TaskMoveService}.
  */
 @Service
 @Transactional
 class TaskService {
 
     private final TaskRepository tasks;
+    private final GoalsApi goals;
     private final Clock clock;
 
-    TaskService(TaskRepository tasks, Clock clock) {
+    TaskService(TaskRepository tasks, GoalsApi goals, Clock clock) {
         this.tasks = tasks;
+        this.goals = goals;
         this.clock = clock;
     }
 
@@ -72,6 +74,16 @@ class TaskService {
             task.setBacklogMonth(monthOrNull(backlogMonth));
         }
         return TaskView.of(task);
+    }
+
+    /** Sets the task's tag (a life area), or removes it when {@code lifeAreaId} is null. */
+    TaskView tag(long id, Long lifeAreaId) {
+        Task t = tasks.get(id);
+        if (lifeAreaId != null && goals.lifeAreas().stream().noneMatch(a -> a.id() == lifeAreaId)) {
+            throw new NotFoundException("Life area", lifeAreaId);
+        }
+        t.setLifeAreaId(lifeAreaId);
+        return TaskView.of(t);
     }
 
     void delete(long id) {

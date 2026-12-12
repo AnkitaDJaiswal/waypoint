@@ -10,9 +10,9 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 
 /**
- * One task: a small step to do. It may hang under a goal's milestone or stand alone.
+ * In plain words: one task, a small step to do. It may hang under a goal's milestone or stand alone.
  *
- * <p>In plain words: this class is one row of the {@code task} table. Besides its title, notes and status, a task
+ * <p>This class is one row of the {@code task} table. Besides its title, notes and status, a task
  * carries three "where is it" labels, each more specific than the one before: the backlog month ("2027-01"),
  * the planned week ("2027-W03") and the planned day. The move methods below keep those three in step, so the
  * rule "a task on 19 January is also in that week and that month" lives in exactly one place.
@@ -42,6 +42,8 @@ class Task {
     private int sortOrder;
     /** Order within its day (Today page); new arrivals go to the end. */
     private int dayOrder = END;
+    /** The user's own monthly goal this task is a step of; null for other tasks. */
+    private Long monthGoalId;
 
     /** The "last place" position for a task new to a day, so it shows at the bottom until you drag it. */
     static final int END = 1_000_000;
@@ -61,6 +63,10 @@ class Task {
     void rename(String title) { this.title = title.strip(); }
     void setNotes(String notes) { this.notes = notes == null || notes.isBlank() ? null : notes.strip(); }
     void setBacklogMonth(String month) { this.backlogMonth = month; }
+    /** The task's tag: a life area, or null for no tag. */
+    void setLifeAreaId(Long lifeAreaId) { this.lifeAreaId = lifeAreaId; }
+    void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
+    void setMonthGoalId(Long monthGoalId) { this.monthGoalId = monthGoalId; }
 
     /** Plan into a week, keeping the day only if it falls in that week. */
     void planForWeek(String week) {
@@ -110,6 +116,7 @@ class Task {
     LocalDate getPlannedDate() { return plannedDate; }
     LocalDate getDoneDate() { return doneDate; }
     int getSortOrder() { return sortOrder; }
+    Long getMonthGoalId() { return monthGoalId; }
 
     int getDayOrder() { return dayOrder; }
 

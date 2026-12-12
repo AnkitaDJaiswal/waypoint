@@ -3,7 +3,7 @@ package app.waypoint.planning;
 import java.util.List;
 
 /**
- * Everything the Week page needs for one week, sent in one reply.
+ * In plain words: everything the Week page needs for one week, sent in one reply.
  *
  * @param week              which week, with its first and last day
  * @param month             the month this week belongs to (the month of its Thursday)

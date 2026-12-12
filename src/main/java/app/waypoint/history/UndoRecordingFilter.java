@@ -22,7 +22,8 @@ class UndoRecordingFilter extends OncePerRequestFilter {
             Map.entry("tasks", "task"), Map.entry("days", "day plan"), Map.entry("weeks", "week plan"),
             Map.entry("routines", "routine"), Map.entry("goals", "goal"), Map.entry("milestones", "milestone"),
             Map.entry("braindump", "brain dump"), Map.entry("vision", "vision board"),
-            Map.entry("life-areas", "life area"), Map.entry("settings", "setting"), Map.entry("progress", "progress"));
+            Map.entry("life-areas", "life area"), Map.entry("settings", "setting"), Map.entry("progress", "progress"),
+            Map.entry("months", "month plan"), Map.entry("month-goals", "month goal"));
 
     private final UndoHistory history;
 
@@ -60,8 +61,11 @@ class UndoRecordingFilter extends OncePerRequestFilter {
         if (uri.contains("/schedule")) return "Move " + noun;
         if (uri.contains("/priorities")) return "Change priorities";
         if (uri.contains("/order") || uri.contains("/move")) return "Reorder";
-        if (uri.contains("/rating")) return "Rate the day";
-        if (uri.contains("/note")) return "Note about the day";
+        String period = uri.startsWith("/api/months/") ? "month" : "day";
+        if (uri.contains("/bring-unfinished")) return "Bring unfinished priorities";
+        if (uri.contains("/rating")) return "Rate the " + period;
+        if (uri.contains("/note")) return "Note about the " + period;
+        if (uri.contains("/life-area")) return "Change tag";
         if (uri.contains("/checks")) return "Tick routine";
         String verb = switch (method) {
             case "POST" -> "Add";
