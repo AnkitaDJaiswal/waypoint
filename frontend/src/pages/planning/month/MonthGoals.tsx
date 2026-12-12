@@ -85,11 +85,11 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
     <div className="panel accent-blue month-goals">
       <h2 className="card-title">
         Top 3 Goals This Month
-        {allSteps > 0 && <span className="card-count">{doneSteps} of {allSteps} steps done</span>}
+        {allSteps > 0 && <span className="card-count">{doneSteps} of {allSteps} tasks done</span>}
       </h2>
       {error && <p className="error-text small">{error}</p>}
       {shown.length === 0 && (
-        <p className="empty">Write up to three goals for {monthName}, or pick a milestone from an annual goal. The steps go into the Backlog Tasks List.</p>
+        <p className="empty">Write up to three goals for {monthName}, or pick a milestone from an annual goal. Its tasks go into the Backlog Tasks List.</p>
       )}
       <div {...goalSort.area('goals', shown.length)}>
         {shown.map((g, i) => {
@@ -104,7 +104,7 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
                 draggable={editing !== g.id}
                 onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', g.title); }}
                 onClick={() => editing !== g.id && setOpenId(open ? null : g.id)}
-                title={g.annualGoalTitle ? `From annual goal: ${g.annualGoalTitle}` : 'Click to see the steps. Drag to change the order.'}
+                title={g.annualGoalTitle ? `From annual goal: ${g.annualGoalTitle}` : 'Click to see the tasks. Drag to change the order.'}
               >
                 <span className="goal-number">{i + 1}</span>
                 {editing === g.id ? (
@@ -130,20 +130,20 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
                     aria-label={`Remove ${g.title}`} onClick={() => remove(g)}>🗑</button>
                 </span>
                 {allDone ? <span className="all-done">✓ Done</span>
-                  : <span className="card-count">{g.done} of {g.total} {g.total === 1 ? 'step' : 'steps'} · {percent}%</span>}
+                  : <span className="card-count">{g.done} of {g.total} {g.total === 1 ? 'task' : 'tasks'} · {percent}%</span>}
                 <span className="mini-bar" aria-hidden><i style={{ width: `${percent}%` }} /></span>
                 <span className="week-arrow" aria-hidden>{open ? '▾' : '▸'}</span>
               </div>
               {askMilestone && (
                 <div className="milestone-ask">
-                  Every step is done. Mark the milestone “{g.title}” as done on the Annual Goals page?
+                  Every task is done. Mark the milestone “{g.title}” as done on the Annual Goals page?
                   <button type="button" className="primary" onClick={() => run(() => api.setMilestoneDone(g.milestoneId!, true))}>Yes, Mark Done</button>
                   <button type="button" className="link-button" onClick={() => setNotYet((n) => [...n, g.id])}>Not Yet</button>
                 </div>
               )}
               {open && (
                 <div className="goal-steps" {...stepSort.area(String(g.id), g.steps.length)}>
-                  {g.steps.length === 0 && <p className="empty small">No steps yet. Add the first one below.</p>}
+                  {g.steps.length === 0 && <p className="empty small">No tasks yet. Add the first one below.</p>}
                   {g.steps.map((s, j) => (
                     <div key={s.id} className={`goal-step sortable ${s.status === 'DONE' ? 'is-done' : ''} ${stepSort.marker(String(g.id), j, g.steps.length)}`}
                       draggable {...stepSort.item(s.id, String(g.id), j)}
@@ -166,8 +166,8 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
                     if (!step.trim()) return;
                     run(async () => { await api.addGoalStep(g.id, step); setStep(''); });
                   }}>
-                    <input placeholder="Add the next step for this goal" value={step} onChange={(e) => setStep(e.target.value)} aria-label="Next step" />
-                    <button type="submit">Add Step</button>
+                    <input placeholder="Add the next task for this goal" value={step} onChange={(e) => setStep(e.target.value)} aria-label="Next task" />
+                    <button type="submit">Add Task</button>
                   </form>
                 </div>
               )}

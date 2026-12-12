@@ -763,8 +763,9 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 /* Top card: rating | teal ring with "x/y tasks done" inside and a big % beside the heading */
 .month-progress-row { display: flex; align-items: center; gap: 20px; }
 .month-progress-text { flex: 1; min-width: 0; }
-.month-progress h2.card-title { font-size: 17px; margin: 0 0 8px; justify-content: flex-start; align-items: center; }
-.big-percent { font-size: 26px; font-weight: 800; color: var(--teal); line-height: 1; }
+.month-progress h2.card-title { font-size: 17px; margin: 0 0 8px; align-items: center; }
+.big-percent { font-size: 26px; font-weight: 800; color: var(--teal); line-height: 1; white-space: nowrap; }
+.big-percent small { font-size: 14px; font-weight: 600; }
 .routine-ring.ring-teal .ring-fill { stroke: var(--teal); }
 .routine-ring .ring-big { font-size: 24px; font-weight: 800; fill: var(--text); }
 .routine-ring .ring-small { font-size: 11px; font-weight: 500; fill: var(--muted); }

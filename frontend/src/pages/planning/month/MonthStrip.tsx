@@ -49,7 +49,7 @@ export default function MonthStrip({ view, onRate, onNote }: {
               <text x="55" y="76" textAnchor="middle" className="ring-small">tasks done</text>
             </ProgressRing>
             <div className="month-progress-text">
-              <h2 className="card-title">Month Progress <span className="big-percent" title={`${percent}% of this month's tasks are done`}>{percent}%</span></h2>
+              <h2 className="card-title">Month Progress <span className="big-percent" title={`${percent}% of this month's tasks are done`}>{percent}% <small>done</small></span></h2>
               <div className="status-summary">
                 <span className="status-count status-open" title="Tasks in this month's backlog that are not in a week yet"><b>{notPlanned}</b>Not Planned Yet</span>
                 {month >= thisMonth && (

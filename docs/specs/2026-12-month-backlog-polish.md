@@ -31,7 +31,7 @@ There is no place to set goals for the month. The page also looks different from
 +--------------------------------------------------------------------------------+
 [All] [To Do] [In Progress] [Done]  [Find a task]
 +------------------------------------------------------+  +----------------------+
-| Top 3 Goals This Month              4 of 11 steps    |  | Routines This Month  |
+| Top 3 Goals This Month              4 of 11 tasks    |  | Routines This Month  |
 | (1) Interview-ready by March 🔗   3 of 6 · 50%  ▸    |  | ● ● ● ○ ● ● ...      |
 | (2) Get fit                       1 of 3 · 33%  ▸    |  |            68% kept  |
 | (3) Secure the family             0 of 2 ·  0%  ▸    |  |                      |
@@ -72,7 +72,7 @@ One card across the top, split in two by a thin line, the same layout as Today's
   - Past months can still be rated.
 - **Right: Month Progress.**
   - A **big teal ring** (about 110px). Inside, large and bold: **"4/15"**, with "tasks done" small underneath.
-  - On the right of the heading, in a large bold teal font: **"27%"** done.
+  - On the far right of the heading, in a large bold teal font: **"27% done"**.
   - Three chips under the heading: **"6 Not Planned Yet"**, **"2 Unfinished Priorities"** and
     **"21 days left in December"**. A future month shows "31 days in January".
   - An empty month shows "Nothing planned yet. Progress shows here once you add tasks."
@@ -92,20 +92,20 @@ Monthly goals are their own thing. A monthly goal can be **one of two kinds**:
 ```
 
 - The card sits under the top card, on the left (two thirds of the width).
-  The count on the right: "4 of 11 steps done". At most **3 goals** a month, of either kind.
+  The count on the right: "4 of 11 tasks done". At most **3 goals** a month, of either kind.
 - Two buttons at the bottom of the card (greyed out when there are already 3 goals):
   - **+ Write a Goal**: a one-line box for my own goal, ideally SMART
     ("Do 10 system design questions by 31 Dec"). It has steps only, no milestones.
   - **+ From an Annual Goal**: a list of this year's annual goals with their unfinished milestones.
     Pick one; that milestone becomes a monthly goal.
-- Each goal shows a blue number circle **1, 2, 3**, its name, **"3 of 6 steps · 50%"** and a small
+- Each goal shows a blue number circle **1, 2, 3**, its name, **"3 of 6 tasks · 50%"** (12 Dec: the owner chose "tasks" over "steps" on screen) and a small
   teal bar. Drag to change the order. A linked goal shows a small 🔗; its hover text says
   "From annual goal: Become a senior engineer".
 - Hover a goal for ✎ (edit) and 🗑 (remove, with a 6-second Undo toast). Removing a linked goal only
   takes it off this month; the milestone and its steps stay on the Annual Goals page.
 - **Click a goal** to open it: its **steps in order**, numbered 1, 2, 3..., each with a checkbox and
   where it is now (Backlog, Dec-Week-2, ...). Done steps are crossed out.
-  - **Add the next step for this goal** adds a step at the end. It also goes into December's
+  - **Add the next task for this goal** adds a step at the end. It also goes into December's
     Backlog Tasks List, so it can be planned into a week like any other task.
   - Drag a step to change the order. Click the goal again to close it.
 - **Linked goals share their steps with the milestone.** Ticking a step here ticks it on the Annual
