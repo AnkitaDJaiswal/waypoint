@@ -81,6 +81,12 @@ class MonthGoalService {
                 throw new IllegalArgumentException("That milestone is already one of this month's goals");
             }
             store.insert(month, null, milestoneId, existing.size() + 1);
+            // Its unfinished tasks that aren't in any month yet join this month's backlog
+            for (Task t : tasks.findMilestoneSteps(milestoneId)) {
+                if (t.getBacklogMonth() == null && t.getPlannedWeek() == null && t.getStatus() != TaskStatus.DONE) {
+                    t.setBacklogMonth(month.toString());
+                }
+            }
         } else {
             store.insert(month, cleanTitle(title), null, existing.size() + 1);
         }
@@ -109,10 +115,19 @@ class MonthGoalService {
     }
 
     /**
-     * Takes a goal off its month. The steps stay as ordinary tasks; a linked milestone and its tasks are not touched.
+     * Takes a goal off its month. An own goal's steps stay in the backlog as ordinary tasks. For a linked goal,
+     * its unfinished tasks that are still in this month's backlog (not planned into a week) leave the month;
+     * they stay under the milestone on the Annual Goals page. The milestone itself is not touched.
      */
     YearMonth remove(long id) {
         Row r = find(id);
+        if (r.milestoneId() != null) {
+            for (Task t : tasks.findMilestoneSteps(r.milestoneId())) {
+                if (r.month().equals(t.getBacklogMonth()) && t.getPlannedWeek() == null && t.getStatus() != TaskStatus.DONE) {
+                    t.setBacklogMonth(null);
+                }
+            }
+        }
         tasks.detachFromMonthGoal(id);
         store.delete(id);
         List<Long> rest = store.forMonth(YearMonth.parse(r.month())).stream().map(Row::id).toList();

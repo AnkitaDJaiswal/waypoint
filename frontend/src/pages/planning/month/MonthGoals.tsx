@@ -62,7 +62,7 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
       timers.current.delete(g.id);
       run(() => api.removeMonthGoal(g.id)).finally(() => setHidden((h) => h.filter((x) => x !== g.id)));
     }, UNDO_MS));
-    toast(g.milestoneId ? `Took “${g.title}” off ${monthName} (the milestone stays)` : `Removed “${g.title}”`, {
+    toast(g.milestoneId ? `Took “${g.title}” off ${monthName}. Its tasks stay on the Annual Goals page` : `Removed “${g.title}”`, {
       ms: UNDO_MS,
       undo: () => {
         clearTimeout(timers.current.get(g.id));
@@ -126,7 +126,7 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
                   {g.milestoneId === null && (
                     <button type="button" title="Edit this goal" aria-label={`Edit ${g.title}`} onClick={() => { setEditText(g.title); setEditing(g.id); }}>✎</button>
                   )}
-                  <button type="button" className="danger" title={g.milestoneId ? 'Take off this month (the milestone stays)' : 'Remove this goal'}
+                  <button type="button" className="danger" title={g.milestoneId ? 'Take off this month (its tasks stay on the Annual Goals page)' : 'Remove this goal'}
                     aria-label={`Remove ${g.title}`} onClick={() => remove(g)}>🗑</button>
                 </span>
                 {allDone ? <span className="all-done">✓ Done</span>
