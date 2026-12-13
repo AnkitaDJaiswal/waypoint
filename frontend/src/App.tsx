@@ -6,7 +6,6 @@ import Settings from './pages/Settings';
 import GoalsPage from './pages/goals/GoalsPage';
 import GoalDetailPage from './pages/goals/GoalDetailPage';
 import TodayPage from './pages/planning/TodayPage';
-import WeekPage from './pages/planning/WeekPage';
 import MonthPlannerPage from './pages/planning/MonthPlannerPage';
 import BrainDumpPage from './pages/braindump/BrainDumpPage';
 import RoutinesPage from './pages/routines/RoutinesPage';
@@ -14,11 +13,23 @@ import DashboardPage from './pages/insights/DashboardPage';
 import VisionPage from './pages/vision/VisionPage';
 import Toasts from './components/Toast';
 import QuickCapture from './components/QuickCapture';
+import { monthOfWeek } from './api';
 
 /** The month page used to live at /backlog; old bookmarks still land on the Month Planner. */
 function OldMonthAddress() {
   const { search } = useLocation();
   return <Navigate to={`/month${search}`} replace />;
+}
+
+/**
+ * The Week Planner page is gone: a week now opens big inside the Month Planner.
+ * Old /week links land there, with the same week open (this week when none is given).
+ */
+function OldWeekAddress() {
+  const { search } = useLocation();
+  const week = new URLSearchParams(search).get('week');
+  const to = week ? `/month?month=${monthOfWeek(week)}&tab=plan&week=${week}` : '/month?tab=plan';
+  return <Navigate to={to} replace />;
 }
 
 export default function App() {
@@ -36,7 +47,7 @@ export default function App() {
         <Routes key={version}>
           <Route path="/" element={<Navigate to="/today" replace />} />
           <Route path="/today" element={<TodayPage />} />
-          <Route path="/week" element={<WeekPage />} />
+          <Route path="/week" element={<OldWeekAddress />} />
           <Route path="/month" element={<MonthPlannerPage />} />
           <Route path="/backlog" element={<OldMonthAddress />} />
           <Route path="/braindump" element={<BrainDumpPage />} />

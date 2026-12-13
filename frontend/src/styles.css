@@ -443,16 +443,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .day-col .task-item .status-pill { font-size: 10px; padding: 0 7px; order: 5; }
 .day-col .task-item { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 
-/* Week: table view */
-.week-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.week-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 6px 10px; border-bottom: 2px solid var(--line); }
-.week-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.week-table .cell-task { display: flex; align-items: center; gap: 10px; }
-.week-table .area-bar { width: 3px; height: 20px; border-radius: 2px; flex-shrink: 0; }
-.week-table tr.is-today td { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
-.week-table tr.row-in-progress .cell-task { font-weight: 600; }
-.week-table .is-done-text { text-decoration: line-through; color: var(--muted); }
-.week-table select { font-size: 13px; padding: 2px 6px; }
 
 /* Add priority picker */
 .add-priority { position: relative; }
@@ -491,26 +481,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .progress-card .status-progress + .status-progress { margin-top: 12px; }
 .progress-card .status-summary { margin-top: 12px; }
 
-/* Week: one full-width row per day, so every task is readable */
-.week-days { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
-.day-row { display: grid; grid-template-columns: 96px 1fr; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-.day-row.is-today { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 30%, var(--panel)); }
-.day-row.is-past { opacity: 0.92; }
-.day-row.drop-zone.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
-.day-label { display: flex; flex-direction: column; align-items: flex-start; text-decoration: none; color: var(--text); line-height: 1.15; }
-.day-label .day-name { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.day-label .day-num { font-size: 28px; font-weight: 700; }
-.day-label .day-month { font-size: 13px; color: var(--muted); }
-.day-label .today-tag { margin-top: 6px; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 1px 8px; }
-.day-label:hover .day-num { color: var(--accent); }
-.day-body { min-width: 0; }
-.day-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
-.day-meta .status-progress { flex: 1; margin: 0; }
-.day-meta .day-count { font-size: 12px; font-weight: 600; color: var(--done); white-space: nowrap; }
-.day-empty { color: var(--muted); font-style: italic; font-size: 14px; margin: 8px 0; }
-.day-row .task-item { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
-.day-row .task-item:last-child { border-bottom: none; }
-@media (max-width: 700px) { .day-row { grid-template-columns: 1fr; } .day-label { flex-direction: row; gap: 8px; align-items: baseline; } }
 
 /* Quick buttons on hover */
 .quick-tools { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 0.12s; }
@@ -525,36 +495,14 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .toast { display: flex; align-items: center; gap: 16px; background: #1f2328; color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 14px; }
 .toast button { background: none; border: none; color: #7aa2f7; font-weight: 700; padding: 0; }
 
-/* --- Week: filters, drag lists, table sorting and bulk changes --- */
-.filter-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 20px 0 0; }
-.filter-bar .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.filter-bar input[type=search] { min-width: 180px; }
-.chip-filter { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: #fff; }
-.chip-filter.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-.chip-filter.status-in-progress.on { background: var(--progress); border-color: var(--progress); }
-.chip-filter.status-done.on { background: var(--done); border-color: var(--done); }
-.chip-filter.status-open.on { background: #64748b; border-color: #64748b; }
+/* --- Drag lists (Today and the big week view) --- */
 .drop-list.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .priority-list { display: flex; flex-direction: column; gap: 2px; }
-.day-meta .add-link { margin-left: auto; font-size: 13px; }
 .add-row.compact { margin-top: 6px; }
 .panel-head .find { max-width: 200px; }
-.sort-head { border: none; background: none; padding: 0; font: inherit; text-transform: inherit; letter-spacing: inherit; font-weight: 600; color: inherit; cursor: pointer; }
-.sort-arrow { color: var(--muted); font-size: 11px; }
-.week-table th.pick, .week-table td.pick { width: 28px; text-align: center; }
-.week-table tr.is-picked td { background: #eef4ff; }
 .icon-button { border: none; background: none; padding: 2px 6px; border-radius: 6px; opacity: .45; }
-.week-table tr:hover .icon-button { opacity: 1; }
 .icon-button.danger { background: none; color: #c2410c; }
 .icon-button.danger:hover { background: #fde8e8; }
-.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px;
-  background: #eef4ff; border: 1px solid #c7d7fe; border-radius: 10px; position: sticky; top: 0; z-index: 2; }
-.bulk-group { display: inline-flex; gap: 6px; align-items: center; }
-@media (prefers-color-scheme: dark) {
-  .bulk-bar { background: var(--done-soft); border-color: #2b4a80; }
-  .week-table tr.is-picked td { background: var(--done-soft); }
-  .chip-filter { background: transparent; }
-}
 
 /* --- Today page polish: day rating, date jump, today's progress colour, routine columns --- */
 .day-rating { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 0; }
@@ -803,7 +751,10 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .task-item.just-brought { background: var(--amber-soft); transition: background 0.6s; }
 .task-item.just-brought .task-sub { color: var(--amber); }
 .week-card-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.week-card-name { font-weight: 700; color: var(--text); text-decoration: none; }
+.week-card-name { font-weight: 700; color: var(--text); text-decoration: none; border: 0; background: none; padding: 0; font-size: inherit; cursor: pointer; }
+.week-card-count { display: inline-flex; align-items: baseline; gap: 6px; }
+.week-card .week-open { opacity: .6; font-size: 15px; }
+.week-card .week-open:hover { opacity: 1; color: var(--accent); }
 .week-card-name:hover { color: var(--accent); }
 .week-card-count { margin-left: auto; }
 .week-card .mini-bar { width: 100%; margin: 8px 0 4px; }
@@ -888,7 +839,37 @@ li.glance-done { text-decoration: line-through; }
 .glance-open { color: var(--todo); }
 .tag-dialog .picker-item.on { color: var(--accent); font-weight: 600; }
 
+/* A week opened big (WeekFocus): Top 5 on top, then the days Mon to Sun side by side */
+.dialog.week-focus { width: min(1480px, 97vw); max-height: 94vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.week-focus-title { display: flex; align-items: baseline; gap: 10px; }
+.week-focus-title h2 { font-size: 20px; margin: 0; }
+.week-focus .badge { background: var(--accent-soft); color: var(--accent); }
+.week-focus-progress { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px 20px; }
+.week-focus-top { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.week-focus-top.two { grid-template-columns: 3fr 2fr; }
+.week-focus .panel { margin: 0; }
+.week-focus .no-day-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 16px; }
+.week-columns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day-column { display: flex; flex-direction: column; gap: 4px; min-height: 220px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 12px; padding: 10px; }
+.day-column.is-today { border: 2px solid var(--accent); border-top-width: 3px; background: color-mix(in srgb, var(--accent-soft) 30%, var(--panel)); }
+.day-column-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.day-column-name { color: var(--text); text-decoration: none; font-size: 14px; }
+.day-column-name span { color: var(--muted); font-size: 12px; }
+.day-column-name:hover b { color: var(--accent); }
+.day-column-head .card-count { margin-left: auto; font-size: 12px; }
+.day-column .status-progress { margin: 2px 0 4px; }
+.day-column .task-item { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); flex-wrap: wrap; row-gap: 2px; column-gap: 4px; padding-left: 4px; padding-right: 4px; }
+/* Columns are narrow: the title gets the whole first line, the status, star and ⋯ sit on a small second line */
+.day-column .task-item .task-text { flex: 1 1 calc(100% - 48px); min-width: 0; }
+.day-column .task-item .status-pill { margin-left: 26px; font-size: 11px; padding: 0 8px; }
+/* Edit and delete stay in the ⋯ menu, so the narrow column does not get crowded on hover */
+.day-column .task-item .quick-tools { display: none; }
+.day-column .add-link { align-self: flex-start; margin-top: auto; font-size: 13px; }
+.day-column .add-row input { min-width: 0; }
+
 @media (max-width: 1000px) {
+  .week-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .week-focus-top.two, .week-focus-progress { grid-template-columns: 1fr; }
   .goals-tab, .planning-layout { grid-template-columns: 1fr; }
   .month-progress-row { flex-wrap: wrap; }
   .glance-grid { grid-template-columns: 80px repeat(7, minmax(0, 1fr)); }

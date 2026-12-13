@@ -113,6 +113,11 @@ Patterns it adds, for any page to reuse:
   some, grey none, today ringed in blue, with a small legend.
 - **Backlog Planning tab:** Backlog Tasks List one third (tall), weeks two thirds in two columns
   (Week 1 | Week 2, Week 3 | Week 4, Week 5 under Week 3). No status filter chips, no Find box, an "Add Task" button.
+- **A week opened big** (⤢ on a week box, or its name): a large window over the Month Planner, the same
+  look as Month at a Glance. Top to bottom: Top 5 and Week Progress bars, seven day columns Mon to Sun (blue
+  top line, today ringed in blue), "This Week, No Day Yet", then Top 5 Priorities beside "Top 3 Not Finished on
+  Earlier Days". In the narrow day columns the title gets the first line and status, star and ⋯ a small second
+  line. This replaced the separate Week Planner page (13 Dec 2026); old `/week` links open this window.
 - Things brought in from earlier months flash a soft amber background for a few seconds.
 
 ## 6. Behaviour

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, api, formatDate, formatLongDate, isActive, todayIso, type DayView, type Task } from '../../api';
+import { addDays, api, formatDate, formatLongDate, isActive, monthOfWeek, todayIso, type DayView, type Task } from '../../api';
 import StatusProgress from '../../components/StatusProgress';
 import { useSortable } from '../../hooks/useSortable';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
@@ -197,8 +197,8 @@ export default function TodayPage() {
           <button type="submit">Add</button>
         </form>
         <p className="muted small">
-          Drag tasks to change their order. Double-click a task to edit it. Plan more from <Link to="/week">this week</Link> or the <Link to="/month">Month Planner</Link>.
-          Unfinished top 3 tasks from earlier days wait on the <Link to="/week">Week page</Link>.
+          Drag tasks to change their order. Double-click a task to edit it. Plan more in the <Link to="/month?tab=plan">Month Planner</Link>.
+          Unfinished top 3 tasks from earlier days wait in <Link to={`/month?month=${monthOfWeek(day.week)}&tab=plan&week=${day.week}`}>this week, opened big</Link>.
         </p>
       </div>
       <QuickBrainDump date={date} isToday={day.today} />
