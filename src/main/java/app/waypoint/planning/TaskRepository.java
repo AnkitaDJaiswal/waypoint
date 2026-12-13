@@ -1,5 +1,6 @@
 package app.waypoint.planning;
 
+import app.waypoint.system.NotFoundException;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -7,7 +8,19 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
+/**
+ * In plain words: reads and saves {@link Task}s in the {@code task} table.
+ *
+ * <p>This is the only class that talks to the database about tasks. Spring Data writes the
+ * actual database code: for a method like {@code countByMilestoneId} it works out the query from the name,
+ * and for the others it runs the query written above the method.
+ */
 interface TaskRepository extends JpaRepository<Task, Long> {
+
+    /** The task with this id, or a clear "Task 42 not found" error (shown to the screen as a 404). */
+    default Task get(long id) {
+        return findById(id).orElseThrow(() -> new NotFoundException("Task", id));
+    }
 
     List<Task> findByMilestoneIdInOrderBySortOrderAscIdAsc(Collection<Long> milestoneIds);
 
