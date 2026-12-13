@@ -27,6 +27,7 @@ function placeAmong(full: number[], id: number, index: number): number[] {
  *   [ Mon ][ Tue ][ Wed ][ Thu ][ Fri ][ Sat ][ Sun ]
  *   [ This Week, No Day Yet ]
  *   [ Top 5 Priorities ]  [ Top 3 not finished on earlier days ]
+ *                         [ Other tasks still pending from earlier weeks ]
  *
  * Drag a task between days, into the Top 5, or reorder it inside a day. Close with ✕ or Esc.
  */
@@ -40,7 +41,7 @@ export default function WeekFocus({ week, onWeek, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
-  const context = useTaskContext([...(view?.tasks ?? []), ...(view?.unfinishedEarlier ?? [])]);
+  const context = useTaskContext([...(view?.tasks ?? []), ...(view?.unfinishedEarlier ?? []), ...(view?.pendingFromEarlierWeeks ?? [])]);
   const visible = useVisibleTasks();
   const dropTask = useRef<(id: number, list: string, index: number) => void>(() => undefined);
   const sort = useSortable<string>((id, list, index) => dropTask.current(id, list, index));
@@ -113,7 +114,8 @@ export default function WeekFocus({ week, onWeek, onClose }: {
 
   // Drag and drop: inside a day, between days, to "No Day Yet", and into the Top 5
   dropTask.current = async (id, list, index) => {
-    const task = view.tasks.find((t) => t.id === id) ?? view.unfinishedEarlier.find((t) => t.id === id);
+    const task = view.tasks.find((t) => t.id === id) ?? view.unfinishedEarlier.find((t) => t.id === id)
+      ?? view.pendingFromEarlierWeeks.find((t) => t.id === id);
     if (!task) return;
     if (list === 'top5') {
       const ids = placeAmong(top.map((t) => t.id), id, index);
@@ -131,7 +133,8 @@ export default function WeekFocus({ week, onWeek, onClose }: {
     const order = new Map(ids.map((x, i) => [x, i]));
     const next = [...view.tasks.filter((t) => t.id !== id), { ...task, plannedDate: date }].sort((a, b) =>
       (a.plannedDate ?? '').localeCompare(b.plannedDate ?? '') || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-    setView({ ...view, tasks: next, unfinishedEarlier: view.unfinishedEarlier.filter((t) => t.id !== id) });
+    setView({ ...view, tasks: next, unfinishedEarlier: view.unfinishedEarlier.filter((t) => t.id !== id),
+      pendingFromEarlierWeeks: view.pendingFromEarlierWeeks.filter((t) => t.id !== id) });
     await run(async () => {
       if (!date && task.plannedWeek !== week) await api.moveTask(id, { to: 'WEEK', week });
       else if (task.plannedDate !== date) await api.moveTask(id, date ? { to: 'DAY', date } : { to: 'UNPLAN_DAY' });
@@ -187,6 +190,7 @@ export default function WeekFocus({ week, onWeek, onClose }: {
   );
 
   const noDay = listOf('none');
+  const pending = visible(view.pendingFromEarlierWeeks);
   return frame(
     <>
       <div className="progress-card week-focus-progress">
@@ -223,7 +227,7 @@ export default function WeekFocus({ week, onWeek, onClose }: {
         <div className="no-day-list">{listItems('none')}</div>
       </div>
 
-      <div className={`week-focus-top ${view.unfinishedEarlier.length ? 'two' : ''}`}>
+      <div className={`week-focus-top ${view.unfinishedEarlier.length || pending.length ? 'two' : ''}`}>
         <div className="panel accent-blue" {...sort.area('top5', top.length)}>
           <div className="panel-head">
             <h2 className="card-title"><span>Top 5 Priorities</span><span className="card-count">{top.length} of 5</span></h2>
@@ -244,6 +248,7 @@ export default function WeekFocus({ week, onWeek, onClose }: {
           {top.map((t, i) => item(t, 'top5', i, top.length, `#${i + 1} · ${t.plannedDate ? weekdayShort(t.plannedDate) : 'no day yet'}`))}
         </div>
 
+        <div className="week-focus-side">
         {view.unfinishedEarlier.length > 0 && (
           <div className="panel accent-red">
             <h2 className="card-title"><span>Top 3 Not Finished on Earlier Days</span><span className="card-count">{view.unfinishedEarlier.length}</span></h2>
@@ -271,6 +276,34 @@ export default function WeekFocus({ week, onWeek, onClose }: {
             ))}
           </div>
         )}
+        {pending.length > 0 && (
+          <div className="panel accent-red">
+            <h2 className="card-title"><span>Other Tasks Still Pending</span><span className="card-count">{pending.length}</span></h2>
+            <p className="muted small">Not finished in the week they were planned for. They stay until you decide: drag one onto a day, or use its menu.</p>
+            {pending.map((t) => (
+              <TaskItem
+                key={t.id}
+                task={t}
+                context={context}
+                hideArea
+                note={`from ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`}
+                draggable
+                dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
+                onDelete={() => deleteTasks([t])}
+                onRename={(title) => run(() => api.updateTask(t.id, { title }))}
+                onStatus={(status) => run(() => api.updateTask(t.id, { status }))}
+                onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
+                actions={[
+                  { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
+                  { label: 'Back to the Backlog Tasks List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+                  { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+                ]}
+                onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
+              />
+            ))}
+          </div>
+        )}
+        </div>
       </div>
 
       <p className="muted small">

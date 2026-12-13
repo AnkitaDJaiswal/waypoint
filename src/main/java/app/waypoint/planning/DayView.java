@@ -14,7 +14,9 @@ import java.util.List;
  * @param weekPriorities the week's top 5 as full tasks, for the "this week" strip
  * @param rating         the "How was your day?" stars (1 to 5), or null when not rated
  * @param note           the optional one line about the day, or null
+ * @param carryForward   this week's other tasks from earlier days that aren't done yet, offered to bring here
  */
 record DayView(LocalDate date, String week, boolean today, List<TaskView> tasks, List<Long> priorities,
-        List<TaskView> weekPriorities, Integer rating, String note) {
+        List<TaskView> weekPriorities, Integer rating, String note,
+        List<TaskView> carryForward) {
 }

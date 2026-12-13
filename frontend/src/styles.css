@@ -847,6 +847,8 @@ li.glance-done { text-decoration: line-through; }
 .week-focus-progress { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px 20px; }
 .week-focus-top { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .week-focus-top.two { grid-template-columns: 3fr 2fr; }
+.week-focus-side { display: flex; flex-direction: column; gap: 14px; }
+.week-focus-side:empty { display: none; }
 .week-focus .panel { margin: 0; }
 .week-focus .no-day-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 16px; }
 .week-columns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }

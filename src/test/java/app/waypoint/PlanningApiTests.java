@@ -1,7 +1,9 @@
 package app.waypoint;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -274,5 +276,69 @@ class PlanningApiTests {
         mvc.perform(get("/api/months/January")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Month must look like 2027-01"));
         send(post("/api/tasks"), "{\"title\":\"B\",\"planMonth\":\"Jan\"}").andExpect(status().isBadRequest());
+    }
+
+    /**
+     * Day-to-day activities live only on their day: the Today page lists them, the Month Planner and the week
+     * view don't, they can't be a top 3 priority or go to the month list, and a task can switch to an activity
+     * and back.
+     */
+    @Test
+    void dayToDayActivitiesStayOnTheirDayAndOffTheMonthPlanner() throws Exception {
+        long laundry = task("{\"title\":\"Laundry\",\"plannedDate\":\"2027-03-10\",\"kind\":\"ACTIVITY\"}");
+        long report = task("{\"title\":\"Write report\",\"plannedDate\":\"2027-03-10\"}");
+
+        mvc.perform(get("/api/days/2027-03-10"))
+                .andExpect(jsonPath("$.tasks[*].kind", contains("ACTIVITY", "TASK")));
+        mvc.perform(get("/api/months/2027-03"))
+                .andExpect(jsonPath("$.tasks[*].title", contains("Write report")));
+        mvc.perform(get("/api/weeks/2027-W10"))
+                .andExpect(jsonPath("$.tasks[*].title", contains("Write report")));
+
+        // Not a priority, and it can't leave its day for a week or the month list.
+        send(put("/api/days/2027-03-10/priorities"), "{\"taskIds\":[" + laundry + "]}").andExpect(status().isBadRequest());
+        send(post("/api/tasks/" + laundry + "/schedule"), "{\"to\":\"BACKLOG\"}").andExpect(status().isBadRequest());
+        // It can still move to another day.
+        move(laundry, "{\"to\":\"DAY\",\"date\":\"2027-03-11\"}");
+
+        // A task in the top 3 that becomes an activity leaves the top 3 and the Month Planner.
+        send(put("/api/days/2027-03-10/priorities"), "{\"taskIds\":[" + report + "]}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + report), "{\"kind\":\"ACTIVITY\"}").andExpect(jsonPath("$.kind").value("ACTIVITY"));
+        mvc.perform(get("/api/days/2027-03-10")).andExpect(jsonPath("$.priorities", hasSize(0)));
+        mvc.perform(get("/api/months/2027-03")).andExpect(jsonPath("$.tasks", hasSize(0)));
+
+        // And back again: it shows on the Month Planner once more.
+        send(patch("/api/tasks/" + report), "{\"kind\":\"TASK\"}").andExpect(status().isOk());
+        mvc.perform(get("/api/months/2027-03")).andExpect(jsonPath("$.tasks[*].title", contains("Write report")));
+
+        // A task with no day can't become an activity: an activity always sits on a day.
+        long loose = task("{\"title\":\"Someday\",\"planMonth\":\"2027-03\"}");
+        send(patch("/api/tasks/" + loose), "{\"kind\":\"ACTIVITY\"}").andExpect(status().isBadRequest());
+    }
+
+    /**
+     * "Other" tasks not done on their day are offered for carrying forward later the same week, and once their
+     * week is over they show as still pending in the week view. Nothing moves by itself, and top 3 tasks and
+     * day-to-day activities are not part of these lists.
+     */
+    @Test
+    void unfinishedOtherTasksCarryForwardThenShowAsPending() throws Exception {
+        task("{\"title\":\"Sort old photos\",\"plannedDate\":\"2027-01-18\"}");
+        task("{\"title\":\"Fix bike light\",\"plannedDate\":\"2027-01-12\"}");
+        task("{\"title\":\"Water plants\",\"plannedDate\":\"2027-01-12\",\"kind\":\"ACTIVITY\"}");
+        long top = task("{\"title\":\"Tax return\",\"plannedDate\":\"2027-01-12\"}");
+        send(put("/api/days/2027-01-12/priorities"), "{\"taskIds\":[" + top + "]}").andExpect(status().isOk());
+
+        // Today (Tue 19 Jan): Monday's unfinished task can be carried forward; last week's can't from here.
+        mvc.perform(get("/api/days/2027-01-19"))
+                .andExpect(jsonPath("$.carryForward[*].title", hasItem("Sort old photos")))
+                .andExpect(jsonPath("$.carryForward[*].title", not(hasItem("Fix bike light"))));
+
+        // This week's view lists last week's unfinished other task as still pending, but not the activity or top 3.
+        mvc.perform(get("/api/weeks/2027-W03"))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", hasItem("Fix bike light")))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", not(hasItem("Water plants"))))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", not(hasItem("Tax return"))))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", not(hasItem("Sort old photos"))));
     }
 }

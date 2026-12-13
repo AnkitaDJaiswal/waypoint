@@ -43,6 +43,9 @@ export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'DROPPED';
 
 /** Still needs work (to do or in progress). */
 export const isActive = (s: TaskStatus) => s === 'OPEN' || s === 'IN_PROGRESS';
+/** A planned task, or a small day-to-day activity (laundry, paying a bill) that stays on its day. */
+export type TaskKind = 'TASK' | 'ACTIVITY';
+
 export type Task = {
   id: number;
   title: string;
@@ -56,6 +59,8 @@ export type Task = {
   doneDate: string | null;
   /** The user's own monthly goal this task is a step of (null for other tasks). */
   monthGoalId: number | null;
+  /** TASK = planned work; ACTIVITY = a day-to-day activity that lives only on its day (Today page). */
+  kind: TaskKind;
 };
 
 export type WeekRef = { week: string; start: string; end: string };
@@ -93,7 +98,15 @@ export type MonthCalendar = { month: string; weeks: WeekRef[]; tasks: Task[] };
 export type OpenMilestone = { id: number; title: string; done: boolean; goalId: number; goalTitle: string; lifeAreaId: number };
 export type OpenAnnualGoal = { id: number; title: string; lifeAreaId: number; openMilestones: OpenMilestone[] };
 /** unfinishedEarlier: top 3 tasks from days before today that weren't finished (on this week and later weeks). */
-export type WeekView = { week: WeekRef; month: string; tasks: Task[]; priorities: number[]; unfinishedEarlier: Task[] };
+export type WeekView = {
+  week: WeekRef;
+  month: string;
+  tasks: Task[];
+  priorities: number[];
+  unfinishedEarlier: Task[];
+  /** Other tasks not finished by the end of their own (earlier) week: still pending until moved or done. */
+  pendingFromEarlierWeeks: Task[];
+};
 export type DayView = {
   date: string;
   week: string;
@@ -105,6 +118,8 @@ export type DayView = {
   rating: number | null;
   /** The optional one line about the day. */
   note: string | null;
+  /** This week's other tasks from earlier days that aren't done yet, offered to carry forward to this day. */
+  carryForward: Task[];
 };
 /** Days in a row on which anything was added or changed in the app. */
 /** What Undo and Redo would do next. */
@@ -186,9 +201,9 @@ export const api = {
 
   tasksForMilestones: (ids: number[]) =>
     ids.length === 0 ? Promise.resolve([] as Task[]) : call<Task[]>('GET', `/api/tasks?milestoneIds=${ids.join(',')}`),
-  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; planMonth?: string | null; plannedDate?: string | null }) =>
+  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; planMonth?: string | null; plannedDate?: string | null; kind?: TaskKind }) =>
     call<Task>('POST', '/api/tasks', task),
-  updateTask: (id: number, patch: { title?: string; status?: TaskStatus; planMonth?: string }) =>
+  updateTask: (id: number, patch: { title?: string; status?: TaskStatus; planMonth?: string; kind?: TaskKind }) =>
     call<Task>('PATCH', `/api/tasks/${id}`, patch),
   deleteTask: (id: number) => call<void>('DELETE', `/api/tasks/${id}`),
   moveTask: (id: number, move: Move) => call<Task>('POST', `/api/tasks/${id}/schedule`, move),

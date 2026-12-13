@@ -35,23 +35,24 @@ class TasksController {
         return tasks.forMilestones(milestoneIds);
     }
 
-    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
+    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate,
+            TaskKind kind) {
     }
 
     /** Creates a task; replies 201 Created with the new task. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TaskView create(@RequestBody CreateRequest r) {
-        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.planMonth(), r.plannedDate());
+        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.planMonth(), r.plannedDate(), r.kind());
     }
 
-    record UpdateRequest(String title, String notes, TaskStatus status, String planMonth) {
+    record UpdateRequest(String title, String notes, TaskStatus status, String planMonth, TaskKind kind) {
     }
 
     /** Changes only the fields sent; the others stay as they are. */
     @PatchMapping("/{id}")
     TaskView update(@PathVariable long id, @RequestBody UpdateRequest r) {
-        return tasks.update(id, r.title(), r.notes(), r.status(), r.planMonth());
+        return tasks.update(id, r.title(), r.notes(), r.status(), r.planMonth(), r.kind());
     }
 
     record TagRequest(Long lifeAreaId) {

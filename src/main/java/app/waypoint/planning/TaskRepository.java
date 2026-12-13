@@ -30,8 +30,12 @@ interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("delete from Task t where t.milestoneId in :ids")
     void deleteByMilestoneIds(Collection<Long> ids);
 
-    /** The month backlog: tasks for that month, whether or not they are planned into a week yet. */
-    @Query("select t from Task t where t.planMonth = :month and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.id")
+    /**
+     * The month backlog: tasks for that month, whether or not they are planned into a week yet. Day-to-day
+     * activities are left out: the Month Planner shows only planned work.
+     */
+    @Query("select t from Task t where t.planMonth = :month and t.status <> app.waypoint.planning.TaskStatus.DROPPED"
+            + " and t.kind = app.waypoint.planning.TaskKind.TASK order by t.id")
     List<Task> findMonthTasks(String month);
 
     /** The steps of the user's own monthly goal, in their order. */
@@ -46,7 +50,9 @@ interface TaskRepository extends JpaRepository<Task, Long> {
     @Query("update Task t set t.monthGoalId = null where t.monthGoalId = :goalId")
     void detachFromMonthGoal(long goalId);
 
-    @Query("select t from Task t where t.plannedWeek = :week and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.plannedDate, t.dayOrder, t.id")
+    /** A week's tasks (not its day-to-day activities, which belong only to the Today page), in day order. */
+    @Query("select t from Task t where t.plannedWeek = :week and t.status <> app.waypoint.planning.TaskStatus.DROPPED"
+            + " and t.kind = app.waypoint.planning.TaskKind.TASK order by t.plannedDate, t.dayOrder, t.id")
     List<Task> findByWeek(String week);
 
     @Query("select t from Task t where t.plannedDate = :day and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.dayOrder, t.id")
@@ -54,11 +60,23 @@ interface TaskRepository extends JpaRepository<Task, Long> {
 
     /**
      * Unfinished top 3 tasks from days before this one. They stay there until you move them, and are listed on
-     * the Week page. Other tasks and activities that weren't done simply stay on their day.
+     * the Week page. Other tasks and day-to-day activities that weren't done simply stay on their day.
      */
     @Query(value = """
-            select t.* from task t where t.planned_date < :day and t.status in ('OPEN', 'IN_PROGRESS')
+            select t.* from task t where t.planned_date < :day and t.status in ('OPEN', 'IN_PROGRESS') and t.kind = 'TASK'
             and exists (select 1 from day_priority dp where dp.task_id = t.id and dp.day = t.planned_date)
             order by t.planned_date, t.id""", nativeQuery = true)
     List<Task> findUnfinishedPrioritiesBefore(String day);
+
+    /**
+     * Unfinished "other" tasks (not a top 3 on their day, and not a day-to-day activity) planned on a day from
+     * {@code from} up to the day before {@code before}. Nothing moves them: the Today page offers to carry them
+     * forward, and the week opened big lists the ones left over from earlier weeks as still pending.
+     */
+    @Query(value = """
+            select t.* from task t where t.planned_date >= :from and t.planned_date < :before
+            and t.status in ('OPEN', 'IN_PROGRESS') and t.kind = 'TASK'
+            and not exists (select 1 from day_priority dp where dp.task_id = t.id and dp.day = t.planned_date)
+            order by t.planned_date, t.day_order, t.id""", nativeQuery = true)
+    List<Task> findUnfinishedOtherTasks(String from, String before);
 }
