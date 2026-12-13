@@ -132,7 +132,7 @@ export default function TaskItem({
             <button key={q.tip} type="button" className={q.className} title={q.tip} aria-label={q.tip} onClick={q.run}>{q.label}</button>
           ))}
           {onRename && <button title="Edit" aria-label={`Edit ${task.title}`} onClick={() => setEditing(true)}>✎</button>}
-          {onNextDay && <button title="Move to next day" aria-label={`Move ${task.title} to the next day`} onClick={onNextDay}>→</button>}
+          {onNextDay && <button title="Carry forward to the next day" aria-label={`Carry ${task.title} forward to the next day`} onClick={onNextDay}>→</button>}
           {onDelete && <button title="Delete" aria-label={`Delete ${task.title}`} className="danger" onClick={onDelete}>🗑</button>}
         </span>
       )}

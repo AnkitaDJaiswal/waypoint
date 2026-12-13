@@ -1,7 +1,9 @@
 package app.waypoint;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -312,5 +314,31 @@ class PlanningApiTests {
         // A task with no day can't become an activity: an activity always sits on a day.
         long loose = task("{\"title\":\"Someday\",\"planMonth\":\"2027-03\"}");
         send(patch("/api/tasks/" + loose), "{\"kind\":\"ACTIVITY\"}").andExpect(status().isBadRequest());
+    }
+
+    /**
+     * "Other" tasks not done on their day are offered for carrying forward later the same week, and once their
+     * week is over they show as still pending in the week view. Nothing moves by itself, and top 3 tasks and
+     * day-to-day activities are not part of these lists.
+     */
+    @Test
+    void unfinishedOtherTasksCarryForwardThenShowAsPending() throws Exception {
+        task("{\"title\":\"Sort old photos\",\"plannedDate\":\"2027-01-18\"}");
+        task("{\"title\":\"Fix bike light\",\"plannedDate\":\"2027-01-12\"}");
+        task("{\"title\":\"Water plants\",\"plannedDate\":\"2027-01-12\",\"kind\":\"ACTIVITY\"}");
+        long top = task("{\"title\":\"Tax return\",\"plannedDate\":\"2027-01-12\"}");
+        send(put("/api/days/2027-01-12/priorities"), "{\"taskIds\":[" + top + "]}").andExpect(status().isOk());
+
+        // Today (Tue 19 Jan): Monday's unfinished task can be carried forward; last week's can't from here.
+        mvc.perform(get("/api/days/2027-01-19"))
+                .andExpect(jsonPath("$.carryForward[*].title", hasItem("Sort old photos")))
+                .andExpect(jsonPath("$.carryForward[*].title", not(hasItem("Fix bike light"))));
+
+        // This week's view lists last week's unfinished other task as still pending, but not the activity or top 3.
+        mvc.perform(get("/api/weeks/2027-W03"))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", hasItem("Fix bike light")))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", not(hasItem("Water plants"))))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", not(hasItem("Tax return"))))
+                .andExpect(jsonPath("$.pendingFromEarlierWeeks[*].title", not(hasItem("Sort old photos"))));
     }
 }

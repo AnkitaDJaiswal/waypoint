@@ -71,10 +71,15 @@ class PlanningViewService {
         List<Task> inWeek = tasks.findByWeek(week);
         LocalDate today = today();
         // A week that is already over has nothing to decide about, so it shows no unfinished list.
-        List<TaskView> unfinished = ref.end().isBefore(today) ? List.of()
+        boolean over = ref.end().isBefore(today);
+        List<TaskView> unfinished = over ? List.of()
                 : TaskView.all(tasks.findUnfinishedPrioritiesBefore(today.toString()));
+        // Other tasks not finished by the end of their own week: still pending, until you move or finish them.
+        String thisMonday = Calendar.mondayOf(Calendar.weekOf(today)).toString();
+        List<TaskView> pending = over ? List.of()
+                : TaskView.all(tasks.findUnfinishedOtherTasks("0000-01-01", thisMonday));
         return new WeekView(ref, Calendar.monthOfWeek(week).toString(), TaskView.all(inWeek),
-                stillPresent(priorities.forWeek(week), inWeek), unfinished);
+                stillPresent(priorities.forWeek(week), inWeek), unfinished, pending);
     }
 
     /** The Today page (or any other day): its tasks, its top 3, the week's top 5, the rating and the note. */
@@ -85,8 +90,12 @@ class PlanningViewService {
         Map<Long, Task> weekById = inWeek.stream().collect(Collectors.toMap(Task::getId, Function.identity()));
         List<TaskView> weekTop = stillPresent(priorities.forWeek(week), inWeek).stream()
                 .map(weekById::get).map(TaskView::of).toList();
+        // Earlier days of this same week only: a task left from an earlier week shows as pending in the week view.
+        List<TaskView> carryForward = TaskView.all(
+                tasks.findUnfinishedOtherTasks(Calendar.mondayOf(week).toString(), date.toString()));
         return new DayView(date, week, date.equals(today()), TaskView.all(onDay),
-                stillPresent(priorities.forDay(date), onDay), weekTop, journal.ratingFor(date), journal.noteFor(date));
+                stillPresent(priorities.forDay(date), onDay), weekTop, journal.ratingFor(date), journal.noteFor(date),
+                carryForward);
     }
 
     /**

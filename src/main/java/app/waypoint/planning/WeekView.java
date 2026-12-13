@@ -13,5 +13,6 @@ import java.util.List;
  *                          they go next. Empty for a week that is already over.
  */
 record WeekView(WeekRef week, String month, List<TaskView> tasks, List<Long> priorities,
-        List<TaskView> unfinishedEarlier) {
+        List<TaskView> unfinishedEarlier,
+        List<TaskView> pendingFromEarlierWeeks) {
 }

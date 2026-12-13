@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, api, formatDate, formatLongDate, isActive, monthOfWeek, todayIso, type DayView, type Task } from '../../api';
+import { addDays, api, formatDate, formatLongDate, isActive, monthOfWeek, todayIso, weekdayShort, type DayView, type Task } from '../../api';
 import StatusProgress from '../../components/StatusProgress';
 import { useSortable } from '../../hooks/useSortable';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
@@ -52,6 +52,8 @@ export default function TodayPage() {
   // The day holds two kinds of things: planned tasks (Top 3 + Other Tasks) and day-to-day activities (own card).
   const others = visible(day.tasks.filter((t) => t.kind === 'TASK' && !day.priorities.includes(t.id)));
   const activities = visible(day.tasks.filter((t) => t.kind === 'ACTIVITY'));
+  // Only offer carry-forward for today or a later day, never back into the past.
+  const carryForward = date >= todayIso() ? visible(day.carryForward) : [];
   const roomInTop = top.length < 3;
   const topTitle = day.today ? "Today's Top 3 Priorities" : `Top 3 Priorities for ${formatDate(date)}`;
   const rate = (stars: number | null) => {
@@ -91,7 +93,7 @@ export default function TodayPage() {
   const toggle = (t: Task, done: boolean) => run(() => api.updateTask(t.id, { status: done ? 'DONE' : 'OPEN' }));
 
   const moves = (t: Task): TaskAction[] => [
-    { label: 'Move to Next Day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
+    { label: 'Carry Forward to Next Day', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: addDays(date, 1) })) },
     { label: 'Keep in This Week, No Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) },
     { label: 'Back to the Month’s Backlog List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
     // A goal's task stays a task, so only a stand-alone task can become an activity.
@@ -171,8 +173,19 @@ export default function TodayPage() {
         )}
       </div>
       <div className="panel accent-blue" {...sort.area('other', others.length)}>
-        <h2 className="card-title">Other Tasks {others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>}</h2>
+        <h2 className="card-title">Other Important Tasks (Flexible - If Time Permits) {others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>}</h2>
         {others.length === 0 && <p className="empty">No other tasks for this day.</p>}
+        {carryForward.length > 0 && (
+          <div className="suggest">
+            <span className="muted small" title="Not finished on an earlier day this week. Click one to carry it forward to this day.">Not done earlier this week:</span>
+            {carryForward.map((t) => (
+              <button key={t.id} className="chip-button" title={`Carry forward from ${weekdayShort(t.plannedDate!)} to this day`}
+                onClick={() => run(() => api.moveTask(t.id, { to: 'DAY', date }))}>
+                ↪ {t.title} <span className="muted">· {weekdayShort(t.plannedDate!)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {others.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'other', i)} className={`sortable ${sort.marker('other', i, others.length)}`}>
           <TaskItem

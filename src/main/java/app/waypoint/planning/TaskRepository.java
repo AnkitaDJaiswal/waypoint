@@ -67,4 +67,16 @@ interface TaskRepository extends JpaRepository<Task, Long> {
             and exists (select 1 from day_priority dp where dp.task_id = t.id and dp.day = t.planned_date)
             order by t.planned_date, t.id""", nativeQuery = true)
     List<Task> findUnfinishedPrioritiesBefore(String day);
+
+    /**
+     * Unfinished "other" tasks (not a top 3 on their day, and not a day-to-day activity) planned on a day from
+     * {@code from} up to the day before {@code before}. Nothing moves them: the Today page offers to carry them
+     * forward, and the week opened big lists the ones left over from earlier weeks as still pending.
+     */
+    @Query(value = """
+            select t.* from task t where t.planned_date >= :from and t.planned_date < :before
+            and t.status in ('OPEN', 'IN_PROGRESS') and t.kind = 'TASK'
+            and not exists (select 1 from day_priority dp where dp.task_id = t.id and dp.day = t.planned_date)
+            order by t.planned_date, t.day_order, t.id""", nativeQuery = true)
+    List<Task> findUnfinishedOtherTasks(String from, String before);
 }
