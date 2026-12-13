@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { weekDates, weekName, type Task, type WeekRef } from '../../../api';
 import DropZone from '../../../components/DropZone';
 
 /**
  * One week of the month: "Dec-Week-2 (#W50) 7 to 13 Dec" with an arrow to hide or show it, a teal bar,
  * "x of y done" on the right, and its tasks. Drop a task on it to plan it into this week.
+ * The ⤢ button (or the week's name) opens the week big, to plan it day by day.
  */
-export default function WeekCard({ week, tasks, total, done, isThisWeek, collapsed, onToggle, onDropTask, children, count, empty }: {
+export default function WeekCard({ week, tasks, total, done, isThisWeek, collapsed, onToggle, onOpen, onDropTask, children, count, empty }: {
   week: WeekRef;
   /** The tasks shown; total and done count every task of the week and drive the teal bar. */
   tasks: Task[];
@@ -20,6 +20,8 @@ export default function WeekCard({ week, tasks, total, done, isThisWeek, collaps
   isThisWeek: boolean;
   collapsed: boolean;
   onToggle: () => void;
+  /** Open this week big (Top 5 and the days Mon to Sun). */
+  onOpen: () => void;
   onDropTask: (id: number) => void;
   children: ReactNode;
 }) {
@@ -33,11 +35,13 @@ export default function WeekCard({ week, tasks, total, done, isThisWeek, collaps
           title={collapsed ? 'Show this week' : 'Hide this week'} aria-label={collapsed ? `Show ${weekName(week.week)}` : `Hide ${weekName(week.week)}`}>
           {collapsed ? '▸' : '▾'}
         </button>
-        <Link to={`/week?week=${week.week}`} className="week-card-name" title="Open this week">{weekName(week.week)}</Link>
+        <button type="button" className="week-card-name" onClick={onOpen} title="Open this week big, to plan it day by day">{weekName(week.week)}</button>
         <span className="muted small">{weekDates(week.week)}</span>
         {isThisWeek && <span className="badge">This Week</span>}
         <span className="week-card-count">
           {allDone ? <span className="all-done">✓ All Done 🎉</span> : (count ?? (total > 0 ? `${done} of ${total} done` : '')) && <span className="card-count">{count ?? `${done} of ${total} done`}</span>}
+          <button type="button" className="icon-button week-open" onClick={onOpen} title="Open this week big, to plan it day by day"
+            aria-label={`Open ${weekName(week.week)} big`}>⤢</button>
         </span>
       </div>
       {!collapsed && (

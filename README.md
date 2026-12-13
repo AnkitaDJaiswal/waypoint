@@ -34,7 +34,7 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 | Area | Features |
 | --- | --- |
 | **Goals** | Life areas (Health, Career, Money, Relationships, your own), yearly SMART goals with a number and a deadline, milestones, small step tasks, a progress log |
-| **Planning** | Month Planner (goals tab + backlog planning tab), a week board with your top 5, a Today page with your top 3 plus other tasks, drag to reorder, move tasks between days and weeks (nothing moves by itself) |
+| **Planning** | Month Planner (goals tab + backlog planning tab), each week opened big with its top 5 and days Mon to Sun, a Today page with your top 3 plus other tasks, drag to reorder, move tasks between days and weeks (nothing moves by itself) |
 | **Routines** | Pick routines each month, tick them off in a daily grid, see streaks |
 | **Reflection** | Rate your day (1 to 5 stars) and a one-line note, an app streak |
 | **Dashboard** | "Am I improving?": tasks done vs planned, top 5 completion, routines by life area, goal trend lines, weekly, monthly or quarterly |
@@ -45,9 +45,9 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 
 ## Screenshots
 
-| Today | Week |
+| Today | A week, opened big |
 | --- | --- |
-| [![Today page](docs/images/today.png)](docs/images/today.png) | [![Week page](docs/images/week.png)](docs/images/week.png) |
+| [![Today page](docs/images/today.png)](docs/images/today.png) | [![A week opened big in the Month Planner](docs/images/week.png)](docs/images/week.png) |
 | **Dashboard** | **Routines** |
 | [![Dashboard](docs/images/dashboard.png)](docs/images/dashboard.png) | [![Routines grid](docs/images/routines.png)](docs/images/routines.png) |
 | **Goal detail** | **Vision board** |

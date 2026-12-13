@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  addDays, addMonths, api, formatMonthLong, isoWeek, todayIso, weekDates, weekName,
+  addDays, addMonths, api, formatMonthLong, isoWeek, monthOfWeek, todayIso, weekDates, weekName,
   type MonthPlanView, type LifeArea, type Task,
 } from '../../api';
 import DropZone from '../../components/DropZone';
@@ -18,6 +18,7 @@ import RoutineDots from './month/RoutineDots';
 import TagPicker from './month/TagPicker';
 import UnfinishedPriorities, { fromWhen, topThreeOn } from './month/UnfinishedPriorities';
 import WeekCard from './month/WeekCard';
+import WeekFocus from './month/WeekFocus';
 
 type Tab = 'goals' | 'plan';
 /** Weeks you hid with the arrow are remembered in the browser (past weeks start hidden). */
@@ -38,7 +39,8 @@ const HIGHLIGHT_MS = 5000;
  *   Routines This Month (one third).
  * - Backlog Planning: unfinished priorities from earlier months, then the Backlog Tasks List (one third)
  *   beside the weeks (two thirds), where tasks are dragged onto a week. A planned task stays in the list,
- *   lightly yellow, so it can be dragged again; a ticked task stays too.
+ *   lightly yellow, so it can be dragged again; a ticked task stays too. The ⤢ on a week opens it big
+ *   (WeekFocus) to plan it day by day; this replaced the old Week Planner page.
  */
 export default function MonthPlannerPage() {
   const [params, setParams] = useSearchParams();
@@ -46,11 +48,14 @@ export default function MonthPlannerPage() {
   const thisMonth = today.slice(0, 7);
   const month = params.get('month') ?? thisMonth;
   const tab: Tab = params.get('tab') === 'plan' ? 'plan' : 'goals';
-  // Change the month or the tab while keeping the other one
-  const go = (next: { month?: string; tab?: Tab }) => {
+  /** The week opened big (?week=2026-W50), or null. It sits in the address so Back and bookmarks work. */
+  const openWeek = params.get('week');
+  // Change the month, the tab or the open week while keeping the others
+  const go = (next: { month?: string; tab?: Tab; week?: string | null }) => {
     const m = next.month ?? month;
     const t = next.tab ?? tab;
-    setParams({ ...(m === thisMonth ? {} : { month: m }), ...(t === 'plan' ? { tab: 'plan' } : {}) });
+    const w = next.week === undefined ? openWeek : next.week;
+    setParams({ ...(m === thisMonth ? {} : { month: m }), ...(t === 'plan' ? { tab: 'plan' } : {}), ...(w ? { week: w } : {}) });
   };
   const [topThreeOnly, setTopThreeOnly] = useState(false);
   const [view, setView] = useState<MonthPlanView | null>(null);
@@ -256,6 +261,7 @@ export default function MonthPlannerPage() {
                     isThisWeek={w.week === thisWeek}
                     collapsed={isHidden(w.week, w.end)}
                     onToggle={() => toggleWeek(w.week, w.end)}
+                    onOpen={() => go({ week: w.week })}
                     onDropTask={(id) => planInto({ id } as Task, w.week)}
                   >
                     {shown.map((t) => row(t, [tagButton(t)]))}
@@ -267,6 +273,14 @@ export default function MonthPlannerPage() {
         </>
       )}
 
+      {openWeek && (
+        <WeekFocus
+          week={openWeek}
+          // Stepping past the month's edge moves the Month Planner along too
+          onWeek={(w) => go({ week: w, month: monthOfWeek(w) })}
+          onClose={() => { go({ week: null }); load(); }}
+        />
+      )}
       {glance && <MonthGlance month={month} onClose={() => setGlance(false)} />}
       {tagging && (
         <TagPicker task={tagging} areas={areas} onClose={() => setTagging(null)}
