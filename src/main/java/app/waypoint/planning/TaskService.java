@@ -22,11 +22,13 @@ class TaskService {
 
     private final TaskRepository tasks;
     private final GoalsApi goals;
+    private final Priorities priorities;
     private final Clock clock;
 
-    TaskService(TaskRepository tasks, GoalsApi goals, Clock clock) {
+    TaskService(TaskRepository tasks, GoalsApi goals, Priorities priorities, Clock clock) {
         this.tasks = tasks;
         this.goals = goals;
+        this.priorities = priorities;
         this.clock = clock;
     }
 
@@ -41,9 +43,11 @@ class TaskService {
 
     /**
      * Creates a task. It goes onto {@code plannedDate} when one is given, otherwise into the month backlog
-     * ({@code planMonth}, or the current month when that is empty too).
+     * ({@code planMonth}, or the current month when that is empty too). A {@code kind} of ACTIVITY makes it a
+     * day-to-day activity, which needs a day.
      */
-    TaskView create(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
+    TaskView create(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate,
+            TaskKind kind) {
         requireTitle(title);
         int position = milestoneId == null ? 0 : (int) tasks.countByMilestoneId(milestoneId);
         String month = monthOrNull(planMonth);
@@ -54,11 +58,14 @@ class TaskService {
         if (plannedDate != null) {
             task.planForDay(plannedDate);
         }
+        if (kind != null) {
+            task.setKind(kind);
+        }
         return TaskView.of(tasks.save(task));
     }
 
     /** Changes only the fields that were sent; a field left out (null) stays as it is. */
-    TaskView update(long id, String title, String notes, TaskStatus status, String planMonth) {
+    TaskView update(long id, String title, String notes, TaskStatus status, String planMonth, TaskKind kind) {
         Task task = tasks.get(id);
         if (title != null) {
             requireTitle(title);
@@ -72,6 +79,13 @@ class TaskService {
         }
         if (planMonth != null) {
             task.setPlanMonth(monthOrNull(planMonth));
+        }
+        if (kind != null && kind != task.getKind()) {
+            task.setKind(kind);
+            // An activity is never a priority, so it leaves any week top 5 or day top 3 it was on.
+            if (task.isActivity()) {
+                priorities.keepOnlyIn(id, null, null);
+            }
         }
         return TaskView.of(task);
     }

@@ -50,6 +50,9 @@ class PriorityService {
     DayView setDayPriorities(LocalDate day, List<Long> taskIds) {
         List<Long> ids = withinLimit(taskIds, Priorities.DAY_LIMIT, "day");
         for (Long id : ids) {
+            if (tasks.get(id).isActivity()) {
+                throw new IllegalArgumentException("A day-to-day activity can't be a top 3 priority");
+            }
             if (!day.equals(tasks.get(id).getPlannedDate())) {
                 moves.toDay(id, day);
             }

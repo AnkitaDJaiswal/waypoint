@@ -44,6 +44,9 @@ class Task {
     private int dayOrder = END;
     /** The user's own monthly goal this task is a step of; null for other tasks. */
     private Long monthGoalId;
+    /** A planned task, or a day-to-day activity that lives only on its day (see {@link TaskKind}). */
+    @Enumerated(EnumType.STRING)
+    private TaskKind kind = TaskKind.TASK;
 
     /** The "last place" position for a task new to a day, so it shows at the bottom until you drag it. */
     static final int END = 1_000_000;
@@ -68,8 +71,25 @@ class Task {
     void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     void setMonthGoalId(Long monthGoalId) { this.monthGoalId = monthGoalId; }
 
+    /**
+     * Makes this a day-to-day activity or a planned task again. An activity must sit on a day, and a goal's step
+     * stays a task, so both of those are refused.
+     */
+    void setKind(TaskKind kind) {
+        if (kind == TaskKind.ACTIVITY && plannedDate == null) {
+            throw new IllegalArgumentException("Only a task planned on a day can become a day-to-day activity");
+        }
+        if (kind == TaskKind.ACTIVITY && (milestoneId != null || monthGoalId != null)) {
+            throw new IllegalArgumentException("A goal's task can't become a day-to-day activity");
+        }
+        this.kind = kind;
+    }
+
+    boolean isActivity() { return kind == TaskKind.ACTIVITY; }
+
     /** Plan into a week, keeping the day only if it falls in that week. */
     void planForWeek(String week) {
+        requireTask("go into a week");
         this.plannedWeek = week;
         if (plannedDate != null && !Calendar.weekOf(plannedDate).equals(week)) {
             this.plannedDate = null;
@@ -87,11 +107,13 @@ class Task {
 
     /** Take the task off its day but leave it in its week. */
     void unplanDay() {
+        requireTask("leave its day");
         this.plannedDate = null;
     }
 
     /** Back to the month backlog. A task from an earlier month moves to the current month. */
     void backToBacklog(String currentMonth) {
+        requireTask("go to the month list");
         this.plannedWeek = null;
         this.plannedDate = null;
         if (planMonth == null || planMonth.compareTo(currentMonth) < 0) {
@@ -124,9 +146,17 @@ class Task {
     LocalDate getDoneDate() { return doneDate; }
     int getSortOrder() { return sortOrder; }
     Long getMonthGoalId() { return monthGoalId; }
+    TaskKind getKind() { return kind; }
 
     int getDayOrder() { return dayOrder; }
 
     /** Its position on the Today page, as dragged. */
     void setDayOrder(int dayOrder) { this.dayOrder = dayOrder; }
+
+    /** Activities only ever move from day to day; this stops any other move with a clear message. */
+    private void requireTask(String move) {
+        if (isActivity()) {
+            throw new IllegalArgumentException("A day-to-day activity stays on a day, so it can't " + move);
+        }
+    }
 }

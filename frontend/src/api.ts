@@ -43,6 +43,9 @@ export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'DROPPED';
 
 /** Still needs work (to do or in progress). */
 export const isActive = (s: TaskStatus) => s === 'OPEN' || s === 'IN_PROGRESS';
+/** A planned task, or a small day-to-day activity (laundry, paying a bill) that stays on its day. */
+export type TaskKind = 'TASK' | 'ACTIVITY';
+
 export type Task = {
   id: number;
   title: string;
@@ -56,6 +59,8 @@ export type Task = {
   doneDate: string | null;
   /** The user's own monthly goal this task is a step of (null for other tasks). */
   monthGoalId: number | null;
+  /** TASK = planned work; ACTIVITY = a day-to-day activity that lives only on its day (Today page). */
+  kind: TaskKind;
 };
 
 export type WeekRef = { week: string; start: string; end: string };
@@ -186,9 +191,9 @@ export const api = {
 
   tasksForMilestones: (ids: number[]) =>
     ids.length === 0 ? Promise.resolve([] as Task[]) : call<Task[]>('GET', `/api/tasks?milestoneIds=${ids.join(',')}`),
-  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; planMonth?: string | null; plannedDate?: string | null }) =>
+  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; planMonth?: string | null; plannedDate?: string | null; kind?: TaskKind }) =>
     call<Task>('POST', '/api/tasks', task),
-  updateTask: (id: number, patch: { title?: string; status?: TaskStatus; planMonth?: string }) =>
+  updateTask: (id: number, patch: { title?: string; status?: TaskStatus; planMonth?: string; kind?: TaskKind }) =>
     call<Task>('PATCH', `/api/tasks/${id}`, patch),
   deleteTask: (id: number) => call<void>('DELETE', `/api/tasks/${id}`),
   moveTask: (id: number, move: Move) => call<Task>('POST', `/api/tasks/${id}/schedule`, move),
