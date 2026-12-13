@@ -8,6 +8,7 @@ import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../../hooks/task
 import { useSortable } from '../../../hooks/useSortable';
 import { useTaskContext } from '../../../hooks/useTaskContext';
 import AddPriority from '../AddPriority';
+import BacklogToggle from './BacklogToggle';
 
 /** Where a task sits after a drop: before the task shown at that index, or after the last one. */
 function placeAmong(full: number[], id: number, index: number): number[] {
@@ -19,20 +20,26 @@ function placeAmong(full: number[], id: number, index: number): number[] {
 }
 
 /**
- * In plain words: one week opened big, on top of the Month Planner (the ⤢ button on a week box).
- * It is where a week is planned day by day, so the old Week Planner page is no longer needed:
+ * In plain words: one week opened big, on top of the Month Planner (the "⤢ Open Week" button on a week card).
+ * It is where a week is planned day by day:
  *
- *   Dec-Week-2 (#W50)  7 to 13 Dec                ‹ ›  ✕
- *   [ Top 5 progress ]  [ Week progress ]
- *   [ Mon ][ Tue ][ Wed ][ Thu ][ Fri ][ Sat ][ Sun ]
- *   [ This Week, No Day Yet ]
- *   [ Top 5 Priorities ]  [ Top 3 not finished on earlier days ]
- *                         [ Other tasks still pending from earlier weeks ]
+ *   ☰  Dec-Week-2 (#W50)  7 to 13 Dec  This Week                 ‹ ›  ✕
+ *   [ Week Progress ███████░░░░ ]
+ *   [ Backlog    ] [ Top 5 Priorities ] [ Mon ] [ Tue ]
+ *   [ Tasks List ] [ no-day line      ] [ Wed ] [ Thu ]
+ *   [ (☰ hides)  ] [ red "still open" ] [ Fri ] [ Sat ]
+ *                                       [ Sun ]
  *
- * Drag a task between days, into the Top 5, or reorder it inside a day. Close with ✕ or Esc.
+ * Drag a task from the backlog onto a day or into the Top 5, between days, or up and down inside a day.
+ * Close with ✕ or Esc. See docs/specs/2026-12-backlog-planning-weeks.md.
  */
-export default function WeekFocus({ week, onWeek, onClose }: {
+export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart, onBacklogHidden, onWeek, onClose }: {
   week: string;
+  /** The month's Backlog Tasks List, shown on the left so its tasks can be dragged onto a day. */
+  backlog: Task[];
+  /** Whether the backlog starts hidden (the ☰ icon), and where to remember a change. */
+  backlogHidden: boolean;
+  onBacklogHidden: (hidden: boolean) => void;
   /** Step to another week (the ‹ › buttons). */
   onWeek: (week: string) => void;
   onClose: () => void;
@@ -41,6 +48,8 @@ export default function WeekFocus({ week, onWeek, onClose }: {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
+  const [backlogHidden, setBacklogHidden] = useState(hiddenAtStart);
+  const toggleBacklog = () => { setBacklogHidden(!backlogHidden); onBacklogHidden(!backlogHidden); };
   const context = useTaskContext([...(view?.tasks ?? []), ...(view?.unfinishedEarlier ?? []), ...(view?.pendingFromEarlierWeeks ?? [])]);
   const visible = useVisibleTasks();
   const dropTask = useRef<(id: number, list: string, index: number) => void>(() => undefined);
@@ -74,6 +83,7 @@ export default function WeekFocus({ week, onWeek, onClose }: {
   const head = (
     <div className="glance-head">
       <div className="week-focus-title">
+        <BacklogToggle hidden={backlogHidden} onToggle={toggleBacklog} />
         <h2>{weekName(week)}</h2>
         <span className="muted">{weekDates(week)}</span>
         {week === isoWeek(today) && <span className="badge">This Week</span>}
@@ -112,11 +122,16 @@ export default function WeekFocus({ week, onWeek, onClose }: {
     return { on, label: on ? 'Remove from Top 5' : 'Add to Top 5', toggle: () => setTop(on ? view.priorities.filter((id) => id !== t.id) : [...view.priorities, t.id]) };
   };
 
-  // Drag and drop: inside a day, between days, to "No Day Yet", and into the Top 5
+  // Drag and drop: from the backlog, inside a day, between days, to the no-day line, into the Top 5,
+  // and back onto the Backlog Tasks List
   dropTask.current = async (id, list, index) => {
     const task = view.tasks.find((t) => t.id === id) ?? view.unfinishedEarlier.find((t) => t.id === id)
-      ?? view.pendingFromEarlierWeeks.find((t) => t.id === id);
+      ?? view.pendingFromEarlierWeeks.find((t) => t.id === id) ?? backlog.find((t) => t.id === id);
     if (!task) return;
+    if (list === 'backlog') {
+      if (task.plannedWeek) await run(() => api.moveTask(id, { to: 'MONTH', month: view.month }));
+      return;
+    }
     if (list === 'top5') {
       const ids = placeAmong(top.map((t) => t.id), id, index);
       if (ids.length > 5) {
@@ -154,6 +169,7 @@ export default function WeekFocus({ week, onWeek, onClose }: {
         context={context}
         hideArea
         note={note}
+        number={list === 'top5' ? index + 1 : undefined}
         draggable
         dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
         onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
@@ -191,50 +207,77 @@ export default function WeekFocus({ week, onWeek, onClose }: {
 
   const noDay = listOf('none');
   const pending = visible(view.pendingFromEarlierWeeks);
+  const topDone = top.filter((t) => t.status === 'DONE').length;
+  const backlogTasks = visible(backlog);
+  const backlogPlanned = backlogTasks.filter((t) => t.plannedWeek).length;
+  const leftovers = (title: string, list: Task[], note: (t: Task) => string, help: string) => list.length > 0 && (
+    <div className="panel accent-red">
+      <h2 className="card-title"><span>{title}</span><span className="card-count">{list.length}</span></h2>
+      <p className="muted small">{help}</p>
+      {list.map((t) => (
+        <TaskItem
+          key={t.id}
+          task={t}
+          context={context}
+          hideArea
+          note={note(t)}
+          draggable
+          dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
+          onDelete={() => deleteTasks([t])}
+          onRename={(title) => run(() => api.updateTask(t.id, { title }))}
+          onStatus={(status) => run(() => api.updateTask(t.id, { status }))}
+          onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
+          actions={[
+            { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
+            { label: 'Back to the Backlog Tasks List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
+            { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+          ]}
+          onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
+        />
+      ))}
+    </div>
+  );
+
   return frame(
     <>
-      <div className="progress-card week-focus-progress">
-        <StatusProgress tasks={top} label="Top 5 Priorities" />
-        <StatusProgress tasks={tasks} label="Week Progress" />
-      </div>
+      <StatusProgress tasks={tasks} label="Week Progress" tone="teal" />
 
-      <div className="week-columns">
-        {days.map((d) => {
-          const dayTasks = listOf(d);
-          const done = dayTasks.filter((t) => t.status === 'DONE').length;
-          return (
-            <div key={d} className={`day-column drop-list ${sort.isOver(d) ? 'over' : ''} ${d === today ? 'is-today' : ''} ${d < today ? 'is-past' : ''}`}
-              aria-label={`Plan for ${d}`} {...sort.area(d, dayTasks.length)}>
-              <div className="day-column-head">
-                <Link to={d === today ? '/today' : `/today?date=${d}`} className="day-column-name" title="Open this day on the Today page">
-                  <b>{weekdayShort(d)}</b> <span>{formatDate(d)}</span>
-                </Link>
-                {d === today && <span className="badge">Today</span>}
-                {dayTasks.length > 0 && <span className="card-count">{done} of {dayTasks.length}</span>}
-              </div>
-              {dayTasks.length > 0 && <StatusProgress tasks={dayTasks} compact label={`${weekdayShort(d)} progress`} />}
-              {listItems(d)}
-              {adding === d ? addForm(d) : (
-                <button type="button" className="link-button add-link" onClick={() => startAdding(d)} title={`Add a task for ${weekdayShort(d)}`}>+ Add</button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <div className={`panel accent-blue drop-list no-day ${sort.isOver('none') ? 'over' : ''}`} {...sort.area('none', noDay.length)}>
-        <h2 className="card-title"><span>This Week, No Day Yet</span><span className="card-count">{noDay.length ? `${noDay.length} ${noDay.length === 1 ? 'task' : 'tasks'}` : ''}</span></h2>
-        {noDay.length === 0 && <p className="empty small">Drag a task here from a day to keep it in this week without a day.</p>}
-        <div className="no-day-list">{listItems('none')}</div>
-      </div>
+      <div className={`week-focus-body ${backlogHidden ? '' : 'with-backlog'}`}>
+        {!backlogHidden && (
+          <div className={`panel accent-blue week-focus-backlog drop-list ${sort.isOver('backlog') ? 'over' : ''}`} aria-label="Backlog Tasks List"
+            {...sort.area('backlog', backlogTasks.length)}>
+            <h2 className="card-title"><span>Backlog Tasks List</span><span className="card-count">{backlogTasks.length ? `${backlogPlanned}/${backlogTasks.length} Planned` : ''}</span></h2>
+            {backlogTasks.length === 0 && <p className="empty small">Nothing in this month’s backlog yet.</p>}
+            {backlogTasks.map((t, i) => (
+              <TaskItem
+                key={t.id}
+                task={t}
+                context={context}
+                hideArea
+                number={i + 1}
+                className={t.plannedWeek ? 'is-planned' : ''}
+                tip={t.plannedWeek ? `${t.title} · Planned into ${weekName(t.plannedWeek)}. Drag it onto a day.` : `${t.title} · Drag it onto a day.`}
+                draggable
+                dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
+                onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
+                onRename={(title) => run(() => api.updateTask(t.id, { title }))}
+                onDelete={() => deleteTasks([t])}
+              />
+            ))}
+            <p className="muted small">Drag a task onto a day or into the Top 5.</p>
+          </div>
+        )}
 
-      <div className={`week-focus-top ${view.unfinishedEarlier.length || pending.length ? 'two' : ''}`}>
-        <div className="panel accent-blue" {...sort.area('top5', top.length)}>
-          <div className="panel-head">
-            <h2 className="card-title"><span>Top 5 Priorities</span><span className="card-count">{top.length} of 5</span></h2>
+        <div className="week-focus-side">
+          <div className={`panel accent-blue drop-list ${sort.isOver('top5') ? 'over' : ''}`} {...sort.area('top5', top.length)}>
+            <h2 className="card-title"><span>Top 5 Priorities</span><span className="card-count">{top.length ? `${topDone} of ${top.length} done` : ''}</span></h2>
+            {top.length === 0 && <p className={`empty small drop-hint ${sort.dragId !== null ? 'active' : ''}`}>No priorities yet.</p>}
+            {top.map((t, i) => item(t, 'top5', i, top.length, t.plannedDate ? weekdayShort(t.plannedDate) : 'no day yet'))}
             {top.length < 5 && (
               <AddPriority
                 week={week}
                 month={view.month}
+                small
                 weekTasks={tasks.filter((t) => !view.priorities.includes(t.id) && isActive(t.status))}
                 onPick={(id) => setTop([...view.priorities, id])}
                 onCreate={(title) => run(async () => {
@@ -243,72 +286,48 @@ export default function WeekFocus({ week, onWeek, onClose }: {
                 })}
               />
             )}
+            <p className="muted small">Or click ☆ on any task. Drag to change the order.</p>
           </div>
-          {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Add up to five tasks that would make this week a success. You can also drag a task here.</p>}
-          {top.map((t, i) => item(t, 'top5', i, top.length, `#${i + 1} · ${t.plannedDate ? weekdayShort(t.plannedDate) : 'no day yet'}`))}
+
+          {noDay.length > 0 && (
+            <div className={`no-day-line drop-list ${sort.isOver('none') ? 'over' : ''}`} {...sort.area('none', noDay.length)}>
+              <p className="small"><b>{noDay.length} {noDay.length === 1 ? 'task has' : 'tasks have'} no day yet.</b> <span className="muted">Drag onto a day.</span></p>
+              {listItems('none')}
+            </div>
+          )}
+
+          {leftovers('Top 3 Not Finished on Earlier Days', view.unfinishedEarlier,
+            (t) => `was top 3 on ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`,
+            'These stay where they are until you decide. Drag one onto a day or into the Top 5.')}
+          {leftovers('Other Tasks Still Pending', pending,
+            (t) => `from ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`,
+            'Not finished in the week they were planned for. They stay until you decide: drag one onto a day, or use its menu.')}
         </div>
 
-        <div className="week-focus-side">
-        {view.unfinishedEarlier.length > 0 && (
-          <div className="panel accent-red">
-            <h2 className="card-title"><span>Top 3 Not Finished on Earlier Days</span><span className="card-count">{view.unfinishedEarlier.length}</span></h2>
-            <p className="muted small">These stay where they are until you decide. Drag one onto a day or into the Top 5.</p>
-            {view.unfinishedEarlier.map((t) => (
-              <TaskItem
-                key={t.id}
-                task={t}
-                context={context}
-                hideArea
-                note={`was top 3 on ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`}
-                draggable
-                dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
-                onDelete={() => deleteTasks([t])}
-                onRename={(title) => run(() => api.updateTask(t.id, { title }))}
-                onStatus={(status) => run(() => api.updateTask(t.id, { status }))}
-                onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
-                actions={[
-                  { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
-                  { label: 'Back to the Backlog Tasks List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-                  { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
-                ]}
-                onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
-              />
-            ))}
-          </div>
-        )}
-        {pending.length > 0 && (
-          <div className="panel accent-red">
-            <h2 className="card-title"><span>Other Tasks Still Pending</span><span className="card-count">{pending.length}</span></h2>
-            <p className="muted small">Not finished in the week they were planned for. They stay until you decide: drag one onto a day, or use its menu.</p>
-            {pending.map((t) => (
-              <TaskItem
-                key={t.id}
-                task={t}
-                context={context}
-                hideArea
-                note={`from ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`}
-                draggable
-                dragProps={{ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag }}
-                onDelete={() => deleteTasks([t])}
-                onRename={(title) => run(() => api.updateTask(t.id, { title }))}
-                onStatus={(status) => run(() => api.updateTask(t.id, { status }))}
-                onToggle={(d) => run(() => api.updateTask(t.id, { status: d ? 'DONE' : 'OPEN' }))}
-                actions={[
-                  { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
-                  { label: 'Back to the Backlog Tasks List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-                  { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
-                ]}
-                onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
-              />
-            ))}
-          </div>
-        )}
+        <div className="week-days">
+          {days.map((d) => {
+            const dayTasks = listOf(d);
+            const done = dayTasks.filter((t) => t.status === 'DONE').length;
+            return (
+              <div key={d} className={`day-box drop-list ${sort.isOver(d) ? 'over' : ''} ${d === today ? 'is-today' : ''} ${d < today ? 'is-past' : ''}`}
+                aria-label={`Plan for ${d}`} {...sort.area(d, dayTasks.length)}>
+                <div className="day-box-head">
+                  <Link to={d === today ? '/today' : `/today?date=${d}`} className="day-box-name" title="Open this day on the Today page">
+                    <b>{weekdayShort(d)}</b> <span>{formatDate(d)}</span>
+                  </Link>
+                  {d === today && <span className="badge">Today</span>}
+                  {dayTasks.length > 0 && <span className="card-count">{done} of {dayTasks.length} done</span>}
+                </div>
+                {dayTasks.length === 0 && <p className="empty small">Free day</p>}
+                {listItems(d)}
+                {adding === d ? addForm(d) : (
+                  <button type="button" className="link-button add-link" onClick={() => startAdding(d)} title={`Add a task for ${weekdayShort(d)}`}>+ Add</button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
-
-      <p className="muted small">
-        Drag tasks between days, into the Top 5, or up and down inside a day. Hover a task for quick buttons. Click a day’s name to open it on the Today page.
-      </p>
     </>,
   );
 }

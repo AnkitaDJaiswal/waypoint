@@ -14,10 +14,10 @@ import java.util.Map;
  * @param rating               the "How was your month?" stars (1 to 5), or null when not rated
  * @param note                 the optional one line about the month, or null
  * @param goals                the month's Top 3 Goals with their steps
- * @param weekTopThree         for each week, the tasks that were in a day's top 3 that week (for the
- *                             "Only Top 3 Priorities" switch)
+ * @param weekTopFive          for each week, its Top 5 priority task ids, first to last (for the
+ *                             "Only Top 5 Priorities" switch)
  */
 record MonthPlanView(String month, List<WeekRef> weeks, List<TaskView> tasks, List<TaskView> unfinishedPriorities,
         Integer rating, String note, List<MonthGoalService.MonthGoalView> goals,
-        Map<String, List<Long>> weekTopThree) {
+        Map<String, List<Long>> weekTopFive) {
 }

@@ -38,12 +38,6 @@ class Priorities {
                 day.toString());
     }
 
-    /** Every task that was in some day's top 3 during the given week (Monday to Sunday), each once. */
-    List<Long> dayPrioritiesInWeek(String week) {
-        LocalDate monday = Calendar.mondayOf(week);
-        return jdbc.queryForList("select distinct task_id from day_priority where day between ? and ? order by task_id",
-                Long.class, monday.toString(), monday.plusDays(6).toString());
-    }
 
     /** Replaces the week's list with these ids, in this order. */
     void setWeek(String week, List<Long> taskIds) {

@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, isActive, type Task } from '../../api';
 
-/** "+ Add Priority": pick a task from this week or the Month Planner, or type a new one. */
-export default function AddPriority({ week, month, weekTasks, onPick, onCreate }: {
+/**
+ * In plain words: the "+ Add Priority" button. Pick a task from this week or the Month Planner, or type a new one.
+ * The small version is a light button, used inside a week card.
+ */
+export default function AddPriority({ week, month, weekTasks, onPick, onCreate, small }: {
   week: string;
+  small?: boolean;
   month: string;
   weekTasks: Task[];
   onPick: (taskId: number) => void;
@@ -28,7 +32,7 @@ export default function AddPriority({ week, month, weekTasks, onPick, onCreate }
 
   return (
     <div className="add-priority" ref={box}>
-      <button className="primary" onClick={() => setOpen(!open)} aria-expanded={open}>+ Add Priority</button>
+      <button type="button" className={small ? 'add-priority-small' : 'primary'} title="Add a task to this week's Top 5" onClick={() => setOpen(!open)} aria-expanded={open}>+ Add Priority</button>
       {open && (
         <div className="picker" role="dialog" aria-label="Add a top 5 priority">
           <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onCreate(text.trim()); setText(''); setOpen(false); } }}>

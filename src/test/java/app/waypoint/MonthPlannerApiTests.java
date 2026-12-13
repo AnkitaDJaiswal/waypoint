@@ -235,21 +235,27 @@ class MonthPlannerApiTests {
     }
 
     @Test
-    void plannedAndDoneTasksStayInTheMonthAndTopThreeIsListedPerWeek() throws Exception {
+    void plannedAndDoneTasksStayInTheMonthAndTopFiveIsListedPerWeek() throws Exception {
         long planned = task("{\"title\":\"Gym x3\",\"planMonth\":\"2027-07\"}");
         long done = task("{\"title\":\"Pay insurance\",\"planMonth\":\"2027-07\"}");
-        long priority = task("{\"title\":\"Finish report\",\"plannedDate\":\"2027-07-14\"}");
+        long first = task("{\"title\":\"Finish report\",\"plannedDate\":\"2027-07-14\"}");
         send(post("/api/tasks/" + planned + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W28\"}").andExpect(status().isOk());
         send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
-        send(put("/api/days/2027-07-14/priorities"), "{\"taskIds\":[" + priority + "]}").andExpect(status().isOk());
+        // The week's Top 5, in this order: the report first, then the gym
+        send(put("/api/weeks/2027-W28/priorities"), "{\"taskIds\":[" + first + "," + planned + "]}").andExpect(status().isOk());
 
-        // Planned into a week, ticked done, or a day's top 3: all still belong to the month's list
+        // Planned into a week, ticked done, or a week priority: all still belong to the month's list
         mvc.perform(get("/api/months/2027-07"))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + planned + ")].plannedWeek").value(contains("2027-W28")))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + done + ")].status").value(contains("DONE")))
-                .andExpect(jsonPath("$.tasks[?(@.id == " + priority + ")]").exists())
-                // Only the task that was in a day's top 3 is listed for its week
-                .andExpect(jsonPath("$.weekTopThree['2027-W28']", contains((int) priority)))
-                .andExpect(jsonPath("$.weekTopThree['2027-W27']", hasSize(0)));
+                .andExpect(jsonPath("$.tasks[?(@.id == " + first + ")]").exists())
+                // Each week lists its Top 5 in priority order
+                .andExpect(jsonPath("$.weekTopFive['2027-W28']", contains((int) first, (int) planned)))
+                .andExpect(jsonPath("$.weekTopFive['2027-W27']", hasSize(0)));
+
+        // A task moved back to the backlog leaves its week's Top 5
+        send(post("/api/tasks/" + planned + "/schedule"), "{\"to\":\"MONTH\",\"month\":\"2027-07\"}").andExpect(status().isOk());
+        mvc.perform(get("/api/months/2027-07"))
+                .andExpect(jsonPath("$.weekTopFive['2027-W28']", contains((int) first)));
     }
 }

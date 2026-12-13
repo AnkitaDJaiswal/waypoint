@@ -90,8 +90,8 @@ export type MonthPlanView = {
   rating: number | null;
   note: string | null;
   goals: MonthGoal[];
-  /** For each week, the tasks that were in a day's Top 3 that week (for "Only Top 3 Priorities"). */
-  weekTopThree: Record<string, number[]>;
+  /** For each week, its Top 5 priority task ids, first to last (for "Only Top 5 Priorities"). */
+  weekTopFive: Record<string, number[]>;
 };
 /** Month at a Glance: every task planned into the month's weeks. */
 export type MonthCalendar = { month: string; weeks: WeekRef[]; tasks: Task[] };
