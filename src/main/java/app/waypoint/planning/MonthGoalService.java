@@ -85,8 +85,8 @@ class MonthGoalService {
             store.insert(month, null, milestoneId, existing.size() + 1);
             // Its tasks that aren't in any month (for example after it was taken off a month) join this month's backlog
             for (Task t : tasks.findMilestoneSteps(milestoneId)) {
-                if (t.getBacklogMonth() == null && t.getPlannedWeek() == null) {
-                    t.setBacklogMonth(month.toString());
+                if (t.getPlanMonth() == null && t.getPlannedWeek() == null) {
+                    t.setPlanMonth(month.toString());
                 }
             }
         } else {
@@ -125,7 +125,7 @@ class MonthGoalService {
         Row r = find(id);
         if (r.milestoneId() != null) {
             for (Task t : tasks.findMilestoneSteps(r.milestoneId())) {
-                if (r.month().equals(t.getBacklogMonth())) {
+                if (r.month().equals(t.getPlanMonth())) {
                     t.leaveMonth();
                     priorities.removeTaskFromWeeksOtherThan(t.getId(), null);
                     priorities.removeTaskFromDaysOtherThan(t.getId(), null);

@@ -26,8 +26,8 @@ class Task {
     private TaskStatus status = TaskStatus.OPEN;
     private Long milestoneId;
     private Long lifeAreaId;
-    /** The month whose backlog holds this task, as YYYY-MM. */
-    private String backlogMonth;
+    /** The month this task belongs to (its place on the Month Planner), as YYYY-MM. */
+    private String planMonth;
     /** The ISO week this task is planned into, such as 2027-W03. */
     private String plannedWeek;
     private LocalDate plannedDate;
@@ -43,17 +43,17 @@ class Task {
     protected Task() {
     }
 
-    Task(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, int sortOrder) {
+    Task(String title, Long milestoneId, Long lifeAreaId, String planMonth, int sortOrder) {
         this.title = title.strip();
         this.milestoneId = milestoneId;
         this.lifeAreaId = lifeAreaId;
-        this.backlogMonth = backlogMonth;
+        this.planMonth = planMonth;
         this.sortOrder = sortOrder;
     }
 
     void rename(String title) { this.title = title.strip(); }
     void setNotes(String notes) { this.notes = notes == null || notes.isBlank() ? null : notes.strip(); }
-    void setBacklogMonth(String month) { this.backlogMonth = month; }
+    void setPlanMonth(String month) { this.planMonth = month; }
     /** The task's tag: a life area, or null for no tag. */
     void setLifeAreaId(Long lifeAreaId) { this.lifeAreaId = lifeAreaId; }
     void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
@@ -65,15 +65,15 @@ class Task {
         if (plannedDate != null && !Calendar.weekOf(plannedDate).equals(week)) {
             this.plannedDate = null;
         }
-        this.backlogMonth = Calendar.monthOfWeek(week).toString();
+        this.planMonth = Calendar.monthOfWeek(week).toString();
     }
 
-    /** Plan onto a day; the week and backlog month follow the day. */
+    /** Plan onto a day; the week and plan month follow the day. */
     void planForDay(LocalDate day) {
         if (!day.equals(this.plannedDate)) this.dayOrder = END;
         this.plannedDate = day;
         this.plannedWeek = Calendar.weekOf(day);
-        this.backlogMonth = Calendar.monthOfWeek(plannedWeek).toString();
+        this.planMonth = Calendar.monthOfWeek(plannedWeek).toString();
     }
 
     /** Take the task off its day but leave it in its week. */
@@ -85,14 +85,14 @@ class Task {
     void backToBacklog(String currentMonth) {
         this.plannedWeek = null;
         this.plannedDate = null;
-        if (backlogMonth == null || backlogMonth.compareTo(currentMonth) < 0) {
-            this.backlogMonth = currentMonth;
+        if (planMonth == null || planMonth.compareTo(currentMonth) < 0) {
+            this.planMonth = currentMonth;
         }
     }
 
     /** Leaves its month entirely: no month, no week, no day. Used only when the user takes a linked goal off a month. */
     void leaveMonth() {
-        this.backlogMonth = null;
+        this.planMonth = null;
         this.plannedWeek = null;
         this.plannedDate = null;
     }
@@ -108,7 +108,7 @@ class Task {
     TaskStatus getStatus() { return status; }
     Long getMilestoneId() { return milestoneId; }
     Long getLifeAreaId() { return lifeAreaId; }
-    String getBacklogMonth() { return backlogMonth; }
+    String getPlanMonth() { return planMonth; }
     String getPlannedWeek() { return plannedWeek; }
     LocalDate getPlannedDate() { return plannedDate; }
     LocalDate getDoneDate() { return doneDate; }

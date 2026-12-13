@@ -18,7 +18,7 @@ public class PlanningApi {
      *
      * @return the new task's id
      */
-    public long createTask(String title, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
-        return tasks.create(title, null, lifeAreaId, backlogMonth, plannedDate).id();
+    public long createTask(String title, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
+        return tasks.create(title, null, lifeAreaId, planMonth, plannedDate).id();
     }
 }

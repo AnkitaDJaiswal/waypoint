@@ -64,7 +64,7 @@ public class InsightsService {
         int[] dropped = {0};
         jdbc.query("""
                 select id, title, life_area_id, planned_week, planned_date, done_date, status from task
-                where backlog_month = ? order by coalesce(planned_date, '9999'), id""",
+                where plan_month = ? order by coalesce(planned_date, '9999'), id""",
                 rs -> {
                     BoardTask t = new BoardTask(rs.getLong(1), rs.getString(2), rs.getObject(3) == null ? null : rs.getLong(3),
                             rs.getString(4), rs.getString(5), rs.getString(6));

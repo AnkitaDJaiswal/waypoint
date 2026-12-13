@@ -31,8 +31,10 @@ type Props = {
   quick?: QuickButton[];
   /** Hover text for the title, such as "Book check-up · Tag: Health". */
   tip?: string;
-  /** Hide the coloured life-area line on the left (the Month Backlog page doesn't show it). */
+  /** Hide the coloured life-area line on the left (the Month Planner doesn't show it). */
   hideArea?: boolean;
+  /** Show "1." "2." … before the checkbox, for a numbered list. */
+  number?: number;
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Dropped' };
@@ -57,7 +59,7 @@ export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?
 /** One task row: checkbox, title, where it comes from, status, and a small menu of moves. */
 export default function TaskItem({
   task, context, onToggle, actions = [], onPickDay, star, draggable, note, onRename, onStatus, dragProps, className = '',
-  onNextDay, onDelete, quick = [], tip, hideArea = false,
+  onNextDay, onDelete, quick = [], tip, hideArea = false, number,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -90,6 +92,7 @@ export default function TaskItem({
         dragProps?.onDragStart?.(e);
       }}
     >
+      {number !== undefined && <span className="task-number">{number}.</span>}
       {!hideArea && <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />}
       <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />
       <div className="task-text">

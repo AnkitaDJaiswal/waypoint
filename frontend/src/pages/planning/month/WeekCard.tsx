@@ -7,12 +7,16 @@ import DropZone from '../../../components/DropZone';
  * One week of the month: "Dec-Week-2 (#W50) 7 to 13 Dec" with an arrow to hide or show it, a teal bar,
  * "x of y done" on the right, and its tasks. Drop a task on it to plan it into this week.
  */
-export default function WeekCard({ week, tasks, total, done, isThisWeek, collapsed, onToggle, onDropTask, children }: {
+export default function WeekCard({ week, tasks, total, done, isThisWeek, collapsed, onToggle, onDropTask, children, count, empty }: {
   week: WeekRef;
-  /** The tasks shown (after the status filter); total and done count every task of the week. */
+  /** The tasks shown; total and done count every task of the week and drive the teal bar. */
   tasks: Task[];
   total: number;
   done: number;
+  /** The words on the right instead of "x of y done", for example "2 of 4 priorities done". */
+  count?: string;
+  /** What to say when no task is shown. */
+  empty?: string;
   isThisWeek: boolean;
   collapsed: boolean;
   onToggle: () => void;
@@ -33,13 +37,13 @@ export default function WeekCard({ week, tasks, total, done, isThisWeek, collaps
         <span className="muted small">{weekDates(week.week)}</span>
         {isThisWeek && <span className="badge">This Week</span>}
         <span className="week-card-count">
-          {allDone ? <span className="all-done">✓ All Done 🎉</span> : total > 0 && <span className="card-count">{done} of {total} done</span>}
+          {allDone ? <span className="all-done">✓ All Done 🎉</span> : (count ?? (total > 0 ? `${done} of ${total} done` : '')) && <span className="card-count">{count ?? `${done} of ${total} done`}</span>}
         </span>
       </div>
       {!collapsed && (
         <>
           {total > 0 && <span className="mini-bar" aria-hidden><i style={{ width: `${percent}%` }} /></span>}
-          {tasks.length === 0 && <p className="empty small">{total ? 'No tasks match.' : 'Drag tasks here'}</p>}
+          {tasks.length === 0 && <p className="empty small">{empty ?? 'Drag tasks here from the Backlog Tasks List.'}</p>}
           {children}
         </>
       )}

@@ -1,8 +1,8 @@
 // The main screens, in sidebar order. Each is filled in during the phase shown.
 export const SCREENS = [
   { path: '/today', label: 'Today', purpose: 'Top 3 priority tasks, other tasks and today’s routines.', phase: 2 },
-  { path: '/week', label: 'Week', purpose: 'This week’s sprint: top 5 priorities and planned tasks.', phase: 2 },
-  { path: '/backlog', label: 'Month Backlog', purpose: 'Every candidate task for the month, ready to drag into a week.', phase: 2 },
+  { path: '/week', label: 'Week Planner', purpose: 'This week’s sprint: top 5 priorities and planned tasks.', phase: 2 },
+  { path: '/month', label: 'Month Planner', purpose: 'Set the month’s top 3 goals, then plan its tasks into weeks.', phase: 2 },
   { path: '/routines', label: 'Routines', purpose: 'This month’s routines with a checkbox for each day.', phase: 3 },
   { path: '/goals', label: 'Annual Goals', purpose: 'Yearly SMART goals by life area, with milestones and tasks.', phase: 1 },
   { path: '/vision', label: 'Vision Board', purpose: 'Your board for the year, built from your goals.', phase: 5 },

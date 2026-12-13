@@ -356,7 +356,7 @@ function Board({ board, color }: { board: MonthBoard; color: (id: number | null)
           </div>
         ))}
       </div>
-      <p className="muted small">Move tasks between columns on the <Link to={`/backlog?month=${board.month}`}>Month backlog</Link> and Week pages.</p>
+      <p className="muted small">Move tasks between columns on the <Link to={`/month?month=${board.month}`}>Month Planner</Link> and Week pages.</p>
     </>
   );
 }

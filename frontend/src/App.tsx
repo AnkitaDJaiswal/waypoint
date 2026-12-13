@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import HoverTips from './components/HoverTips';
 import Sidebar from './components/Sidebar';
 import Settings from './pages/Settings';
@@ -7,13 +7,19 @@ import GoalsPage from './pages/goals/GoalsPage';
 import GoalDetailPage from './pages/goals/GoalDetailPage';
 import TodayPage from './pages/planning/TodayPage';
 import WeekPage from './pages/planning/WeekPage';
-import BacklogPage from './pages/planning/BacklogPage';
+import MonthPlannerPage from './pages/planning/MonthPlannerPage';
 import BrainDumpPage from './pages/braindump/BrainDumpPage';
 import RoutinesPage from './pages/routines/RoutinesPage';
 import DashboardPage from './pages/insights/DashboardPage';
 import VisionPage from './pages/vision/VisionPage';
 import Toasts from './components/Toast';
 import QuickCapture from './components/QuickCapture';
+
+/** The month page used to live at /backlog; old bookmarks still land on the Month Planner. */
+function OldMonthAddress() {
+  const { search } = useLocation();
+  return <Navigate to={`/month${search}`} replace />;
+}
 
 export default function App() {
   // After Undo or Redo, reload the page's data by mounting it afresh
@@ -31,7 +37,8 @@ export default function App() {
           <Route path="/" element={<Navigate to="/today" replace />} />
           <Route path="/today" element={<TodayPage />} />
           <Route path="/week" element={<WeekPage />} />
-          <Route path="/backlog" element={<BacklogPage />} />
+          <Route path="/month" element={<MonthPlannerPage />} />
+          <Route path="/backlog" element={<OldMonthAddress />} />
           <Route path="/braindump" element={<BrainDumpPage />} />
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/goals/:id" element={<GoalDetailPage />} />

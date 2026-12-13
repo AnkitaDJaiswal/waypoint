@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What other modules (the dashboard, the vision board, the month backlog) may read about goals. */
+/** What other modules (the dashboard, the vision board, the Month Planner) may read about goals. */
 @Component
 @Transactional(readOnly = true)
 public class GoalsApi {
@@ -31,7 +31,7 @@ public class GoalsApi {
     public record MilestoneRef(long id, String title, boolean done, long goalId, String goalTitle, long lifeAreaId) {
     }
 
-    /** An active annual goal and its milestones that are not done yet, to pick from on the Month Backlog. */
+    /** An active annual goal and its milestones that are not done yet, to pick from on the Month Planner. */
     public record OpenGoal(long id, String title, long lifeAreaId, List<MilestoneRef> openMilestones) {
     }
 

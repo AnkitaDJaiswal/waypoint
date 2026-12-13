@@ -31,21 +31,21 @@ class TasksController {
         return tasks.forMilestones(milestoneIds);
     }
 
-    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
+    record CreateRequest(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TaskView create(@RequestBody CreateRequest r) {
-        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.backlogMonth(), r.plannedDate());
+        return tasks.create(r.title(), r.milestoneId(), r.lifeAreaId(), r.planMonth(), r.plannedDate());
     }
 
-    record UpdateRequest(String title, String notes, TaskStatus status, String backlogMonth) {
+    record UpdateRequest(String title, String notes, TaskStatus status, String planMonth) {
     }
 
     @PatchMapping("/{id}")
     TaskView update(@PathVariable long id, @RequestBody UpdateRequest r) {
-        return tasks.update(id, r.title(), r.notes(), r.status(), r.backlogMonth());
+        return tasks.update(id, r.title(), r.notes(), r.status(), r.planMonth());
     }
 
     record TagRequest(Long lifeAreaId) {
