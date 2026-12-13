@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, isActive, type Task } from '../../api';
 
-/** "+ Add Priority": pick a task from this week or the month backlog, or type a new one. */
+/** "+ Add Priority": pick a task from this week or the Month Planner, or type a new one. */
 export default function AddPriority({ week, month, weekTasks, onPick, onCreate }: {
   week: string;
   month: string;
@@ -16,7 +16,7 @@ export default function AddPriority({ week, month, weekTasks, onPick, onCreate }
 
   useEffect(() => {
     if (!open) return;
-    api.backlog(month).then((b) => setBacklog(b.tasks.filter((t) => !t.plannedWeek && isActive(t.status)))).catch(() => undefined);
+    api.monthPlan(month).then((b) => setBacklog(b.tasks.filter((t) => !t.plannedWeek && isActive(t.status)))).catch(() => undefined);
     const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
@@ -38,7 +38,7 @@ export default function AddPriority({ week, month, weekTasks, onPick, onCreate }
           <div className="picker-group">This week</div>
           {weekTasks.filter(match).length === 0 && <div className="picker-empty">Nothing else planned this week</div>}
           {weekTasks.filter(match).map((t) => <button key={t.id} className="picker-item" onClick={() => pick(t.id)}>{t.title}</button>)}
-          <div className="picker-group">Month backlog</div>
+          <div className="picker-group">Month’s Backlog List</div>
           {backlog.filter(match).length === 0 && <div className="picker-empty">No unplanned backlog tasks</div>}
           {backlog.filter(match).map((t) => <button key={t.id} className="picker-item" onClick={() => pick(t.id)}>{t.title}</button>)}
         </div>

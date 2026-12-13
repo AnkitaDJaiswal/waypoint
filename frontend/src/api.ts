@@ -50,7 +50,7 @@ export type Task = {
   status: TaskStatus;
   milestoneId: number | null;
   lifeAreaId: number | null;
-  backlogMonth: string | null;
+  planMonth: string | null;
   plannedWeek: string | null;
   plannedDate: string | null;
   doneDate: string | null;
@@ -75,8 +75,8 @@ export type MonthGoal = {
   done: number;
   total: number;
 };
-/** The Month Backlog page. unfinishedPriorities: top 3 tasks from earlier months that were never finished. */
-export type BacklogView = {
+/** The Month Planner page. unfinishedPriorities: top 3 tasks from earlier months that were never finished. */
+export type MonthPlanView = {
   month: string;
   weeks: WeekRef[];
   tasks: Task[];
@@ -85,6 +85,8 @@ export type BacklogView = {
   rating: number | null;
   note: string | null;
   goals: MonthGoal[];
+  /** For each week, the tasks that were in a day's Top 3 that week (for "Only Top 3 Priorities"). */
+  weekTopThree: Record<string, number[]>;
 };
 /** Month at a Glance: every task planned into the month's weeks. */
 export type MonthCalendar = { month: string; weeks: WeekRef[]; tasks: Task[] };
@@ -184,20 +186,20 @@ export const api = {
 
   tasksForMilestones: (ids: number[]) =>
     ids.length === 0 ? Promise.resolve([] as Task[]) : call<Task[]>('GET', `/api/tasks?milestoneIds=${ids.join(',')}`),
-  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; backlogMonth?: string | null; plannedDate?: string | null }) =>
+  createTask: (task: { title: string; milestoneId?: number; lifeAreaId?: number | null; planMonth?: string | null; plannedDate?: string | null }) =>
     call<Task>('POST', '/api/tasks', task),
-  updateTask: (id: number, patch: { title?: string; status?: TaskStatus; backlogMonth?: string }) =>
+  updateTask: (id: number, patch: { title?: string; status?: TaskStatus; planMonth?: string }) =>
     call<Task>('PATCH', `/api/tasks/${id}`, patch),
   deleteTask: (id: number) => call<void>('DELETE', `/api/tasks/${id}`),
   moveTask: (id: number, move: Move) => call<Task>('POST', `/api/tasks/${id}/schedule`, move),
   milestoneContext: (ids: number[]) =>
     ids.length === 0 ? Promise.resolve([] as MilestoneContext[]) : call<MilestoneContext[]>('GET', `/api/milestones/context?ids=${ids.join(',')}`),
 
-  backlog: (month: string) => call<BacklogView>('GET', `/api/backlog/${month}`),
+  monthPlan: (month: string) => call<MonthPlanView>('GET', `/api/months/${month}`),
   monthCalendar: (month: string) => call<MonthCalendar>('GET', `/api/months/${month}/calendar`),
-  rateMonth: (month: string, stars: number | null) => call<BacklogView>('PUT', `/api/months/${month}/rating`, { stars }),
-  noteMonth: (month: string, text: string) => call<BacklogView>('PUT', `/api/months/${month}/note`, { text }),
-  bringUnfinished: (month: string) => call<BacklogView>('POST', `/api/months/${month}/bring-unfinished`),
+  rateMonth: (month: string, stars: number | null) => call<MonthPlanView>('PUT', `/api/months/${month}/rating`, { stars }),
+  noteMonth: (month: string, text: string) => call<MonthPlanView>('PUT', `/api/months/${month}/note`, { text }),
+  bringUnfinished: (month: string) => call<MonthPlanView>('POST', `/api/months/${month}/bring-unfinished`),
   tagTask: (id: number, lifeAreaId: number | null) => call<Task>('PUT', `/api/tasks/${id}/life-area`, { lifeAreaId }),
   addMonthGoal: (month: string, goal: { title?: string; milestoneId?: number }) => call<MonthGoal[]>('POST', `/api/months/${month}/goals`, goal),
   orderMonthGoals: (month: string, ids: number[]) => call<MonthGoal[]>('PUT', `/api/months/${month}/goals/order`, { ids }),
@@ -223,7 +225,7 @@ export const api = {
   capture: (text: string) => call<BrainDumpEntry>('POST', '/api/braindump', { text }),
   brainDumpOn: (date: string) => call<BrainDumpEntry[]>('GET', `/api/braindump/day/${date}`),
   editEntry: (id: number, text: string) => call<BrainDumpEntry>('PATCH', `/api/braindump/${id}`, { text }),
-  entryToTask: (id: number, task: { title: string; lifeAreaId?: number | null; backlogMonth?: string | null; plannedDate?: string | null }) =>
+  entryToTask: (id: number, task: { title: string; lifeAreaId?: number | null; planMonth?: string | null; plannedDate?: string | null }) =>
     call<BrainDumpEntry>('POST', `/api/braindump/${id}/to-task`, task),
   entryToGoal: (id: number, goalId: number) => call<BrainDumpEntry>('POST', `/api/braindump/${id}/to-goal`, { goalId }),
   entryAsNote: (id: number) => call<BrainDumpEntry>('POST', `/api/braindump/${id}/note`),
@@ -472,7 +474,7 @@ export type BrainDumpSuggestion = {
   lifeAreaId: number | null;
   when: 'TODAY' | 'THIS_MONTH' | 'NEXT_MONTH' | null;
   plannedDate: string | null;
-  backlogMonth: string | null;
+  planMonth: string | null;
   reason: string | null;
 };
 export type Top3Suggestion = { picks: { taskId: number; title: string; reason: string | null }[]; note: string | null };

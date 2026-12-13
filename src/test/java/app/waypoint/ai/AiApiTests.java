@@ -271,19 +271,19 @@ class AiApiTests {
         mvc.perform(post("/api/ai/braindump/" + id))
                 .andExpect(jsonPath("$.kind").value("TASK"))
                 .andExpect(jsonPath("$.lifeAreaId").value(1))
-                .andExpect(jsonPath("$.backlogMonth").value("2027-03"))
+                .andExpect(jsonPath("$.planMonth").value("2027-03"))
                 .andExpect(jsonPath("$.plannedDate").value(nullValue()));
 
         fake.next = new AiService.BrainDumpAnswer("TASK", "Book dentist", "Hobbies", "whenever", "");
         mvc.perform(post("/api/ai/braindump/" + id))
                 .andExpect(jsonPath("$.lifeAreaId").value(nullValue()))
                 .andExpect(jsonPath("$.when").value("THIS_MONTH"))
-                .andExpect(jsonPath("$.backlogMonth").value("2027-02"));
+                .andExpect(jsonPath("$.planMonth").value("2027-02"));
 
         fake.next = new AiService.BrainDumpAnswer("GOAL", "Get healthy teeth", "Health", "", "Bigger outcome.");
         mvc.perform(post("/api/ai/braindump/" + id))
                 .andExpect(jsonPath("$.kind").value("GOAL"))
-                .andExpect(jsonPath("$.backlogMonth").value(nullValue()));
+                .andExpect(jsonPath("$.planMonth").value(nullValue()));
 
         // Nothing was changed: the entry is still in the inbox until accepted on screen
         mvc.perform(get("/api/braindump?view=inbox")).andExpect(jsonPath("$[?(@.id == " + id + ")].status", contains("NEW")));
@@ -298,7 +298,7 @@ class AiApiTests {
         send(put("/api/days/2027-02-08/priorities"), "{\"taskIds\":[" + b + "]}");
         long unplanned = task("{\"title\":\"Moved back\",\"plannedDate\":\"2027-02-10\"}");
         send(post("/api/tasks/" + unplanned + "/schedule"), "{\"to\":\"BACKLOG\"}");
-        long far = task("{\"title\":\"Next month\",\"backlogMonth\":\"2027-03\"}");
+        long far = task("{\"title\":\"Next month\",\"planMonth\":\"2027-03\"}");
 
         fake.next = new AiService.Top3Answer(List.of(new AiService.PickAnswer(b, "Slipping"),
                 new AiService.PickAnswer(far, "Not a candidate"), new AiService.PickAnswer(b, "Duplicate"),

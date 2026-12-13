@@ -6,7 +6,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57)
 
-**A private, local-only life planner.** Waypoint connects yearly SMART goals to milestones, a monthly backlog, weekly priorities and a daily page of checkboxes. It tracks monthly routines and shows, week by week, whether you are improving. About five minutes in the morning and five in the evening.
+**A private, local-only life planner.** Waypoint connects yearly SMART goals to milestones, a Month Planner (monthly goals and backlog), weekly priorities and a daily page of checkboxes. It tracks monthly routines and shows, week by week, whether you are improving. About five minutes in the morning and five in the evening.
 
 Everything runs on your own computer: no accounts, no cloud sync, no telemetry. The optional AI helpers use a small model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
 
@@ -34,7 +34,7 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 | Area | Features |
 | --- | --- |
 | **Goals** | Life areas (Health, Career, Money, Relationships, your own), yearly SMART goals with a number and a deadline, milestones, small step tasks, a progress log |
-| **Planning** | Month backlog, a week board with your top 5, a Today page with your top 3 plus other tasks, drag to reorder, move tasks between days and weeks (nothing moves by itself) |
+| **Planning** | Month Planner (goals tab + backlog planning tab), a week board with your top 5, a Today page with your top 3 plus other tasks, drag to reorder, move tasks between days and weeks (nothing moves by itself) |
 | **Routines** | Pick routines each month, tick them off in a daily grid, see streaks |
 | **Reflection** | Rate your day (1 to 5 stars) and a one-line note, an app streak |
 | **Dashboard** | "Am I improving?": tasks done vs planned, top 5 completion, routines by life area, goal trend lines, weekly, monthly or quarterly |

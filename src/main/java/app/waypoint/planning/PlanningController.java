@@ -36,10 +36,10 @@ class PlanningController {
 
     // --- the month ---
 
-    /** Month Backlog page: {@code GET /api/backlog/2027-01}. */
-    @GetMapping("/backlog/{month}")
-    BacklogView backlog(@PathVariable String month) {
-        return views.backlog(month);
+    /** Month Planner page: {@code GET /api/months/2027-01}. */
+    @GetMapping("/months/{month}")
+    MonthPlanView monthPlan(@PathVariable String month) {
+        return views.monthPlan(month);
     }
 
     /** Month at a Glance: {@code GET /api/months/2027-01/calendar}. */
@@ -49,20 +49,20 @@ class PlanningController {
     }
 
     @PutMapping("/months/{month}/rating")
-    BacklogView rateMonth(@PathVariable String month, @RequestBody RatingRequest r) {
+    MonthPlanView rateMonth(@PathVariable String month, @RequestBody RatingRequest r) {
         return reflections.rateMonth(month, r.stars());
     }
 
     @PutMapping("/months/{month}/note")
-    BacklogView noteMonth(@PathVariable String month, @RequestBody NoteRequest r) {
+    MonthPlanView noteMonth(@PathVariable String month, @RequestBody NoteRequest r) {
         return reflections.noteMonth(month, r.text());
     }
 
     /** "Bring All": unfinished top 3 tasks from earlier months move into this month's backlog. */
     @PostMapping("/months/{month}/bring-unfinished")
-    BacklogView bringUnfinished(@PathVariable String month) {
+    MonthPlanView bringUnfinished(@PathVariable String month) {
         moves.bringUnfinishedInto(month);
-        return views.backlog(month);
+        return views.monthPlan(month);
     }
 
     // --- the week and the day ---

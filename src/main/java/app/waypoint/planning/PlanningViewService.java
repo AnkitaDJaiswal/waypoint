@@ -3,6 +3,7 @@ package app.waypoint.planning;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * In plain words: the page builder. It gathers what the Month Backlog, Month at a Glance, Week and Today pages
+ * In plain words: the page builder. It gathers what the Month Planner, Month at a Glance, Week and Today pages
  * need (tasks, priorities, goals, ratings and notes) and packs each into one reply. It only <em>reads</em> and
  * never changes anything, which is why the whole class is read-only.
  */
@@ -38,19 +39,21 @@ class PlanningViewService {
     }
 
     /**
-     * The Month Backlog page: a month's tasks and weeks, its Top 3 Goals, its rating and note, and unfinished
-     * top 3 tasks from earlier months.
+     * The Month Planner page: a month's tasks and weeks, its Top 3 Goals, its rating and note, and unfinished
+     * top 3 tasks from earlier months, plus which tasks were in a day's top 3 each week.
      */
-    BacklogView backlog(String monthText) {
+    MonthPlanView monthPlan(String monthText) {
         YearMonth month = Calendar.parseMonth(monthText);
         // A month that is already over has nothing to decide about, so it shows no unfinished list.
         boolean pastMonth = month.isBefore(YearMonth.from(today()));
         List<TaskView> unfinished = pastMonth ? List.of()
                 : TaskView.all(tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString()));
-        return new BacklogView(month.toString(),
-                Calendar.weeksOfMonth(month).stream().map(WeekRef::of).toList(),
-                TaskView.all(tasks.findBacklog(month.toString())), unfinished,
-                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month));
+        List<String> weeks = Calendar.weeksOfMonth(month);
+        Map<String, List<Long>> weekTopThree = new LinkedHashMap<>();
+        weeks.forEach(w -> weekTopThree.put(w, priorities.dayPrioritiesInWeek(w)));
+        return new MonthPlanView(month.toString(), weeks.stream().map(WeekRef::of).toList(),
+                TaskView.all(tasks.findMonthTasks(month.toString())), unfinished,
+                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopThree);
     }
 
     /** Month at a Glance: every task planned into one of the month's weeks. */

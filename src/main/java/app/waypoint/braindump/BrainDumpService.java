@@ -70,10 +70,10 @@ class BrainDumpService {
         return EntryView.of(e);
     }
 
-    EntryView toTask(long id, String title, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
+    EntryView toTask(long id, String title, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
         BrainDumpEntry e = find(id);
         String taskTitle = title == null || title.isBlank() ? e.getText() : title;
-        long taskId = planning.createTask(taskTitle, lifeAreaId, backlogMonth, plannedDate);
+        long taskId = planning.createTask(taskTitle, lifeAreaId, planMonth, plannedDate);
         e.resolve(EntryStatus.TASK, taskId, null, today());
         return EntryView.of(e);
     }

@@ -79,7 +79,7 @@ class AiService {
     // --- what the screens get back ---
 
     record BrainDumpSuggestion(String kind, String title, Long lifeAreaId, String when, String plannedDate,
-            String backlogMonth, String reason) {
+            String planMonth, String reason) {
     }
 
     record Pick(long taskId, String title, String reason) {
@@ -249,20 +249,20 @@ class AiService {
                 .findFirst().orElse(null);
         String when = null;
         String plannedDate = null;
-        String backlogMonth = null;
+        String planMonth = null;
         if (kind.equals("TASK")) {
             when = upper(a.when());
             switch (when) {
                 case "TODAY" -> plannedDate = today.toString();
-                case "NEXT_MONTH" -> backlogMonth = YearMonth.from(today).plusMonths(1).toString();
+                case "NEXT_MONTH" -> planMonth = YearMonth.from(today).plusMonths(1).toString();
                 default -> {
                     when = "THIS_MONTH";
-                    backlogMonth = YearMonth.from(today).toString();
+                    planMonth = YearMonth.from(today).toString();
                 }
             }
         }
         return new BrainDumpSuggestion(kind, nonBlank(a.title(), texts.get(0).strip()), areaId, when, plannedDate,
-                backlogMonth, a.reason());
+                planMonth, a.reason());
     }
 
     // ---------- 3. Today's top 3 ----------

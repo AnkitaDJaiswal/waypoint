@@ -41,12 +41,12 @@ class TaskService {
 
     /**
      * Creates a task. It goes onto {@code plannedDate} when one is given, otherwise into the month backlog
-     * ({@code backlogMonth}, or the current month when that is empty too).
+     * ({@code planMonth}, or the current month when that is empty too).
      */
-    TaskView create(String title, Long milestoneId, Long lifeAreaId, String backlogMonth, LocalDate plannedDate) {
+    TaskView create(String title, Long milestoneId, Long lifeAreaId, String planMonth, LocalDate plannedDate) {
         requireTitle(title);
         int position = milestoneId == null ? 0 : (int) tasks.countByMilestoneId(milestoneId);
-        String month = monthOrNull(backlogMonth);
+        String month = monthOrNull(planMonth);
         if (month == null && plannedDate == null) {
             month = YearMonth.now(clock).toString();
         }
@@ -58,7 +58,7 @@ class TaskService {
     }
 
     /** Changes only the fields that were sent; a field left out (null) stays as it is. */
-    TaskView update(long id, String title, String notes, TaskStatus status, String backlogMonth) {
+    TaskView update(long id, String title, String notes, TaskStatus status, String planMonth) {
         Task task = tasks.get(id);
         if (title != null) {
             requireTitle(title);
@@ -70,8 +70,8 @@ class TaskService {
         if (status != null) {
             task.setStatus(status, LocalDate.now(clock));
         }
-        if (backlogMonth != null) {
-            task.setBacklogMonth(monthOrNull(backlogMonth));
+        if (planMonth != null) {
+            task.setPlanMonth(monthOrNull(planMonth));
         }
         return TaskView.of(task);
     }

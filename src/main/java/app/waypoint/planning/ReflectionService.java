@@ -42,17 +42,17 @@ class ReflectionService {
     }
 
     /** Rates a month from 1 to 5 stars, or clears the rating when {@code stars} is null. */
-    BacklogView rateMonth(String monthText, Integer stars) {
+    MonthPlanView rateMonth(String monthText, Integer stars) {
         YearMonth month = startedMonth(monthText, "You can rate a month once it has started");
         months.setRating(month, stars);
-        return views.backlog(month.toString());
+        return views.monthPlan(month.toString());
     }
 
     /** Saves the one line about a month; blank text clears it. */
-    BacklogView noteMonth(String monthText, String text) {
+    MonthPlanView noteMonth(String monthText, String text) {
         YearMonth month = startedMonth(monthText, "You can write about a month once it has started");
         months.setNote(month, text);
-        return views.backlog(month.toString());
+        return views.monthPlan(month.toString());
     }
 
     private void requireStarted(LocalDate day, String message) {

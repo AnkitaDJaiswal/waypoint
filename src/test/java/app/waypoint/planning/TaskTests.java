@@ -17,18 +17,18 @@ class TaskTests {
         Task task = inBacklog("2027-01");
         task.planForDay(LocalDate.of(2027, 2, 2));
         assertThat(task.getPlannedWeek()).isEqualTo("2027-W05");
-        assertThat(task.getBacklogMonth()).isEqualTo("2027-02");
+        assertThat(task.getPlanMonth()).isEqualTo("2027-02");
     }
 
     @Test
     void aWeekThatCrossesMonthsGivesTheMonthOfItsThursday() {
         Task task = inBacklog("2027-01");
         task.planForDay(LocalDate.of(2027, 2, 1)); // Monday 1 Feb; that week's Thursday is 4 Feb
-        assertThat(task.getBacklogMonth()).isEqualTo("2027-02");
+        assertThat(task.getPlanMonth()).isEqualTo("2027-02");
         Task early = inBacklog("2027-01");
         early.planForDay(LocalDate.of(2026, 12, 31)); // Thursday 31 Dec 2026, in ISO week 2026-W53
         assertThat(early.getPlannedWeek()).isEqualTo("2026-W53");
-        assertThat(early.getBacklogMonth()).isEqualTo("2026-12");
+        assertThat(early.getPlanMonth()).isEqualTo("2026-12");
     }
 
     @Test
@@ -55,7 +55,7 @@ class TaskTests {
         task.backToBacklog("2027-01");
         assertThat(task.getPlannedWeek()).isNull();
         assertThat(task.getPlannedDate()).isNull();
-        assertThat(task.getBacklogMonth()).isEqualTo("2027-01");
+        assertThat(task.getPlanMonth()).isEqualTo("2027-01");
     }
 
     @Test

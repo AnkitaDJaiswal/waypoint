@@ -11,11 +11,11 @@ import java.util.List;
  * the screens.
  */
 record TaskView(Long id, String title, String notes, TaskStatus status, Long milestoneId, Long lifeAreaId,
-        String backlogMonth, String plannedWeek, LocalDate plannedDate, LocalDate doneDate, Long monthGoalId) {
+        String planMonth, String plannedWeek, LocalDate plannedDate, LocalDate doneDate, Long monthGoalId) {
 
     static TaskView of(Task t) {
         return new TaskView(t.getId(), t.getTitle(), t.getNotes(), t.getStatus(), t.getMilestoneId(),
-                t.getLifeAreaId(), t.getBacklogMonth(), t.getPlannedWeek(), t.getPlannedDate(), t.getDoneDate(), t.getMonthGoalId());
+                t.getLifeAreaId(), t.getPlanMonth(), t.getPlannedWeek(), t.getPlannedDate(), t.getDoneDate(), t.getMonthGoalId());
     }
 
     static List<TaskView> all(List<Task> tasks) {

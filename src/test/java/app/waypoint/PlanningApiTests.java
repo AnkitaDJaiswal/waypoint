@@ -73,11 +73,11 @@ class PlanningApiTests {
 
     @Test
     void backlogToWeekToDayWithPriorities() throws Exception {
-        long a = task("{\"title\":\"Book dentist\",\"backlogMonth\":\"2027-01\"}");
-        long b = task("{\"title\":\"Run 5 km\",\"backlogMonth\":\"2027-01\"}");
-        long c = task("{\"title\":\"Read chapter 3\",\"backlogMonth\":\"2027-01\"}");
+        long a = task("{\"title\":\"Book dentist\",\"planMonth\":\"2027-01\"}");
+        long b = task("{\"title\":\"Run 5 km\",\"planMonth\":\"2027-01\"}");
+        long c = task("{\"title\":\"Read chapter 3\",\"planMonth\":\"2027-01\"}");
 
-        mvc.perform(get("/api/backlog/2027-01"))
+        mvc.perform(get("/api/months/2027-01"))
                 .andExpect(jsonPath("$.weeks", hasSize(4)))
                 .andExpect(jsonPath("$.weeks[0].week").value("2027-W01"))
                 .andExpect(jsonPath("$.tasks[?(@.id == " + a + ")]").exists())
@@ -233,8 +233,8 @@ class PlanningApiTests {
 
     @Test
     void choosingPrioritiesMovesTasksAndKeepsListsTidy() throws Exception {
-        long backlog = task("{\"title\":\"Plan trip\",\"backlogMonth\":\"2027-01\"}");
-        long weekTask = task("{\"title\":\"Tidy desk\",\"backlogMonth\":\"2027-01\"}");
+        long backlog = task("{\"title\":\"Plan trip\",\"planMonth\":\"2027-01\"}");
+        long weekTask = task("{\"title\":\"Tidy desk\",\"planMonth\":\"2027-01\"}");
 
         // Picking a backlog task as a top 3 puts it on that day, in that week and month
         send(put("/api/days/2027-01-19/priorities"), "{\"taskIds\":[" + backlog + "]}")
@@ -256,7 +256,7 @@ class PlanningApiTests {
 
     @Test
     void mistakesGetAClearMessage() throws Exception {
-        long a = task("{\"title\":\"A\",\"backlogMonth\":\"2027-01\"}");
+        long a = task("{\"title\":\"A\",\"planMonth\":\"2027-01\"}");
         send(put("/api/days/2027-01-19/priorities"), "{\"taskIds\":[1,2,3,4]}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Pick at most 3 priorities for a day"));
@@ -271,8 +271,8 @@ class PlanningApiTests {
         send(post("/api/tasks/999999/schedule"), "{\"to\":\"BACKLOG\"}")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Task 999999 not found"));
-        mvc.perform(get("/api/backlog/January")).andExpect(status().isBadRequest())
+        mvc.perform(get("/api/months/January")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Month must look like 2027-01"));
-        send(post("/api/tasks"), "{\"title\":\"B\",\"backlogMonth\":\"Jan\"}").andExpect(status().isBadRequest());
+        send(post("/api/tasks"), "{\"title\":\"B\",\"planMonth\":\"Jan\"}").andExpect(status().isBadRequest());
     }
 }
