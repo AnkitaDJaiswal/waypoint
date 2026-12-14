@@ -84,9 +84,14 @@ Patterns it adds, for any page to reuse:
 
 - **Page tabs** (`.page-tabs`) under the title: "🎯 Goal Setting | 📋 Backlog Planning". The open tab is blue
   and bold with a 3px blue line under it. The tab is kept in the address (`?tab=plan`).
-- **Two-part switch** (`.switch`): "All Tasks | Only Top 3 Priorities", the chosen side solid blue.
+- **Two-part switch** (`.switch`): "All Tasks | Only Top 5 Priorities", the chosen side solid blue.
+- **☰ show/hide icon** (`BacklogToggle`, `.backlog-toggle`): an icon with no words, like a chat app's menu
+  icon, in front of the row it controls. Light blue while the panel is shown. Hover text says "Hide …" / "Show …".
+  When the panel hides, the rest of the page takes the room. The choice is remembered in the browser.
 - **Numbered list** (`TaskItem number`): "1." "2." in small grey before the checkbox. Used for the Backlog
-  Tasks List; week boxes are not numbered.
+  Tasks List and for a week's Top 5 (in priority order); week boxes in All Tasks are not numbered.
+- **No empty placeholder rows:** a list with room left shows one light "+ Add Priority" button
+  (`.add-priority-small`), never "Drop a priority here" over and over.
 - **Planned rows** get the very light yellow `--planned-soft` and stay in the list, so they can be dragged
   again. In Progress keeps its green.
 - **No strike-through** on the Month Planner: a done task shows the blue tick only, and stays where it is.
@@ -101,8 +106,8 @@ Patterns it adds, for any page to reuse:
   under the ring; the three count chips sit beside it. The routines ring uses the same component, small and green.
 - **Number circles** 1, 2, 3 (`.goal-number`, blue) for a ranked list such as Top 3 Goals.
 - **Mini bar** (`.mini-bar`, teal, 6px) for a goal or week's progress.
-- **Hide/show arrow** ▾ open, ▸ hidden (`.week-arrow`) on every collapsible section, with hover text; the
-  choice is remembered in the browser.
+- **Fold/unfold arrow** ▾ open, ▸ folded (`.week-arrow`) on every collapsible section, with hover text; the
+  choice is remembered in the browser. Weeks start folded except this week (or Week 1 in another month).
 - **This Week** gets a 2px blue border and a "This Week" badge. A fully done section says "✓ All Done 🎉" in green.
 - **Hover-only buttons** on a task row (`quick` in `TaskItem`): pill buttons like "→ This Week" first, then
   🏷 ✎ 🗑. Each has hover text such as "Plan into Dec-Week-2 (#W50), 7 to 13 Dec".
@@ -113,11 +118,12 @@ Patterns it adds, for any page to reuse:
   some, grey none, today ringed in blue, with a small legend.
 - **Backlog Planning tab:** Backlog Tasks List one third (tall), weeks two thirds in two columns
   (Week 1 | Week 2, Week 3 | Week 4, Week 5 under Week 3). No status filter chips, no Find box, an "Add Task" button.
-- **A week opened big** (⤢ on a week box, or its name): a large window over the Month Planner, the same
-  look as Month at a Glance. Top to bottom: Top 5 and Week Progress bars, seven day columns Mon to Sun (blue
-  top line, today ringed in blue), "This Week, No Day Yet", then Top 5 Priorities beside "Top 3 Not Finished on
-  Earlier Days". In the narrow day columns the title gets the first line and status, star and ⋯ a small second
-  line. This replaced the separate Week Planner page (13 Dec 2026); old `/week` links open this window.
+- **A week opened big** ("⤢ Open Week" on a week card, or its name): a large window over the Month Planner,
+  the same look as Month at a Glance. Spec: `docs/specs/2026-12-backlog-planning-weeks.md`. Top line: ☰, week
+  name, dates, badge, ‹ › ✕. Then ONE teal Week Progress bar. Below, side by side: the Backlog Tasks List (☰
+  hides it), the Top 5 Priorities (numbered) with a thin dashed "N tasks have no day yet" line only when needed
+  and the red leftover cards, then the days **two per row** (Mon | Tue, Wed | Thu, Fri | Sat, Sun), wide enough
+  to read. Never seven narrow day columns. This replaced the Week Planner page; old `/week` links open it.
 - Things brought in from earlier months flash a soft amber background for a few seconds.
 
 ## 6. Behaviour

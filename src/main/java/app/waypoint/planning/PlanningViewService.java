@@ -40,7 +40,7 @@ class PlanningViewService {
 
     /**
      * The Month Planner page: a month's tasks and weeks, its Top 3 Goals, its rating and note, and unfinished
-     * top 3 tasks from earlier months, plus which tasks were in a day's top 3 each week.
+     * top 3 tasks from earlier months, plus each week's Top 5 priorities.
      */
     MonthPlanView monthPlan(String monthText) {
         YearMonth month = Calendar.parseMonth(monthText);
@@ -49,11 +49,12 @@ class PlanningViewService {
         List<TaskView> unfinished = pastMonth ? List.of()
                 : TaskView.all(tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString()));
         List<String> weeks = Calendar.weeksOfMonth(month);
-        Map<String, List<Long>> weekTopThree = new LinkedHashMap<>();
-        weeks.forEach(w -> weekTopThree.put(w, priorities.dayPrioritiesInWeek(w)));
+        // Each week's Top 5, keeping only tasks that are still in that week
+        Map<String, List<Long>> weekTopFive = new LinkedHashMap<>();
+        weeks.forEach(w -> weekTopFive.put(w, stillPresent(priorities.forWeek(w), tasks.findByWeek(w))));
         return new MonthPlanView(month.toString(), weeks.stream().map(WeekRef::of).toList(),
                 TaskView.all(tasks.findMonthTasks(month.toString())), unfinished,
-                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopThree);
+                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopFive);
     }
 
     /** Month at a Glance: every task planned into one of the month's weeks. */
