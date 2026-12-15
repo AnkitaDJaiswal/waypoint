@@ -17,8 +17,9 @@ import java.util.List;
  * @param monthRate    done out of eligible, as a % (the row's "10/28 · 36%")
  * @param previousRate last month's final %, or null when it wasn't on last month's list
  * @param streak       days in a row ticked up to today (or yesterday while today isn't ticked); rest days are stepped over
+ * @param streakPick   true when the owner chose this routine for "My Streaks"
  */
 record RoutineRow(long id, String name, LocalDate addedOn, List<LocalDate> checks, List<LocalDate> restDays,
         List<DayOfWeek> restWeekdays, int done, int possible, Integer rate, int eligible, Integer monthRate,
-        Integer previousRate, int streak) {
+        Integer previousRate, int streak, boolean streakPick) {
 }

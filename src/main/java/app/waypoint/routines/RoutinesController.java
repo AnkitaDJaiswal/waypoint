@@ -67,6 +67,11 @@ class RoutinesController {
         return routines.reorder(parse(month), r.routineIds());
     }
 
+    @PutMapping("/{month}/streak-picks")
+    MonthView chooseStreaks(@PathVariable String month, @RequestBody OrderRequest r) {
+        return routines.chooseStreaks(parse(month), r.routineIds());
+    }
+
     record CheckRequest(boolean done) {
     }
 

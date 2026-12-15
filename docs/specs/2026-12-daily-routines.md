@@ -71,6 +71,12 @@ look worse than they really are. With 30 or more routines the page also needs to
     same rest days (like the list itself carries over).
 17. A blacked-out routine is **hidden from the Today page** on that day, so Today only shows what applies.
 
+### 3.4b My Streaks (added 15 Dec)
+17a. The streaks card has a "✎ Choose" link. I tick up to **3** routines that matter to me; the card is then
+    called **My Streaks** and shows those three, even when a streak is 0. If I choose none, it shows the three
+    longest streaks (Best Streaks Now), as before. The choice stays in later months until I change it.
+    Stored as `routine.streak_pick` (V15).
+
 ### 3.5 Adding and editing
 18. The add row is just a box "Add a daily routine" and an **Add** button. The **"No area" drop-down is
     removed** (here and in edit).

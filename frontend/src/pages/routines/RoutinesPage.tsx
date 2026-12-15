@@ -56,7 +56,7 @@ export default function RoutinesPage() {
         !error && <p className="muted">Loading…</p>
       ) : (
         <>
-          <RoutineSummary view={view} />
+          <RoutineSummary view={view} onChooseStreaks={(ids) => run(() => routinesApi.chooseStreaks(month, ids))} />
 
           <div className="panel accent-blue routines-card">
             <h2 className="card-title">
