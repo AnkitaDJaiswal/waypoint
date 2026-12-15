@@ -1,6 +1,6 @@
 # Daily Routines page
 
-- **Status:** Draft (we are writing it together; nothing is built yet)
+- **Status:** Agreed 15 Dec 2026 ("yes go with ur suggestion, build & raise PR"); built on branch `claude/project-thread-ipwayt`
 - **Date:** 2026-12-15
 - **Mockups** (project files, `waypoint/routines-design/`), round 1:
   - `routines-v1-1-normal.png`: a normal month, 32 routines, today = 15 Dec
@@ -133,9 +133,8 @@ Daily Routines for December 2026                              [‹] [📅 Tue 15
   black out a Saturday and see the count change; Today hides that routine on that day.
 
 ## 10. Open questions for Ankita
-1. **Done count:** should "10/28" count over the **whole month's** eligible days (28 even on the 15th), as in
-   your example "6/30", or over the days **so far** (10/13 on the 15th)? Whole month reads like a target;
-   so far is fairer mid-month. Recommended: whole month in the Done column, "so far" in the summary.
+1. ~~Done count~~ Answered: each row counts over the **whole month's** days that count ("10/28"); the
+   This Month card also shows "x% of the days so far", and Vs Last Month compares the so-far %.
 2. ~~Summary row~~ Answered: keep all 4 cards (Today, This Month, Vs Last Month, Best Streaks).
 3. ~~How to black out~~ Answered: right-click only, no switch.
 4. ~~Dashboard timing~~ Answered: same pull request as the page.

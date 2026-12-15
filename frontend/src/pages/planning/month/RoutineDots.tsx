@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDate, routinesApi, weekdayShort, type RoutineMonth } from '../../../api';
+import { formatDate, restsOn, routinesApi, weekdayShort, type RoutineMonth } from '../../../api';
 
 /**
  * In plain words: "Routines This Month": one circle per day with the day's number on it. Dark green when
@@ -16,7 +16,7 @@ export default function RoutineDots({ month }: { month: string }) {
   const days = view?.days ?? [];
   const dot = (day: string) => {
     if (!view || day > view.today) return { cls: 'later', text: 'Not yet' };
-    const active = view.routines.filter((r) => r.addedOn <= day);
+    const active = view.routines.filter((r) => r.addedOn <= day && !restsOn(r, day)); // rest days don't count
     const done = active.filter((r) => r.checks.includes(day)).length;
     const text = active.length === 0 ? 'No routines' : `${done} of ${active.length} routines done`;
     if (active.length > 0 && done === active.length) return { cls: 'full', text };
@@ -47,7 +47,7 @@ export default function RoutineDots({ month }: { month: string }) {
           <span><i className="full" />All done</span><span><i className="some" />Some done</span><span><i />None</span>
         </div>
       )}
-      <p className="muted small"><Link to={`/routines?month=${month}`}>See the Routines Page</Link></p>
+      <p className="muted small"><Link to={`/routines?month=${month}`}>See the Daily Routines Page</Link></p>
     </div>
   );
 }

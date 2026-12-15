@@ -83,10 +83,10 @@ class RoutinesAndInsightsTests {
     void routinesCarryOverTickAndFeedTrends() throws Exception {
         // January: two routines, counted from 1 Jan because "today" is already in February
         send(post("/api/routines/2026-12"), "{\"name\":\"Old habit\"}").andExpect(status().isCreated());
-        String jan = send(post("/api/routines/2027-01"), "{\"name\":\"Meditate\",\"lifeAreaId\":1}")
+        String jan = send(post("/api/routines/2027-01"), "{\"name\":\"Meditate\"}")
                 .andExpect(jsonPath("$.carriedFrom").value("2026-12"))
                 .andReturn().getResponse().getContentAsString();
-        jan = send(post("/api/routines/2027-01"), "{\"name\":\"Read 20 pages\",\"lifeAreaId\":2}")
+        jan = send(post("/api/routines/2027-01"), "{\"name\":\"Read 20 pages\"}")
                 .andReturn().getResponse().getContentAsString();
         long meditate = routineId(jan, "Meditate");
         long read = routineId(jan, "Read 20 pages");
@@ -107,7 +107,7 @@ class RoutinesAndInsightsTests {
         mvc.perform(get("/api/routines/2027-02"))
                 .andExpect(jsonPath("$.carriedFrom").value("2027-01"))
                 .andExpect(jsonPath("$.routines[*].name", contains("Meditate", "Read 20 pages")));
-        mvc.perform(post("/api/routines/2027-02/" + read + "/move").param("direction", "-1"))
+        send(put("/api/routines/2027-02/order"), "{\"routineIds\":[" + read + "," + meditate + "]}")
                 .andExpect(jsonPath("$.routines[*].name", contains("Read 20 pages", "Meditate")));
         tick(meditate, "2027-02-09");
         send(put("/api/routines/item/" + meditate + "/checks/2027-02-11"), "{\"done\":true}").andExpect(status().isBadRequest());
@@ -118,7 +118,7 @@ class RoutinesAndInsightsTests {
         String feb = send(post("/api/routines/2027-02"), "{\"name\":\"Stretch\"}").andReturn().getResponse().getContentAsString();
         assertThat((String) JsonPath.read(feb, "$.routines[2].addedOn")).isEqualTo("2027-02-10");
         assertThat((Integer) JsonPath.read(feb, "$.routines[2].possible")).isEqualTo(1);
-        send(patch("/api/routines/item/" + read), "{\"name\":\"Read 25 pages\",\"lifeAreaId\":2}").andExpect(status().isNoContent());
+        send(patch("/api/routines/item/" + read), "{\"name\":\"Read 25 pages\"}").andExpect(status().isNoContent());
         mvc.perform(get("/api/routines/2027-01")).andExpect(jsonPath("$.routines[1].name").value("Read 25 pages"));
 
         // Monthly trend for January: 46 of 62 (Old habit was removed from January, so it does not count)
