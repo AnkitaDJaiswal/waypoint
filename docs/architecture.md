@@ -94,6 +94,7 @@ flowchart TD
     vision --> goals
     insights --> goals
     insights --> planning
+    insights --> routines
     planning --> goals
     goals -. "MilestonesRemoved event" .-> planning
 
@@ -457,10 +458,10 @@ Not drawn: `routine_month_plan`, `day_rating`, `day_note`, `activity_day`, `brai
 
 | Principle or pattern | Where to see it |
 | --- | --- |
-| **Single responsibility** | Controllers only map HTTP; services hold rules; `GoalProgress` only does progress maths. |
-| **Open/closed** | New modules react to `MilestonesRemoved` without changing Goals. New tables get undo automatically. |
-| **Dependency inversion** | `AiService` depends on the `LanguageModel` interface; Ollama, OpenAI and Claude are details behind it. |
-| **Interface segregation** | Other modules see `GoalsApi` (three read methods), not the whole `GoalService`. |
+| **Single responsibility** | Controllers only map HTTP; services hold rules; `GoalProgress` only does progress maths. Routines splits reading (`RoutineMonthReader`) from changing (`RoutineCommands`). |
+| **Open/closed** | New modules react to `MilestonesRemoved` without changing Goals. New tables get undo automatically. A new kind of routine rest day is one new `RestRule` class. |
+| **Dependency inversion** | `AiService` depends on the `LanguageModel` interface; Ollama, OpenAI and Claude are details behind it. Routine rules depend on the `RoutineStore` interface; SQL lives in `JdbcRoutineStore`. |
+| **Interface segregation** | Other modules see `GoalsApi` (three read methods), not the whole `GoalService`; the Dashboard sees `RoutinesApi.progress` only. |
 | **Encapsulation** | Entities, repositories and services are package-private; Spring Modulith fails the build if that is broken. |
 | **Facade** | `GoalsApi` and `PlanningApi` are small facades over each module. |
 | **Observer (events)** | `ApplicationEventPublisher` and `@EventListener` between Goals and Planning. |
@@ -469,6 +470,9 @@ Not drawn: `routine_month_plan`, `day_rating`, `day_note`, `activity_day`, `brai
 | **DTOs as records** | Request and view types are immutable Java `record`s; entities never leave a module. |
 | **Testable time** | One `Clock` bean, so tests pin "today". |
 | **Fail fast** | `AiProperties` refuses a non-local AI address at startup. |
+| **No N+1 queries** | Routine streaks batch-load every routine's ticks with one `IN (...)` query and count in memory with hash sets. |
+
+A worked example for interviews, module by module: [docs/interview/routines-module.md](interview/routines-module.md).
 
 ## 8. Testing strategy
 

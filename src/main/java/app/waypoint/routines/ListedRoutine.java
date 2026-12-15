@@ -8,23 +8,36 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * In plain words: one routine on one month's list, together with its rest days. It answers the small
+ * In plain words: one routine on one month's list, together with its rest rules. It answers the small
  * questions every count needs: "is this a rest day?" and "which days count?".
  *
- * <p>A day counts when it is inside the month, on or after the day the routine joined the list, and not a
- * rest day. Rest days come from two places: weekly ones ("every Saturday and Sunday") and single ones
- * ("25 December"). Keeping this rule in one small class means the page, the streaks and the Dashboard can
- * never disagree about what counts.
+ * <p>A day counts when it is inside the month, on or after the day the routine joined the list, and no
+ * {@link RestRule} rests on it. Keeping this rule in one small class means the page, the streaks and the
+ * Dashboard can never disagree about what counts.
  *
- * @param restWeekdays weekdays that are always rest days in this month
- * @param restDays single rest days in this month (on top of the weekly ones)
+ * @param weekly     weekly rest days in this month ("every Saturday and Sunday")
+ * @param singleDays single rest days in this month ("25 December")
  */
 record ListedRoutine(long routineId, String name, YearMonth month, LocalDate addedOn,
-        Set<DayOfWeek> restWeekdays, Set<LocalDate> restDays) {
+        WeeklyRest weekly, SingleDayRest singleDays) {
 
-    /** True when the routine doesn't apply on this day, so the day is left out of every count. */
+    /** Every rest rule of this routine in this month. A new kind of rule only has to be added here. */
+    List<RestRule> restRules() {
+        return List.of(weekly, singleDays);
+    }
+
+    /** True when any rest rule rests on this day. */
     boolean isRest(LocalDate day) {
-        return restWeekdays.contains(day.getDayOfWeek()) || restDays.contains(day);
+        return restRules().stream().anyMatch(rule -> rule.restsOn(day));
+    }
+
+    /** True when this day is a rest day because of the weekly rule (changed in the ⬛ menu, not by right-click). */
+    boolean isWeeklyRest(LocalDate day) {
+        return weekly.restsOn(day);
+    }
+
+    List<DayOfWeek> restWeekdays() {
+        return weekly.inOrder();
     }
 
     /** The days between {@code from} and {@code to} (both included) that count, clipped to this month. */
@@ -47,7 +60,7 @@ record ListedRoutine(long routineId, String name, YearMonth month, LocalDate add
         return new Tally(done, counted.size());
     }
 
-    /** Every rest day of this month, weekly and single together, in date order. */
+    /** Every rest day of this month, from all rules together, in date order. */
     List<LocalDate> allRestDays() {
         List<LocalDate> days = new ArrayList<>();
         for (LocalDate d = month.atDay(1); !d.isAfter(month.atEndOfMonth()); d = d.plusDays(1)) {

@@ -18,10 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class RoutinesApi {
 
-    private final RoutineRepository routines;
+    private final RoutineStore routines;
     private final Clock clock;
 
-    RoutinesApi(RoutineRepository routines, Clock clock) {
+    RoutinesApi(RoutineStore routines, Clock clock) {
         this.routines = routines;
         this.clock = clock;
     }

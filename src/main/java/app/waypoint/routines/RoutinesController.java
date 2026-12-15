@@ -1,8 +1,8 @@
 package app.waypoint.routines;
 
-import app.waypoint.routines.RoutineService.MonthView;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -17,20 +17,26 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** In plain words: the waiter for the Daily Routines page. Takes each click from the screen to {@link RoutineService}. */
+/**
+ * In plain words: the waiter for the Daily Routines page. Takes each click from the screen to the kitchen:
+ * reading goes to {@link RoutineMonthReader}, changes go to {@link RoutineCommands}. It holds no rules itself;
+ * it only turns text from the address (like "2026-12") into Java types.
+ */
 @RestController
 @RequestMapping("/api/routines")
 class RoutinesController {
 
-    private final RoutineService routines;
+    private final RoutineMonthReader reader;
+    private final RoutineCommands routines;
 
-    RoutinesController(RoutineService routines) {
+    RoutinesController(RoutineMonthReader reader, RoutineCommands routines) {
+        this.reader = reader;
         this.routines = routines;
     }
 
     @GetMapping("/{month}")
     MonthView month(@PathVariable String month) {
-        return routines.month(month);
+        return reader.month(parse(month));
     }
 
     record RoutineRequest(String name) {
@@ -39,7 +45,7 @@ class RoutinesController {
     @PostMapping("/{month}")
     @ResponseStatus(HttpStatus.CREATED)
     MonthView add(@PathVariable String month, @RequestBody RoutineRequest r) {
-        return routines.add(month, r.name());
+        return routines.add(parse(month), r.name());
     }
 
     @PatchMapping("/item/{id}")
@@ -50,7 +56,7 @@ class RoutinesController {
 
     @DeleteMapping("/{month}/{id}")
     MonthView remove(@PathVariable String month, @PathVariable long id) {
-        return routines.remove(id, month);
+        return routines.remove(parse(month), id);
     }
 
     record OrderRequest(List<Long> routineIds) {
@@ -58,7 +64,7 @@ class RoutinesController {
 
     @PutMapping("/{month}/order")
     MonthView reorder(@PathVariable String month, @RequestBody OrderRequest r) {
-        return routines.reorder(month, r.routineIds());
+        return routines.reorder(parse(month), r.routineIds());
     }
 
     record CheckRequest(boolean done) {
@@ -75,7 +81,7 @@ class RoutinesController {
 
     @PutMapping("/{month}/{id}/rest-weekdays")
     MonthView restWeekdays(@PathVariable String month, @PathVariable long id, @RequestBody RestWeekdaysRequest r) {
-        return routines.setRestWeekdays(month, id, r.weekdays());
+        return routines.setRestWeekdays(parse(month), id, r.weekdays());
     }
 
     record RestDayRequest(boolean rest) {
@@ -84,5 +90,14 @@ class RoutinesController {
     @PutMapping("/item/{id}/rest-days/{day}")
     MonthView restDay(@PathVariable long id, @PathVariable LocalDate day, @RequestBody RestDayRequest r) {
         return routines.setRestDay(id, day, r.rest());
+    }
+
+    /** "2027-01" to a month; anything else is a friendly 400 error. */
+    private static YearMonth parse(String month) {
+        try {
+            return YearMonth.parse(month);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Month must look like 2027-01");
+        }
     }
 }
