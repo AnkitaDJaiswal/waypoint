@@ -4,8 +4,8 @@
 - **Date:** 2026-12-15
 - **Mockups** (project files, `waypoint/routines-design/`), round 1:
   - `routines-v1-1-normal.png`: a normal month, 32 routines, today = 15 Dec
-  - `routines-v1-2-rest-days-menu.png`: a routine's Rest Days menu open (the "Black Out Days" switch shown there
-    is dropped: right-click only)
+  - `routines-v2-2-rest-days-menu.png`: a routine's Rest Days menu open; no switch, right-click only
+    (replaces `routines-v1-2-rest-days-menu.png`)
   - `routines-v1-3-column-wider.png`: Routine Activities column dragged wider, list scrolled down (header stays)
   - `routines-v1-4-empty-month.png`: a month with no routines
   - `routines-today-as-built.png`: the page as it is now, for comparison
