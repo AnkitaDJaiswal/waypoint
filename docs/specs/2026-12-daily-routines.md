@@ -4,7 +4,8 @@
 - **Date:** 2026-12-15
 - **Mockups** (project files, `waypoint/routines-design/`), round 1:
   - `routines-v1-1-normal.png`: a normal month, 32 routines, today = 15 Dec
-  - `routines-v1-2-rest-days-menu.png`: "⬛ Black Out Days" switched on, and a routine's Rest Days menu open
+  - `routines-v1-2-rest-days-menu.png`: a routine's Rest Days menu open (the "Black Out Days" switch shown there
+    is dropped: right-click only)
   - `routines-v1-3-column-wider.png`: Routine Activities column dragged wider, list scrolled down (header stays)
   - `routines-v1-4-empty-month.png`: a month with no routines
   - `routines-today-as-built.png`: the page as it is now, for comparison
@@ -58,8 +59,8 @@ look worse than they really are. With 30 or more routines the page also needs to
 14. I can mark a day as **not eligible** for a routine. That box turns **dark grey** (blacked out),
     cannot be ticked, and is **left out of every count**: the Done column, the summary, the streak and
     the Dashboard. A streak simply jumps over a blacked-out day.
-15. **One day at a time:** right-click a box (or use the "⬛ Black Out Days" switch in the card header and
-    then click boxes) to black it out or bring it back.
+15. **One day at a time:** **right-click** a box to black it out; right-click it again to bring it back.
+    There is no separate switch for this.
 16. **Weekly rest days:** in a routine's ⬛ menu I pick weekdays, for example "Saturday, Sunday". Every
     Saturday and Sunday of that routine is blacked out for this month, and next month starts with the
     same rest days (like the list itself carries over).
@@ -88,7 +89,7 @@ Daily Routines for December 2026                              [‹] [📅 Tue 15
 +--------------------+ +--------------------+ +---------------------+ +---------------------+
 
 +------------------------------------------------------------------------------------------+
-| Daily Routines                              [⬛ Black Out Days]          180/420 done · 43% |
+| Daily Routines                                                         180/420 done · 43% |
 | Routine Activities   ⇔ | T W T F S S M ... T(15) ... 31 |  Done        | Streak         |
 | 1. Walk 8,000 steps    | ☑ ☑ ☐ ☑ ☑ ☑ ☐ ... ☐         | 10/31 · 32%  | 🔥 3           |
 | 2. Office laptop login | ☑ ☑ ☑ ☑ ■ ■ ☑ ... ☐         | 11/23 · 48%  | 🔥 5           |
@@ -135,6 +136,6 @@ Daily Routines for December 2026                              [‹] [📅 Tue 15
 1. **Done count:** should "10/28" count over the **whole month's** eligible days (28 even on the 15th), as in
    your example "6/30", or over the days **so far** (10/13 on the 15th)? Whole month reads like a target;
    so far is fairer mid-month. Recommended: whole month in the Done column, "so far" in the summary.
-2. Is the summary row (Today, This Month, Vs Last Month, Best Streaks) right, or would you drop one?
-3. Black out with **right-click**, with the **"⬛ Black Out Days" switch**, or both?
-4. Should the Dashboard part come in the same pull request, or a second one after the page?
+2. ~~Summary row~~ Answered: keep all 4 cards (Today, This Month, Vs Last Month, Best Streaks).
+3. ~~How to black out~~ Answered: right-click only, no switch.
+4. ~~Dashboard timing~~ Answered: same pull request as the page.
