@@ -61,14 +61,15 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
             <tr key={r.id} {...(sort.item(r.id, 'routines', i) as React.HTMLAttributes<HTMLTableRowElement>)}
               className={`sortable ${sort.marker('routines', i, view.routines.length)}`}>
               <th className="name-col" style={nameCell}>
-                <div className="name-wrap">
-                  <span className="routine-number">{i + 1}.</span>
+                <div className="name-wrap" draggable={renaming !== r.id}>
+                  <span className="routine-number" data-drag-handle title="Drag to reorder">{i + 1}.</span>
                   {renaming === r.id ? (
                     <RenameBox name={r.name} onCancel={() => setRenaming(null)}
                       onSave={(name) => run(async () => { await routinesApi.rename(r.id, name); setRenaming(null); })} />
                   ) : (
                     <>
-                      <span className="routine-name" draggable title={`${r.name} · drag to reorder`}>{r.name}</span>
+                      <span className="routine-name" onDoubleClick={() => setRenaming(r.id)}
+                        title={`${r.name} · double-click to edit · drag the number to reorder`}>{r.name}</span>
                       <span className="row-tools">
                         <button type="button" title="Rename" aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
                         <button type="button" title="Rest days: weekdays this routine doesn't apply" aria-label={`Rest days for ${r.name}`}
@@ -83,12 +84,17 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
               </th>
               {view.days.map((d) => (
                 <td key={d} className={dayClass(view, d)} onContextMenu={(e) => { e.preventDefault(); flipRest(r, d); }}>
-                  {restsOn(r, d) ? (
-                    <span className="rest-box" title={`${weekdayShort(d)} ${formatDate(d)}: rest day, not counted. Right-click to undo.`} />
+                  {restsOn(r, d) && !r.checks.includes(d) ? (
+                    // A rest day: not counted. Done it anyway? Click to tick it, and then it counts as a done day.
+                    <button type="button" className="rest-box" disabled={d > view.today}
+                      title={`${weekdayShort(d)} ${formatDate(d)}: rest day, not counted. Click if you did it anyway (it then counts). Right-click to undo the rest day.`}
+                      aria-label={`${r.name} on ${d}: rest day, click to tick`} onClick={() => tick(r, d, true)} />
                   ) : (
                     <input type="checkbox" checked={r.checks.includes(d)} disabled={d > view.today}
-                      className={d < r.addedOn ? 'before-added' : ''}
-                      title={`${r.name} · ${weekdayShort(d)} ${formatDate(d)}. Right-click to make it a rest day.`}
+                      className={restsOn(r, d) ? 'rest-done' : undefined}
+                      title={restsOn(r, d)
+                        ? `${r.name} · ${weekdayShort(d)} ${formatDate(d)}: rest day, done anyway, so it counts. Untick to make it a plain rest day again.`
+                        : `${r.name} · ${weekdayShort(d)} ${formatDate(d)}. Right-click to make it a rest day.`}
                       aria-label={`${r.name} on ${d}`} onChange={(e) => tick(r, d, e.target.checked)} />
                   )}
                 </td>

@@ -70,8 +70,8 @@ apply) that never count. The code lives in `src/main/java/app/waypoint/routines/
 ## 5. How it is tested
 
 - `ListedRoutineTests`, `StreaksTests`: plain unit tests, no database, the rules on their own.
-- `RoutineRestDaysTests`, `RoutinesAndInsightsTests`: the real API end to end (rest days can't be ticked,
-  aren't counted, carry over, streaks step over them, the Dashboard agrees).
+- `RoutineRestDaysTests`, `RoutinesAndInsightsTests`: the real API end to end (unticked rest days
+  aren't counted, ticked ones count as done, carry over, streaks step over them, the Dashboard agrees).
 - `ModularityTests`: module boundaries hold.
 
 ## 6. A 30-second answer

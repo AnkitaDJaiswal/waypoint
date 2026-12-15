@@ -57,8 +57,13 @@ look worse than they really are. With 30 or more routines the page also needs to
 
 ### 3.4 Rest days (blacking out a box)
 14. I can mark a day as **not eligible** for a routine. That box turns **dark grey** (blacked out),
-    cannot be ticked, and is **left out of every count**: the Done column, the summary, the streak and
-    the Dashboard. A streak simply jumps over a blacked-out day.
+    and is **left out of every count**: the Done column, the summary, the streak and the Dashboard.
+    A streak simply jumps over a blacked-out day.
+14a. *(Added 15 Dec)* **Done on a rest day anyway?** Click the dark box to tick it. A ticked rest day
+    **counts as a done day** (in Done, the summary, the streak and the Dashboard) and shows as a tick with a
+    dark ring. Untick it and it is a plain rest day again.
+14b. *(Added 15 Dec)* **Every day from the 1st of the month counts and can be ticked**, even for a routine
+    added mid-month, because ticks are often filled in later (like a notebook).
 15. **One day at a time:** **right-click** a box to black it out; right-click it again to bring it back.
     There is no separate switch for this.
 16. **Weekly rest days:** in a routine's ⬛ menu I pick weekdays, for example "Saturday, Sunday". Every
@@ -127,8 +132,8 @@ Daily Routines for December 2026                              [‹] [📅 Tue 15
   `MonthPicker`, `ProgressRing` and the streak chip.
 
 ## 9. How we will know it works
-- API tests: a rest day can't be ticked and is left out of Done, the month total, the streak and the
-  Dashboard; weekly rest days carry over to next month; Done shows count over eligible days.
+- API tests: an unticked rest day is left out of Done, the month total, the streak and the
+  Dashboard, and a ticked rest day counts as done; weekly rest days carry over to next month; Done shows count over eligible days.
 - By hand: drag the column wider and reload (width kept); scroll 30+ routines (header and names stay);
   black out a Saturday and see the count change; Today hides that routine on that day.
 

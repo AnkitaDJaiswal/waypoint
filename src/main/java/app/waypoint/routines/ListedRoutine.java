@@ -40,22 +40,26 @@ record ListedRoutine(long routineId, String name, YearMonth month, LocalDate add
         return weekly.inOrder();
     }
 
-    /** The days between {@code from} and {@code to} (both included) that count, clipped to this month. */
-    List<LocalDate> countedDays(LocalDate from, LocalDate to) {
-        LocalDate start = latest(from, month.atDay(1), addedOn);
+    /**
+     * The days between {@code from} and {@code to} (both included) that count, clipped to this month.
+     * Every day from the 1st counts, even before the routine was added: ticks are often filled in later.
+     * A rest day is left out, unless it was ticked anyway (done on a day off): then it counts as a done day.
+     */
+    List<LocalDate> countedDays(LocalDate from, LocalDate to, Set<LocalDate> ticks) {
+        LocalDate start = latest(from, month.atDay(1));
         LocalDate end = to.isBefore(month.atEndOfMonth()) ? to : month.atEndOfMonth();
         List<LocalDate> days = new ArrayList<>();
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
-            if (!isRest(d)) {
+            if (!isRest(d) || ticks.contains(d)) {
                 days.add(d);
             }
         }
         return days;
     }
 
-    /** Ticks and counted days between {@code from} and {@code to}. Ticks on rest days are ignored. */
+    /** Ticks and counted days between {@code from} and {@code to}. A ticked rest day counts as done. */
     Tally tally(Set<LocalDate> ticks, LocalDate from, LocalDate to) {
-        List<LocalDate> counted = countedDays(from, to);
+        List<LocalDate> counted = countedDays(from, to, ticks);
         int done = (int) counted.stream().filter(ticks::contains).count();
         return new Tally(done, counted.size());
     }
@@ -71,8 +75,7 @@ record ListedRoutine(long routineId, String name, YearMonth month, LocalDate add
         return days;
     }
 
-    private static LocalDate latest(LocalDate a, LocalDate b, LocalDate c) {
-        LocalDate ab = a.isAfter(b) ? a : b;
-        return ab.isAfter(c) ? ab : c;
+    private static LocalDate latest(LocalDate a, LocalDate b) {
+        return a.isAfter(b) ? a : b;
     }
 }

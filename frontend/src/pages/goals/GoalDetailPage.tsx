@@ -81,7 +81,7 @@ export default function GoalDetailPage() {
             {area && <><span className="dot" style={{ background: area.color }} />{area.name}</>}
             {s.deadline && <> · by {formatDate(s.deadline)}</>}
           </div>
-          <h1>
+          <h1 title="Double-click to edit" onDoubleClick={() => setMode('edit')}>
             {s.title}
             {s.status === 'DONE' && <span className="badge done">Done {formatDate(s.statusDate)}</span>}
             {s.status === 'ABANDONED' && <span className="badge abandoned">Abandoned {formatDate(s.statusDate)}</span>}

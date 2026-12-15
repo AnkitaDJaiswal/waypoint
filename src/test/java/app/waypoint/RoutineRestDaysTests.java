@@ -29,8 +29,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * In plain words: checks the Daily Routines page's counting. Rest days (days a routine doesn't apply) can't
- * be ticked and are left out of the row, the month, the streak and the Dashboard; weekly rest days carry
+ * In plain words: checks the Daily Routines page's counting. Rest days (days a routine doesn't apply) are
+ * left out of the row, the month, the streak and the Dashboard, unless ticked anyway (then they count as
+ * done); weekly rest days carry
  * over to next month; rows can be reordered by drag.
  */
 @SpringBootTest
@@ -67,7 +68,7 @@ class RoutineRestDaysTests {
     }
 
     @Test
-    void restDaysAreNotTickedNotCountedAndCarryOver() throws Exception {
+    void restDaysAreLeftOutUnlessTickedAndCarryOver() throws Exception {
         String jan = send(post("/api/routines/2027-01"), "{\"name\":\"Office laptop\"}")
                 .andReturn().getResponse().getContentAsString();
         long laptop = ((Number) JsonPath.read(jan, "$.routines[0].id")).longValue();
@@ -78,7 +79,6 @@ class RoutineRestDaysTests {
                 .andExpect(jsonPath("$.routines[0].restDays", hasSize(10)))
                 .andExpect(jsonPath("$.routines[0].eligible").value(21))
                 .andExpect(jsonPath("$.eligible").value(21));
-        tick(laptop, "2027-01-02").andExpect(status().isBadRequest()); // a Saturday
 
         // Ticked Mon 25 to Fri 29 Jan: 5 of 21
         for (int d = 25; d <= 29; d++) {
@@ -108,25 +108,31 @@ class RoutineRestDaysTests {
                 .andExpect(jsonPath("$.previousRate").value(24))
                 .andExpect(jsonPath("$.routines[0].streak").value(12));
 
-        // A single rest day (right-click): 3 Feb no longer counts, and its tick is ignored
-        send(put("/api/routines/item/" + laptop + "/rest-days/2027-02-03"), "{\"rest\":true}")
-                .andExpect(jsonPath("$.routines[0].done").value(6))
+        // A single rest day (right-click): an unticked 10 Feb (today) no longer counts
+        send(put("/api/routines/item/" + laptop + "/rest-days/2027-02-10"), "{\"rest\":true}")
+                .andExpect(jsonPath("$.routines[0].done").value(7))
                 .andExpect(jsonPath("$.routines[0].possible").value(7))
                 .andExpect(jsonPath("$.routines[0].eligible").value(19));
+        // Done on a day off anyway: ticking Saturday 6 Feb counts it as a done day (8 of 8 so far)
+        tick(laptop, "2027-02-06").andExpect(status().isNoContent());
+        mvc.perform(get("/api/routines/2027-02"))
+                .andExpect(jsonPath("$.routines[0].done").value(8))
+                .andExpect(jsonPath("$.routines[0].possible").value(8))
+                .andExpect(jsonPath("$.routines[0].eligible").value(20));
         // A weekly rest day is changed in the Rest Days menu, not one by one
         send(put("/api/routines/item/" + laptop + "/rest-days/2027-02-06"), "{\"rest\":false}")
                 .andExpect(status().isBadRequest());
 
-        // The Dashboard counts the same way: January 5 of 21, February 6 of 7 so far
+        // The Dashboard counts the same way: January 5 of 21, February 8 of 8 so far
         mvc.perform(get("/api/insights/trends").param("period", "month").param("count", "2"))
                 .andExpect(jsonPath("$.periods[0].routineDone").value(5))
                 .andExpect(jsonPath("$.periods[0].routinePossible").value(21))
-                .andExpect(jsonPath("$.periods[1].routineDone").value(6))
-                .andExpect(jsonPath("$.periods[1].routinePossible").value(7));
+                .andExpect(jsonPath("$.periods[1].routineDone").value(8))
+                .andExpect(jsonPath("$.periods[1].routinePossible").value(8));
 
-        // Taking the rest day back brings the tick back
-        send(put("/api/routines/item/" + laptop + "/rest-days/2027-02-03"), "{\"rest\":false}")
-                .andExpect(jsonPath("$.routines[0].done").value(7));
+        // Taking the rest day back makes today count again (8 of 9)
+        send(put("/api/routines/item/" + laptop + "/rest-days/2027-02-10"), "{\"rest\":false}")
+                .andExpect(jsonPath("$.routines[0].possible").value(9));
 
         // Reorder by drag: the new order must list every routine of the month once
         String feb = send(post("/api/routines/2027-02"), "{\"name\":\"Stretch\"}").andReturn().getResponse().getContentAsString();

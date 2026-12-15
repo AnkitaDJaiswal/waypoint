@@ -114,10 +114,13 @@ class RoutinesAndInsightsTests {
         mvc.perform(get("/api/routines/2027-02"))
                 .andExpect(jsonPath("$.routines[1].possible").value(10)); // 1 to 10 Feb
 
-        // Added mid-month counts only from today
+        // Added mid-month still counts from the 1st (ticks are often filled in later), and earlier days can be ticked
         String feb = send(post("/api/routines/2027-02"), "{\"name\":\"Stretch\"}").andReturn().getResponse().getContentAsString();
         assertThat((String) JsonPath.read(feb, "$.routines[2].addedOn")).isEqualTo("2027-02-10");
-        assertThat((Integer) JsonPath.read(feb, "$.routines[2].possible")).isEqualTo(1);
+        assertThat((Integer) JsonPath.read(feb, "$.routines[2].possible")).isEqualTo(10);
+        long stretch = ((Number) JsonPath.read(feb, "$.routines[2].id")).longValue();
+        tick(stretch, "2027-02-02");
+        mvc.perform(get("/api/routines/2027-02")).andExpect(jsonPath("$.routines[2].done").value(1));
         send(patch("/api/routines/item/" + read), "{\"name\":\"Read 25 pages\"}").andExpect(status().isNoContent());
         mvc.perform(get("/api/routines/2027-01")).andExpect(jsonPath("$.routines[1].name").value("Read 25 pages"));
 

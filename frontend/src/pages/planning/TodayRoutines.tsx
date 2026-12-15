@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { restsOn, routinesApi, type RoutineMonth } from '../../api';
+import { countsOn, routinesApi, type RoutineMonth } from '../../api';
 import ProgressRing from '../../components/ProgressRing';
 
 /**
@@ -24,7 +24,7 @@ export default function TodayRoutines({ date }: { date: string }) {
   );
   if (!view) return empty('Loading…');
   if (date > view.today) return empty('Routines can be ticked once this day has started.');
-  const active = view.routines.filter((r) => r.addedOn <= date && !restsOn(r, date));
+  const active = view.routines.filter((r) => countsOn(r, date));
   if (active.length === 0) return empty(view.routines.length > 0 ? 'Every routine is resting today. Enjoy the break.' : 'No routines for this month yet.');
 
   const toggle = (id: number, done: boolean) => {

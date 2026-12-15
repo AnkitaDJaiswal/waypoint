@@ -138,15 +138,20 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
 - **Tick grid** (`RoutineGrid`): numbered rows, one plain list (no life areas, no colour bars). The grid has no scroll box
   of its own: it scrolls with the page and every row stays on the page; the day header row sticks to the top of the
   window while you scroll. Drag the "Routine Activities" column's right edge to widen it (up to 340px, remembered).
-  Rows drag to reorder. Hover a row for ✎ ⬛ 🗑.
+  Drag a row by its number to reorder; the name itself can be selected and copied, and double-click it to edit. Hover a row for ✎ ⬛ 🗑.
 - **Rest days** are **dark boxes** (`.rest-box`, `#52525b`): right-click a box to make it a rest day (or undo), or use
-  a routine's ⬛ window for weekly rest days. Rest days are never counted anywhere and are hidden on Today.
+  a routine's ⬛ window for weekly rest days. Rest days are not counted and are hidden on Today. **Click** a dark box
+  if it was done anyway: it becomes a tick with a dark ring (`.rest-done`) and counts as a done day. Every day from
+  the 1st of the month counts, even for a routine added mid-month.
 
 ## 6. Behaviour
 
 - **Hover text on every icon button** (`title` or `data-tip`, shown by `HoverTips`).
 - **Undo and Redo** on every page; delete shows a 6-second Undo toast.
-- Drag to reorder lists; double-click a task to edit it.
+- Drag to reorder lists. **Double-click any name or title to edit it**, everywhere (tasks, routines, goals,
+  milestones, goal steps): use `components/EditableText.tsx` for new ones; Enter saves, Esc cancels. **All words can be selected and copied**, even on
+  draggable rows: press on the words to select, grab the empty part of the row (or its number) to drag
+  (`selectableText.ts`). Never use `user-select: none` on content.
 - Nothing moves by itself: unfinished tasks wait for the user to move them.
 
 ## 7. How we make UI changes

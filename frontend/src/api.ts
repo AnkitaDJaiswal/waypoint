@@ -288,6 +288,8 @@ export type RoutineMonth = {
 
 /** True when a routine doesn't apply on that day (a rest day), so Today hides it and nothing counts it. */
 export const restsOn = (r: RoutineRow, day: string) => r.restDays.includes(day);
+/** A day counts unless it's a rest day; a rest day that was ticked anyway (done on a day off) counts as done. */
+export const countsOn = (r: RoutineRow, day: string) => !restsOn(r, day) || r.checks.includes(day);
 
 export type BoardTask = { id: number; title: string; lifeAreaId: number | null; plannedWeek: string | null; plannedDate: string | null; doneDate: string | null };
 export type MonthBoard = { month: string; toDo: BoardTask[]; planned: BoardTask[]; done: BoardTask[]; dropped: number };

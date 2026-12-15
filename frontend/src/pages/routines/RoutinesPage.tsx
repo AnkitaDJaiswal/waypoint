@@ -94,7 +94,7 @@ export default function RoutinesPage() {
             {view.routines.length > 0 && (
               <p className="muted small">
                 <span className="rest-legend" aria-hidden>■</span> Dark boxes are rest days and are not counted: right-click a box to make it a
-                rest day, or use a routine's ⬛ for weekly rest days. Next month starts with this list and the same weekly rest days.
+                rest day, or use a routine's ⬛ for weekly rest days. Did it on a rest day anyway? Click the dark box to tick it, and it counts. Next month starts with this list and the same weekly rest days.
                 Changes here only affect {formatMonthLong(month)}; past ticks are always kept.
               </p>
             )}

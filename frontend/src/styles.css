@@ -307,7 +307,6 @@ textarea { width: 100%; resize: vertical; }
 .routine-grid thead th.is-today { color: var(--accent); }
 .routine-grid input[type='checkbox'] { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
 .routine-grid input:disabled { cursor: default; opacity: 0.35; }
-.routine-grid input.before-added { opacity: 0.35; }
 .routine-grid .name-col {
   text-align: left; padding: 0 8px 0 10px;
   font-weight: 500; color: var(--text); border-right: 1px solid var(--line); white-space: nowrap;
@@ -316,7 +315,8 @@ textarea { width: 100%; resize: vertical; }
 .routine-grid tbody .name-col { height: 28px; box-sizing: border-box; }
 .routine-grid .name-wrap { display: flex; align-items: center; gap: 6px; overflow: hidden; }
 .routine-number { color: var(--muted); font-size: 12px; min-width: 22px; }
-.routine-name { flex: 1; overflow: hidden; text-overflow: ellipsis; cursor: grab; }
+.routine-name { flex: 1; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+[data-drag-handle] { cursor: grab; }
 .routine-grid .row-tools { display: none; gap: 3px; }
 .routine-grid .row-tools button { padding: 0 5px; font-size: 12px; line-height: 20px; }
 .routine-grid .row-tools button.on { background: var(--accent-soft); border-color: var(--accent); }
@@ -331,7 +331,10 @@ textarea { width: 100%; resize: vertical; }
 .col-grip { position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; cursor: col-resize; z-index: 4; }
 .col-grip:hover, .col-grip.on { border-right: 3px solid var(--accent); right: -2px; }
 /* A rest day: a dark box that can't be ticked and isn't counted. */
-.rest-box { display: inline-block; width: 16px; height: 16px; border-radius: 4px; background: #52525b; vertical-align: middle; cursor: context-menu; }
+.rest-box { display: inline-block; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: #52525b; vertical-align: middle; cursor: pointer; }
+.rest-box:disabled { cursor: default; opacity: 1; background: #52525b; }
+/* A rest day done anyway: a normal tick with a dark ring, so it still reads as a day off. */
+.routine-grid input.rest-done { outline: 2px solid #52525b; outline-offset: 1px; border-radius: 3px; }
 .rest-legend { color: #52525b; font-size: 15px; }
 .routine-editor { display: flex; gap: 4px; flex: 1; }
 .routine-editor input { flex: 1; min-width: 0; padding: 2px 6px; }
