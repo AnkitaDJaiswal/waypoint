@@ -16,10 +16,15 @@ import java.util.List;
  * @param done        how many of its tasks are done
  * @param total       how many tasks it holds (cancelled ones are not counted)
  * @param carriedAway tasks that were not finished in this week and were later carried on or left in the list,
- *                    so a past week can say "Carried to Week 3"
+ *                    so a past week can say "Carried to Week 3" (the task itself is included, because it may
+ *                    now sit in another month's list)
  */
 record WeekBox(String week, LocalDate start, LocalDate end, When when, List<Long> topFive, List<Long> others,
-        int done, int total, List<WeekCarries.Carry> carriedAway) {
+        int done, int total, List<CarriedAway> carriedAway) {
+
+    /** One unfinished task that left the week: where it went ({@code toWeek}), or null when left in the list. */
+    record CarriedAway(TaskView task, String toWeek) {
+    }
 
     /** Where a week sits compared with this week. */
     enum When {

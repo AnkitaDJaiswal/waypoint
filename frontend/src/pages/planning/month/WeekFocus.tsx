@@ -33,7 +33,7 @@ function placeAmong(full: number[], id: number, index: number): number[] {
  * Drag a task from the backlog onto a day or into the Top 5, between days, or up and down inside a day.
  * Close with ✕ or Esc. See docs/specs/2026-12-backlog-planning-weeks.md.
  */
-export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart, onBacklogHidden, onWeek, onClose }: {
+export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart, onBacklogHidden, onWeek, onClose, numberOf }: {
   week: string;
   /** The month's Backlog Tasks List, shown on the left so its tasks can be dragged onto a day. */
   backlog: Task[];
@@ -43,11 +43,11 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
   /** Step to another week (the ‹ › buttons). */
   onWeek: (week: string) => void;
   onClose: () => void;
+  /** A task's number on the month's Backlog Tasks List, so the window shows the same numbers as the list. */
+  numberOf?: (t: Task) => number | undefined;
 }) {
   const [view, setView] = useState<WeekView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [adding, setAdding] = useState<string | null>(null);
-  const [newTitle, setNewTitle] = useState('');
   const [backlogHidden, setBacklogHidden] = useState(hiddenAtStart);
   const toggleBacklog = () => { setBacklogHidden(!backlogHidden); onBacklogHidden(!backlogHidden); };
   const context = useTaskContext([...(view?.tasks ?? []), ...(view?.unfinishedEarlier ?? []), ...(view?.pendingFromEarlierWeeks ?? [])]);
@@ -160,7 +160,7 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
   const actions = (t: Task): TaskAction[] => [
     ...(t.plannedDate ? [{ label: 'Remove from Its Day', run: () => run(() => api.moveTask(t.id, { to: 'UNPLAN_DAY' })) }] : []),
     { label: 'Back to the Backlog Tasks List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+    { label: 'Cancel This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
   const item = (t: Task, list: string, index: number, length: number, note?: string) => (
     <div key={t.id} {...sort.item(t.id, list, index)} className={`sortable ${sort.marker(list, index, length)}`}>
@@ -187,24 +187,6 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
     const list = listOf(key);
     return list.map((t, i) => item(t, key, i, list.length));
   };
-  const startAdding = (date: string) => { setAdding(date); setNewTitle(''); };
-  const addForm = (date: string) => (
-    <form
-      className="add-row compact"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const title = newTitle.trim();
-        if (!title) return;
-        setNewTitle('');
-        run(() => api.createTask({ title, plannedDate: date }));
-      }}
-    >
-      <input autoFocus placeholder={`Add a task for ${weekdayShort(date)}`} value={newTitle} onChange={(e) => setNewTitle(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAdding(null); } }} aria-label={`New task for ${weekdayShort(date)}`} />
-      <button type="submit">Add</button>
-    </form>
-  );
-
   const noDay = listOf('none');
   const pending = visible(view.pendingFromEarlierWeeks);
   const topDone = top.filter((t) => t.status === 'DONE').length;
@@ -230,7 +212,7 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
           actions={[
             { label: 'Move to Today', run: () => run(() => api.moveTask(t.id, { to: 'DAY', date: today })) },
             { label: 'Back to the Backlog Tasks List', run: () => run(() => api.moveTask(t.id, { to: 'BACKLOG' })) },
-            { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+            { label: 'Cancel This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
           ]}
           onPickDay={(date) => run(() => api.moveTask(t.id, { to: 'DAY', date }))}
         />
@@ -254,7 +236,7 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
                 task={t}
                 context={context}
                 hideArea
-                number={i + 1}
+                number={numberOf?.(t) ?? i + 1}
                 className={t.plannedWeek ? 'is-planned' : ''}
                 tip={t.plannedWeek ? `${t.title} · Planned into ${weekName(t.plannedWeek)}. Drag it onto a day.` : `${t.title} · Drag it onto a day.`}
                 draggable
@@ -280,10 +262,6 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
                 small
                 weekTasks={tasks.filter((t) => !view.priorities.includes(t.id) && isActive(t.status))}
                 onPick={(id) => setTop([...view.priorities, id])}
-                onCreate={(title) => run(async () => {
-                  const t = await api.createTask({ title, planMonth: view.month });
-                  await api.setWeekPriorities(week, [...view.priorities, t.id]);
-                })}
               />
             )}
             <p className="muted small">Or click ☆ on any task. Drag to change the order.</p>
@@ -320,9 +298,6 @@ export default function WeekFocus({ week, backlog, backlogHidden: hiddenAtStart,
                 </div>
                 {dayTasks.length === 0 && <p className="empty small">Free day</p>}
                 {listItems(d)}
-                {adding === d ? addForm(d) : (
-                  <button type="button" className="link-button add-link" onClick={() => startAdding(d)} title={`Add a task for ${weekdayShort(d)}`}>+ Add</button>
-                )}
               </div>
             );
           })}

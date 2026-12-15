@@ -1,26 +1,18 @@
-import { formatMonthLong, isActive, todayIso, type MonthPlanView } from '../../../api';
+import { formatMonthLong, type MonthPlanView } from '../../../api';
 import ProgressRing from '../../../components/ProgressRing';
 
 /**
  * In plain words: the "Month Progress" card. A big teal ring with the % done inside it and
- * "9/27 tasks done" under it, beside three small counts: not planned yet, unfinished priorities, days left.
+ * "9/27 tasks done" under it, beside three small counts: not planned yet, still open from earlier months,
+ * days left. Every number comes ready from the server (MonthPlanView.progress); this card only draws them.
  */
 export default function MonthProgressCard({ view }: { view: MonthPlanView }) {
-  const month = view.month;
-  const today = todayIso();
-  const thisMonth = today.slice(0, 7);
-  const total = view.tasks.length;
-  const done = view.tasks.filter((t) => t.status === 'DONE').length;
-  const notPlanned = view.tasks.filter((t) => !t.plannedWeek && isActive(t.status)).length;
-  const percent = total ? Math.round((done * 100) / total) : 0;
-  const monthName = formatMonthLong(month).split(' ')[0];
-  const [y, m] = month.split('-').map(Number);
-  const daysInMonth = new Date(y, m, 0).getDate();
-  const daysLeft = daysInMonth - Number(today.slice(8)) + 1;
+  const { done, total, percent, notPlanned, daysInMonth, daysLeft } = view.progress;
+  const monthName = formatMonthLong(view.month).split(' ')[0];
 
   const days = (
     <span className="status-count status-done">
-      {month === thisMonth ? <><b>{daysLeft}</b>{daysLeft === 1 ? 'day' : 'days'} left in {monthName}</>
+      {daysLeft !== null ? <><b>{daysLeft}</b>{daysLeft === 1 ? 'day' : 'days'} left in {monthName}</>
         : <><b>{daysInMonth}</b>days in {monthName}</>}
     </span>
   );
@@ -43,9 +35,9 @@ export default function MonthProgressCard({ view }: { view: MonthPlanView }) {
           </div>
           <div className="status-summary stacked">
             <span className="status-count status-open" title="Tasks of this month that are not in a week yet"><b>{notPlanned}</b>Not Planned Yet</span>
-            {month >= thisMonth && (
-              <span className="status-count status-unfinished" title="Top 3 tasks from earlier months that were never finished">
-                <b>{view.unfinishedPriorities.length}</b>Unfinished Priorities
+            {view.fromEarlierMonths.length > 0 && (
+              <span className="status-count status-unfinished" title="Tasks from earlier months that are still open">
+                <b>{view.fromEarlierMonths.length}</b>From Earlier Months
               </span>
             )}
             {days}

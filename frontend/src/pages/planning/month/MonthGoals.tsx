@@ -94,7 +94,7 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
       )}
       <div {...goalSort.area('goals', shown.length)}>
         {shown.map((g, i) => {
-          const percent = g.total ? Math.round((g.done * 100) / g.total) : 0;
+          const percent = g.percent;
           const open = openId === g.id;
           const allDone = g.total > 0 && g.done === g.total;
           const askMilestone = allDone && g.milestoneId !== null && !g.milestoneDone && !notYet.includes(g.id);

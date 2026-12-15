@@ -326,11 +326,21 @@ class MonthPlannerApiTests {
                 .andExpect(jsonPath("$.listCounts.toDo").value(1))
                 .andExpect(jsonPath("$.listCounts.inProgress").value(1))
                 .andExpect(jsonPath("$.listCounts.done").value(1))
-                .andExpect(jsonPath("$.listCounts.cancelled").value(1));
+                .andExpect(jsonPath("$.listCounts.cancelled").value(1))
+                .andExpect(jsonPath("$.listCounts.planned").value(0))
+                .andExpect(jsonPath("$.listCounts.active").value(3))
+                // The Goal Setting tab's Month Progress card is counted on the server too
+                .andExpect(jsonPath("$.progress.done").value(1))
+                .andExpect(jsonPath("$.progress.total").value(3))
+                .andExpect(jsonPath("$.progress.percent").value(33))
+                .andExpect(jsonPath("$.progress.notPlanned").value(2))
+                .andExpect(jsonPath("$.progress.daysInMonth").value(29))
+                .andExpect(jsonPath("$.progress.daysLeft").doesNotExist());
 
         // "Today" is in 2027-W03: the week before is past, the week after is next
         mvc.perform(get("/api/months/2027-01"))
                 .andExpect(jsonPath("$.startWeek").value("2027-W03"))
+                .andExpect(jsonPath("$.progress.daysLeft").value(13))
                 .andExpect(jsonPath("$.weekBoxes[?(@.week == '2027-W02')].when").value(contains("PAST")))
                 .andExpect(jsonPath("$.weekBoxes[?(@.week == '2027-W03')].when").value(contains("THIS")))
                 .andExpect(jsonPath("$.weekBoxes[?(@.week == '2027-W04')].when").value(contains("NEXT")));

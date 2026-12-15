@@ -35,7 +35,10 @@ class WeekBoxes {
         // Only the latest decision per task counts, and only if the task has really left this week
         Map<Long, WeekCarries.Carry> latest = new LinkedHashMap<>();
         carries.stream().filter(c -> c.fromWeek().equals(week)).forEach(c -> latest.put(c.taskId(), c));
-        List<WeekCarries.Carry> away = latest.values().stream().filter(c -> !present.contains(c.taskId())).toList();
+        List<WeekBox.CarriedAway> away = latest.values().stream()
+                .filter(c -> !present.contains(c.taskId()))
+                .flatMap(c -> tasks.findById(c.taskId()).stream().map(t -> new WeekBox.CarriedAway(TaskView.of(t), c.toWeek())))
+                .toList();
         WeekRef ref = WeekRef.of(week);
         String nextWeek = Calendar.weekOf(Calendar.mondayOf(thisWeek).plusDays(7));
         return new WeekBox(week, ref.start(), ref.end(), WeekBox.When.of(week, thisWeek, nextWeek), topFive, others,

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { addDays, api, formatDate, formatLongDate, isActive, monthOfWeek, todayIso, weekdayShort, type DayView, type Task } from '../../api';
+import { addDays, api, formatDate, formatLongDate, formatMonthLong, isActive, monthOfWeek, todayIso, weekdayShort, type DayView, type Task } from '../../api';
 import StatusProgress from '../../components/StatusProgress';
+import { toast } from '../../components/Toast';
 import { useSortable } from '../../hooks/useSortable';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
@@ -22,6 +23,8 @@ export default function TodayPage() {
   const date = params.get('date') ?? todayIso();
   const [day, setDay] = useState<DayView | null>(null);
   const [title, setTitle] = useState('');
+  /** The "+ Add Priority" box on the Top 3 card. A new priority also joins its month's Backlog Tasks List. */
+  const [priorityTitle, setPriorityTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const dropTask = useRef<(id: number, list: 'top' | 'other', index: number) => void>(() => undefined);
   const sort = useSortable<'top' | 'other'>((id, list, index) => dropTask.current(id, list, index));
@@ -64,6 +67,16 @@ export default function TodayPage() {
   const candidates = day.weekPriorities.filter((t) => !day.priorities.includes(t.id) && isActive(t.status));
 
   const setTop = (ids: number[]) => run(() => api.setDayPriorities(date, ids));
+  // "Task 12 in December's Backlog Tasks List": the number comes from the server (DayView.listNumbers)
+  const listTip = (t: Task) => {
+    const n = day.listNumbers?.[t.id];
+    return n && t.planMonth ? `${t.title} · Task ${n} in ${formatMonthLong(t.planMonth).split(' ')[0]}'s Backlog Tasks List` : t.title;
+  };
+  const addNewPriority = (text: string) => run(async () => {
+    const made = await api.addNewDayPriority(date, text);
+    setPriorityTitle('');
+    toast(`Also added to ${formatMonthLong(made.month).split(' ')[0]}'s Backlog Tasks List as task ${made.listNumber}`, { ms: 6000 });
+  });
   const rename = (t: Task, newTitle: string) => run(() => api.updateTask(t.id, { title: newTitle }));
   const setStatus = (t: Task, status: Task['status']) => run(() => api.updateTask(t.id, { status }));
 
@@ -101,7 +114,7 @@ export default function TodayPage() {
     ...(t.milestoneId === null && t.monthGoalId === null
       ? [{ label: 'Make It a Day-to-Day Activity', run: () => run(() => api.updateTask(t.id, { kind: 'ACTIVITY' })) }]
       : []),
-    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
+    { label: 'Cancel This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
   return (
@@ -159,6 +172,7 @@ export default function TodayPage() {
             onStatus={(st) => setStatus(t, st)}
             {...quick(t)}
             onToggle={(done) => toggle(t, done)}
+            tip={listTip(t)}
             star={{ on: true, label: 'Remove from Top 3', toggle: () => setTop(day.priorities.filter((id) => id !== t.id)) }}
             actions={moves(t)}
             onPickDay={(d) => run(() => api.moveTask(t.id, { to: 'DAY', date: d }))}
@@ -172,6 +186,13 @@ export default function TodayPage() {
               <button key={t.id} className="chip-button" onClick={() => setTop([...day.priorities, t.id])}>+ {t.title}</button>
             ))}
           </div>
+        )}
+        {roomInTop && (
+          <form className="add-row" onSubmit={(e) => { e.preventDefault(); if (priorityTitle.trim()) addNewPriority(priorityTitle.trim()); }}>
+            <input placeholder="Add a new priority" value={priorityTitle} onChange={(e) => setPriorityTitle(e.target.value)} aria-label="New priority"
+              title="A new priority is also added to the month's Backlog Tasks List" />
+            <button type="submit" title="Add as a Top 3 priority and to the month's Backlog Tasks List">+ Add Priority</button>
+          </form>
         )}
       </div>
       <div className="panel accent-blue" {...sort.area('other', others.length)}>

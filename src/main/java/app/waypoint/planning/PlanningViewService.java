@@ -62,10 +62,12 @@ class PlanningViewService {
         List<WeekBox> boxes = weeks.stream().map(w -> weekBoxes.build(w, weekTopFive.get(w), monthCarries, thisWeek)).toList();
         String startWeek = weeks.contains(thisWeek) ? thisWeek : weeks.getFirst();
         List<Task> list = tasks.findMonthList(month.toString());
+        List<Task> monthTasks = tasks.findMonthTasks(month.toString());
         return new MonthPlanView(month.toString(), weeks.stream().map(WeekRef::of).toList(),
-                TaskView.all(tasks.findMonthTasks(month.toString())), TaskView.all(list), ListCounts.of(list),
+                TaskView.all(monthTasks), TaskView.all(list), ListCounts.of(list),
                 boxes, startWeek, earlier, notFinished, monthCarries,
-                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopFive);
+                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopFive,
+                MonthProgress.of(month, monthTasks, today()));
     }
 
     /** Month at a Glance: every task planned into one of the month's weeks. */
