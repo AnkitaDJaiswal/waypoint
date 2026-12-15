@@ -116,7 +116,6 @@ class RoutinesAndInsightsTests {
 
         // Added mid-month still counts from the 1st (ticks are often filled in later), and earlier days can be ticked
         String feb = send(post("/api/routines/2027-02"), "{\"name\":\"Stretch\"}").andReturn().getResponse().getContentAsString();
-        assertThat((String) JsonPath.read(feb, "$.routines[2].addedOn")).isEqualTo("2027-02-10");
         assertThat((Integer) JsonPath.read(feb, "$.routines[2].possible")).isEqualTo(10);
         long stretch = ((Number) JsonPath.read(feb, "$.routines[2].id")).longValue();
         tick(stretch, "2027-02-02");

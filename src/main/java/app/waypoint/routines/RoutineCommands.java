@@ -41,10 +41,7 @@ class RoutineCommands {
 
     MonthView add(YearMonth month, String name) {
         setup.ensure(month);
-        LocalDate today = LocalDate.now(clock);
-        // Added this month: counts from today. Added to another month: counts from its 1st.
-        LocalDate addedOn = YearMonth.from(today).equals(month) ? today : month.atDay(1);
-        store.add(month, requireName(name), addedOn);
+        store.add(month, requireName(name)); // counts from the 1st of the month, like every routine
         return reader.month(month);
     }
 
