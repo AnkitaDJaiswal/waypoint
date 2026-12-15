@@ -331,8 +331,6 @@ class AiService {
         LanguageModel model = readyModel();
         Trends t = insights.trends(period, 6);
         String unit = period.name().toLowerCase(Locale.ROOT);
-        Map<Long, String> areaNames = new LinkedHashMap<>();
-        t.areas().forEach(a -> areaNames.put(a.id(), a.name()));
 
         StringBuilder facts = new StringBuilder("Oldest to newest; the last " + unit + " is still in progress.\n");
         for (PeriodStats p : t.periods()) {
@@ -340,8 +338,6 @@ class AiService {
                     .append(", week top-5 done ").append(p.prioritiesDone()).append(" of ").append(p.prioritiesSet())
                     .append(", routines ").append(p.routineRate() == null ? "n/a" : p.routineRate() + "%").append('\n');
         }
-        t.routinesByArea().forEach(r -> facts.append("Routines in ").append(areaNames.getOrDefault(r.lifeAreaId(), "no area"))
-                .append(": ").append(r.rates()).append('\n'));
         t.goals().stream().filter(g -> g.status().equals("ACTIVE")).forEach(g -> facts.append("Goal \"").append(g.title())
                 .append("\" percent of target: ").append(g.percents()).append('\n'));
 

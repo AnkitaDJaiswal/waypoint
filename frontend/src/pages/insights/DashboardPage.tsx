@@ -5,6 +5,7 @@ import {
   type BoardTask, type MonthBoard, type PeriodKind, type PeriodStats, type Trends,
 } from '../../api';
 import AiButton from '../../components/AiButton';
+import { RoutineCompare, RoutineMonthBars } from './RoutineMonths';
 import { useAiReady } from '../../hooks/useAi';
 
 const COUNTS: Record<PeriodKind, number> = { week: 12, month: 12, quarter: 8 };
@@ -85,28 +86,11 @@ export default function DashboardPage() {
               <span><span className="swatch" style={{ background: 'var(--accent)' }} />Done</span>
             </div>
           </div>
-          <div className="panel chart">
-            <h2>Routines by Life Area</h2>
-            {trends.routinesByArea.length === 0 ? (
-              <p className="empty">No routines tracked yet. Add some on the Routines page.</p>
-            ) : (
-              <>
-                <LineChart
-                  labels={trends.periods.map((p) => p.label)}
-                  series={[
-                    { name: 'All Routines', color: 'var(--text)', values: trends.periods.map((p) => p.routineRate), dashed: true },
-                    ...trends.routinesByArea.map((r) => ({
-                      name: trends.areas.find((a) => a.id === r.lifeAreaId)?.name ?? 'No area',
-                      color: areaColor(r.lifeAreaId),
-                      values: r.rates,
-                    })),
-                  ]}
-                />
-              </>
-            )}
-          </div>
+          <RoutineMonthBars />
         </div>
       )}
+
+      <RoutineCompare />
 
       {trends && (
         <div className="panel">
@@ -242,49 +226,6 @@ function BarChart({ periods }: { periods: PeriodStats[] }) {
         );
       })}
     </svg>
-  );
-}
-
-type Series = { name: string; color: string; values: (number | null)[]; dashed?: boolean };
-
-function LineChart({ labels, series }: { labels: string[]; series: Series[] }) {
-  const iw = W - PAD.l - PAD.r;
-  const ih = H - PAD.t - PAD.b;
-  const x = (i: number) => PAD.l + (labels.length === 1 ? iw / 2 : (iw * i) / (labels.length - 1));
-  const y = (v: number) => PAD.t + ih - (v / 100) * ih;
-  return (
-    <>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Routine completion rate per life area">
-        {[0, 25, 50, 75, 100].map((v) => (
-          <g key={v}>
-            <line className="gridline" x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} />
-            <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end">{v}</text>
-          </g>
-        ))}
-        {labels.map((l, i) => (
-          <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className={i === labels.length - 1 ? 'current-label' : ''}>
-            {labels.length > 8 && i % 2 === 1 && i !== labels.length - 1 ? '' : l}
-          </text>
-        ))}
-        {series.map((s) => (
-          <g key={s.name}>
-            <path className="line" d={path(s.values, x, y)} stroke={s.color} strokeDasharray={s.dashed ? '4 4' : undefined} />
-            {s.values.map((v, i) =>
-              v === null ? null : (
-                <circle key={i} cx={x(i)} cy={y(v)} r={2.5} fill={s.color}>
-                  <title>{`${s.name}, ${labels[i]}: ${v}%`}</title>
-                </circle>
-              ),
-            )}
-          </g>
-        ))}
-      </svg>
-      <div className="legend">
-        {series.map((s) => (
-          <span key={s.name}><span className="swatch" style={{ background: s.color }} />{s.name}</span>
-        ))}
-      </div>
-    </>
   );
 }
 

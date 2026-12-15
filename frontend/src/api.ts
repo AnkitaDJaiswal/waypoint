@@ -249,16 +249,27 @@ export const api = {
   deleteEntry: (id: number) => call<void>('DELETE', `/api/braindump/${id}`),
 };
 
+export type Weekday = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+/** One routine on the Daily Routines page. Rest days never count, in any number below. */
 export type RoutineRow = {
   id: number;
   name: string;
-  lifeAreaId: number | null;
   addedOn: string;
   checks: string[];
+  /** Days this routine doesn't apply this month (weekly and single), shown as dark boxes. */
+  restDays: string[];
+  /** Weekly rest days, for example ['SATURDAY', 'SUNDAY']. */
+  restWeekdays: Weekday[];
+  /** Ticks up to today, out of `possible` days that count up to today ("so far"). */
   done: number;
   possible: number;
   rate: number | null;
-  /** Days in a row ticked, up to today (or yesterday while today isn't ticked yet). */
+  /** Days that count in the whole month, and done out of them as a % (the row's "10/28 · 36%"). */
+  eligible: number;
+  monthRate: number | null;
+  /** Last month's final %, or null when the routine wasn't on last month's list. */
+  previousRate: number | null;
+  /** Days in a row ticked, up to today (or yesterday while today isn't ticked yet); rest days are stepped over. */
   streak: number;
 };
 export type RoutineMonth = {
@@ -269,8 +280,14 @@ export type RoutineMonth = {
   done: number;
   possible: number;
   rate: number | null;
+  eligible: number;
+  monthRate: number | null;
+  previousRate: number | null;
   carriedFrom: string | null;
 };
+
+/** True when a routine doesn't apply on that day (a rest day), so Today hides it and nothing counts it. */
+export const restsOn = (r: RoutineRow, day: string) => r.restDays.includes(day);
 
 export type BoardTask = { id: number; title: string; lifeAreaId: number | null; plannedWeek: string | null; plannedDate: string | null; doneDate: string | null };
 export type MonthBoard = { month: string; toDo: BoardTask[]; planned: BoardTask[]; done: BoardTask[]; dropped: number };
@@ -302,17 +319,19 @@ export type Trends = {
   period: string;
   periods: PeriodStats[];
   goals: GoalTrend[];
-  routinesByArea: { lifeAreaId: number; rates: (number | null)[] }[];
   areas: { id: number; name: string; color: string }[];
 };
 
 export const routinesApi = {
   month: (month: string) => call<RoutineMonth>('GET', `/api/routines/${month}`),
-  add: (month: string, name: string, lifeAreaId: number | null) => call<RoutineMonth>('POST', `/api/routines/${month}`, { name, lifeAreaId }),
-  update: (id: number, name: string, lifeAreaId: number | null) => call<void>('PATCH', `/api/routines/item/${id}`, { name, lifeAreaId }),
+  add: (month: string, name: string) => call<RoutineMonth>('POST', `/api/routines/${month}`, { name }),
+  rename: (id: number, name: string) => call<void>('PATCH', `/api/routines/item/${id}`, { name }),
   remove: (month: string, id: number) => call<RoutineMonth>('DELETE', `/api/routines/${month}/${id}`),
-  move: (month: string, id: number, direction: number) => call<RoutineMonth>('POST', `/api/routines/${month}/${id}/move?direction=${direction}`),
+  reorder: (month: string, routineIds: number[]) => call<RoutineMonth>('PUT', `/api/routines/${month}/order`, { routineIds }),
   check: (id: number, day: string, done: boolean) => call<void>('PUT', `/api/routines/item/${id}/checks/${day}`, { done }),
+  restWeekdays: (month: string, id: number, weekdays: Weekday[]) =>
+    call<RoutineMonth>('PUT', `/api/routines/${month}/${id}/rest-weekdays`, { weekdays }),
+  restDay: (id: number, day: string, rest: boolean) => call<RoutineMonth>('PUT', `/api/routines/item/${id}/rest-days/${day}`, { rest }),
 };
 
 export const insightsApi = {

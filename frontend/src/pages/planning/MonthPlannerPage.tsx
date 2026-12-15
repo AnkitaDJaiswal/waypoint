@@ -11,7 +11,7 @@ import { useTaskContext } from '../../hooks/useTaskContext';
 import { deleteTasks, useVisibleTasks } from '../../hooks/taskActions';
 import MonthGlance from './month/MonthGlance';
 import MonthGoals from './month/MonthGoals';
-import MonthPicker from './month/MonthPicker';
+import MonthPicker from '../../components/MonthPicker';
 import MonthProgressCard from './month/MonthProgressCard';
 import MonthRatingCard from './month/MonthRatingCard';
 import RoutineDots from './month/RoutineDots';

@@ -126,6 +126,21 @@ Patterns it adds, for any page to reuse:
   to read. Never seven narrow day columns. This replaced the Week Planner page; old `/week` links open it.
 - Things brought in from earlier months flash a soft amber background for a few seconds.
 
+## 5c. The Daily Routines page (agreed layout)
+
+Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
+
+- **Title** "Daily Routines for December 2026" in `h1.month-title`, with the same ‹ 📅 › `MonthPicker` (now in `components/`).
+- **Four summary cards** in a row (`.routine-summary`): Today's Ticks (small green ring, "11 of 31 done today ·
+  1 resting"), This Month ("351/952 done · 37%", teal bar, "76% of the days so far"), Vs Last Month ("▲ 9% better"
+  in green, "▼ 3% lower" in grey: missed days stay quiet), Best Streaks Now (top 3 🔥 chips).
+- **Counts read "done/possible · %"**, count first, then the percentage.
+- **Tick grid** (`RoutineGrid`): numbered rows, one plain list (no life areas, no colour bars). The header row and the
+  "Routine Activities" column are sticky; drag the column's right edge to widen it (remembered in the browser).
+  Rows drag to reorder. Hover a row for ✎ ⬛ 🗑.
+- **Rest days** are **dark boxes** (`.rest-box`, `#52525b`): right-click a box to make it a rest day (or undo), or use
+  a routine's ⬛ window for weekly rest days. Rest days are never counted anywhere and are hidden on Today.
+
 ## 6. Behaviour
 
 - **Hover text on every icon button** (`title` or `data-tip`, shown by `HoverTips`).

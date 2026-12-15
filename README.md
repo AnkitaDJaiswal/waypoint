@@ -35,7 +35,7 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 | --- | --- |
 | **Goals** | Life areas (Health, Career, Money, Relationships, your own), yearly SMART goals with a number and a deadline, milestones, small step tasks, a progress log |
 | **Planning** | Month Planner (goals tab + backlog planning tab), each week opened big with its top 5 and days Mon to Sun, a Today page with your top 3 plus other tasks, drag to reorder, move tasks between days and weeks (nothing moves by itself) |
-| **Routines** | Pick routines each month, tick them off in a daily grid, see streaks |
+| **Daily Routines** | Pick routines each month, tick them off in a daily grid, mark rest days, see streaks and compare with last month |
 | **Reflection** | Rate your day (1 to 5 stars) and a one-line note, an app streak |
 | **Dashboard** | "Am I improving?": tasks done vs planned, top 5 completion, routines by life area, goal trend lines, weekly, monthly or quarterly |
 | **Vision board** | One board per year, tiles linked to goals, your own pictures |
@@ -48,7 +48,7 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 | Today | A week, opened big |
 | --- | --- |
 | [![Today page](docs/images/today.png)](docs/images/today.png) | [![A week opened big in the Month Planner](docs/images/week.png)](docs/images/week.png) |
-| **Dashboard** | **Routines** |
+| **Dashboard** | **Daily Routines** |
 | [![Dashboard](docs/images/dashboard.png)](docs/images/dashboard.png) | [![Routines grid](docs/images/routines.png)](docs/images/routines.png) |
 | **Goal detail** | **Vision board** |
 | [![Goal detail](docs/images/goal-detail.png)](docs/images/goal-detail.png) | [![Vision board](docs/images/vision-board.jpg)](docs/images/vision-board.jpg) |
@@ -199,7 +199,7 @@ waypoint/
 | Goals | `app.waypoint.goals` | Life areas, yearly SMART goals, milestones, goal progress |
 | Planning | `app.waypoint.planning` | Tasks, monthly backlog, week and day plans |
 | Brain dump | `app.waypoint.braindump` | Free capture, turned into tasks or goals |
-| Routines | `app.waypoint.routines` | Monthly routines and daily check-offs |
+| Routines | `app.waypoint.routines` | Monthly routines, daily check-offs and rest days |
 | Insights | `app.waypoint.insights` | Dashboard and weekly, monthly, quarterly trends |
 | Backup | `app.waypoint.backup` | Export and import |
 | AI | `app.waypoint.ai` | AI through Spring AI: local Ollama by default, optional OpenAI or Claude |

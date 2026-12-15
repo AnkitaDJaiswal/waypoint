@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { routinesApi, type RoutineMonth } from '../../api';
+import { restsOn, routinesApi, type RoutineMonth } from '../../api';
 import ProgressRing from '../../components/ProgressRing';
 
-/** Today's routines as a short checklist, so morning and evening check-ins stay on one page. */
+/**
+ * In plain words: today's routines as a short checklist, so morning and evening check-ins stay on one page.
+ * A routine resting today (for example a work routine on a Sunday) is left out, so only what applies shows.
+ */
 export default function TodayRoutines({ date }: { date: string }) {
   const [view, setView] = useState<RoutineMonth | null>(null);
   const month = date.slice(0, 7);
@@ -16,13 +19,13 @@ export default function TodayRoutines({ date }: { date: string }) {
     <div className="panel accent-blue">
       <h2>Daily Routines</h2>
       <p className="empty">{text}</p>
-      <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Routines</Link></p>
+      <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Daily Routines</Link></p>
     </div>
   );
   if (!view) return empty('Loading…');
   if (date > view.today) return empty('Routines can be ticked once this day has started.');
-  const active = view.routines.filter((r) => r.addedOn <= date);
-  if (active.length === 0) return empty('No routines for this month yet.');
+  const active = view.routines.filter((r) => r.addedOn <= date && !restsOn(r, date));
+  if (active.length === 0) return empty(view.routines.length > 0 ? 'Every routine is resting today. Enjoy the break.' : 'No routines for this month yet.');
 
   const toggle = (id: number, done: boolean) => {
     setView((v) => v && { ...v, routines: v.routines.map((r) => (r.id === id ? { ...r, checks: done ? [...r.checks, date] : r.checks.filter((d) => d !== date) } : r)) });

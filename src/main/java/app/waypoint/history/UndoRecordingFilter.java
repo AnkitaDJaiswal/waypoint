@@ -67,6 +67,7 @@ class UndoRecordingFilter extends OncePerRequestFilter {
         if (uri.contains("/note")) return "Note about the " + period;
         if (uri.contains("/life-area")) return "Change tag";
         if (uri.contains("/checks")) return "Tick routine";
+        if (uri.contains("/rest-")) return "Change rest days";
         String verb = switch (method) {
             case "POST" -> "Add";
             case "DELETE" -> "Delete";
