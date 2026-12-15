@@ -147,6 +147,21 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
   if it was done anyway: it becomes a tick with a dark ring (`.rest-done`) and counts as a done day. Every day from
   the 1st of the month counts, even for a routine added mid-month.
 
+## 5d. Today's Health and the Day-to-Day list (agreed 15 Dec 2026)
+
+Spec: `docs/specs/2026-12-todays-health-and-activity-checklist.md`.
+
+- **Today's Health** is one slim line of chips (`.health-line`, `.health-chip`) under the top card. Every chip has
+  hover text with its full name in Title Case: Water, Wake-Up Time, Sleep Time, Total Calories, Protein Intake,
+  Total Steps Count, Weight. Icons: 💧 ⏰ 🌙 🥗 🧀 👣 ⚖️.
+- **Water glasses** fill **sky blue** (`--water`, `#38bdf8`); the number of glasses is the owner's target.
+- A chip whose goal is met is green with ✓ (`--progress-soft`); empty values show grey dashes.
+- **✎ Edit** opens a window (`.health-dialog`): one row per item, a box, the target on the right; boxes save on leave.
+  **⚙ Change My Targets** opens the targets window (also in Settings).
+- **Day-to-Day Activities** is a notebook list (`.activity-sheet`): every line is an editable activity with its
+  number and checkbox, Enter for the next line, Backspace on an empty line removes it, drag by the number.
+  No status pills on this card; the checkbox is the status.
+
 ## 6. Behaviour
 
 - **Hover text on every icon button** (`title` or `data-tip`, shown by `HoverTips`).

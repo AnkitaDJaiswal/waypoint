@@ -459,6 +459,8 @@ textarea { width: 100%; resize: vertical; }
   --teal-soft: #ccfbf1;
   /* A very light yellow: "planned, not done yet" (Month Planner backlog list) */
   --planned-soft: #fffcee;
+  /* Sky blue: a glass of water drunk (Today's Health) */
+  --water: #38bdf8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -469,6 +471,7 @@ textarea { width: 100%; resize: vertical; }
     --violet: #a78bfa; --violet-soft: #2b2342;
     --teal: #2dd4bf; --teal-soft: #13302d;
     --planned-soft: #2a2614;
+    --water: #38bdf8;
   }
 }
 
@@ -965,3 +968,60 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
    already shows In Progress (green), and a tick shows Done. The status can still be changed in a day box. */
 .week-focus-backlog .task-item .status-pill, .week-focus-side .task-item .status-pill { display: none; }
 .week-focus-backlog .task-item .quick-tools, .week-focus-side .task-item .quick-tools { display: none; }
+
+/* ---------- Today's Health: one slim line of chips under the top card ---------- */
+.health-line { display: flex; align-items: center; gap: 14px; padding: 10px 16px; }
+.health-line.weigh-in .health-chip:has(+ .health-edit) { border-color: var(--amber); }
+.health-title { white-space: nowrap; }
+.health-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.health-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 10px; background: var(--panel); font-size: 14px; white-space: nowrap; }
+.health-chip.empty { color: var(--muted); }
+.health-chip.ok { background: var(--progress-soft); border-color: color-mix(in srgb, var(--progress) 35%, transparent); }
+.health-chip.water { gap: 6px; padding: 2px 10px; }
+.health-edit { font-size: 14px; color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  font-weight: 600; padding: 3px 12px; }
+.glasses { display: inline-flex; align-items: flex-end; gap: 2px; }
+.glass { border: 0; background: none; padding: 1px; line-height: 0; border-radius: 4px; cursor: pointer; }
+.glass .rim { fill: none; stroke: #c4c8cc; stroke-width: 2; stroke-linejoin: round; }
+.glass.next .rim { stroke: color-mix(in srgb, var(--water) 60%, transparent); stroke-dasharray: 3 2; }
+.glass.full .rim { stroke: var(--water); }
+.glass .water { fill: var(--water); }
+.glass:hover .rim { stroke: var(--water); }
+.health-dialog { width: min(660px, 94vw); max-height: 90vh; overflow-y: auto; }
+.health-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.health-dialog-head h2 { margin: 0; }
+.health-dialog-head p { margin: 2px 0 6px; }
+.health-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 150px minmax(0, 190px); align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--line); }
+.health-row input:not([type=checkbox]), .health-row select { width: 100%; }
+.health-row input[inputmode] { text-align: right; }
+.health-icon { text-align: center; font-size: 18px; }
+.health-water-wide { grid-column: span 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.health-goal { font-size: 13px; color: var(--muted); }
+.health-goal.ok { color: var(--progress); font-weight: 600; }
+.health-show { border-bottom: 0; }
+.health-checks { grid-column: span 2; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.health-checks label { display: inline-flex; align-items: center; gap: 5px; }
+.health-actions { justify-content: space-between; align-items: center; }
+@media (max-width: 700px) {
+  .health-line { flex-direction: column; align-items: flex-start; }
+  .health-row { grid-template-columns: 24px 1fr 120px; }
+  .health-row > :last-child:not(input):not(select) { grid-column: 2 / 4; }
+}
+
+/* ---------- Day-to-Day Activities: a notebook list, every line an activity ---------- */
+.activity-sheet { border: 1px solid var(--line); border-radius: 10px; padding: 4px; cursor: text; }
+.activity-sheet:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.activity-line { display: flex; align-items: center; gap: 10px; padding: 2px 8px; border-radius: 8px; }
+.activity-line:hover { background: var(--bg); }
+.activity-line:focus-within { background: var(--accent-soft); }
+.activity-line .task-number { cursor: grab; }
+.activity-line.blank input[type=checkbox] { opacity: .35; }
+.activity-text { flex: 1; border: 0; background: none; padding: 5px 0; font: inherit; color: inherit; border-radius: 0; }
+.activity-text:focus, .activity-text:focus-visible { outline: none; box-shadow: none; }
+.activity-text::placeholder { color: var(--muted); opacity: .8; }
+.activity-line .menu-button { opacity: 0; }
+.activity-line:hover .menu-button, .activity-line:focus-within .menu-button, .activity-line .menu-button[aria-expanded=true] { opacity: 1; }
+.activity-hint { margin: 8px 0 0; }
+kbd { font: 12px inherit; font-family: inherit; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--bg); }

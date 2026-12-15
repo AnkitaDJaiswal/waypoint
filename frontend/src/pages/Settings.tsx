@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import LifeAreasSettings from './LifeAreasSettings';
 import BackupSettings from './BackupSettings';
 import AiSettings from './AiSettings';
+import HealthSettings from './health/HealthSettings';
 
 type SystemInfo = { name: string; version: string; dataDir: string; schemaVersion: number };
 
@@ -32,6 +33,7 @@ export default function Settings() {
       )}
       <p className="muted">Everything you write stays in this folder on this computer.</p>
       <LifeAreasSettings />
+      <HealthSettings />
       <AiSettings />
       <BackupSettings />
     </section>

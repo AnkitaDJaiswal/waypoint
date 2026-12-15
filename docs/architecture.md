@@ -72,7 +72,7 @@ flowchart LR
 
 ## 3. Modules and their boundaries
 
-Waypoint is a **modular monolith**: one application, ten modules, one package each under `app.waypoint`. Arrows mean "uses". [Spring Modulith](https://spring.io/projects/spring-modulith) checks this graph in `ModularityTests`, so a module that reaches into another module's internals, or creates a cycle, fails the build.
+Waypoint is a **modular monolith**: one application, eleven modules, one package each under `app.waypoint`. Arrows mean "uses". [Spring Modulith](https://spring.io/projects/spring-modulith) checks this graph in `ModularityTests`, so a module that reaches into another module's internals, or creates a cycle, fails the build.
 
 ```mermaid
 flowchart TD
@@ -86,6 +86,7 @@ flowchart TD
     goals["Goals"]
     system["System"]
     history["History"]
+    health["Health"]
 
     ai --> insights
     ai --> planning
@@ -115,6 +116,7 @@ The dotted line is an **event**, not a dependency: Goals publishes `MilestonesRe
 | Planning | `planning` | Tasks, Month Planner, week top 5, day top 3, day rating and note | `task`, `week_priority`, `day_priority`, `day_rating`, `day_note` |
 | Routines | `routines` | Monthly routine list, daily check grid, streaks | `routine`, `routine_month`, `routine_check`, `routine_month_plan` |
 | Brain dump | `braindump` | Free capture, turn a note into a task or goal | `brain_dump_entry` |
+| Health | `health` | Today's Health: water, wake and sleep times, calories, protein, steps, weekly weight, and targets that start on the day they are saved | `health_day`, `health_targets` |
 | Vision board | `vision` | One board per year, tiles linked to goals, pictures | `vision_board`, `vision_tile` + `vision/` folder |
 | Insights | `insights` | Weekly, monthly, quarterly trends and the month board. Reads only | none |
 | AI helpers | `ai` | SMART goal help, brain dump sorting, suggested top 3, trend summaries, vision ideas | settings only |
