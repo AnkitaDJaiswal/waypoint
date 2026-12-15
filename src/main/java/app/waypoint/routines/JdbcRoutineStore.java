@@ -1,0 +1,224 @@
+package app.waypoint.routines;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/**
+ * In plain words: the routines' filing cabinet. Every SQL statement for routines lives here, behind the
+ * {@link RoutineStore} promise, so the rule classes never see a table.
+ *
+ * <p>Tables (see V4 and V14): {@code routine} (the name), {@code routine_month} (which routines are on a
+ * month's list, their order and weekly rest days), {@code routine_check} (one row per ticked day),
+ * {@code routine_rest_day} (single rest days) and {@code routine_month_plan} (months already set up).
+ *
+ * <p>Speed: lists, ticks and rest days are each read with one query and grouped in memory with hash maps,
+ * instead of one query per routine (the "N+1 queries" problem).
+ */
+@Repository
+class JdbcRoutineStore implements RoutineStore {
+
+    private static final String LISTED = """
+            select r.id, r.name, rm.month, rm.added_on, rm.rest_weekdays from routine_month rm
+            join routine r on r.id = rm.routine_id where %s order by rm.month, rm.position, r.id""";
+
+    private final JdbcTemplate jdbc;
+
+    JdbcRoutineStore(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    // --- reading ---
+
+    @Override
+    public List<ListedRoutine> listed(YearMonth from, YearMonth to) {
+        Map<Long, Set<LocalDate>> singles = groupByRoutine(
+                "select routine_id, day from routine_rest_day where day between ? and ?",
+                from.atDay(1).toString(), to.atEndOfMonth().toString());
+        return queryListed("rm.month between ? and ?", singles, from.toString(), to.toString());
+    }
+
+    @Override
+    public Map<Long, List<ListedRoutine>> history(Collection<Long> routineIds, YearMonth until) {
+        if (routineIds.isEmpty()) {
+            return Map.of();
+        }
+        String ids = idList(routineIds);
+        Map<Long, Set<LocalDate>> singles = groupByRoutine(
+                "select routine_id, day from routine_rest_day where routine_id in (" + ids + ")");
+        return queryListed("rm.routine_id in (" + ids + ") and rm.month <= ?", singles, until.toString()).stream()
+                .collect(Collectors.groupingBy(ListedRoutine::routineId));
+    }
+
+    @Override
+    public Map<Long, Set<LocalDate>> ticks(LocalDate from, LocalDate to) {
+        return groupByRoutine("select routine_id, day from routine_check where day between ? and ?",
+                from.toString(), to.toString());
+    }
+
+    @Override
+    public Map<Long, Set<LocalDate>> ticksUpTo(Collection<Long> routineIds, LocalDate until) {
+        if (routineIds.isEmpty()) {
+            return Map.of();
+        }
+        return groupByRoutine("select routine_id, day from routine_check where routine_id in (" + idList(routineIds)
+                + ") and day <= ?", until.toString());
+    }
+
+    @Override
+    public boolean exists(long routineId) {
+        return count("select count(*) from routine where id = ?", routineId) > 0;
+    }
+
+    @Override
+    public Optional<ListedRoutine> find(long routineId, YearMonth month) {
+        return listed(month, month).stream().filter(r -> r.routineId() == routineId).findFirst();
+    }
+
+    @Override
+    public List<Long> order(YearMonth month) {
+        return jdbc.queryForList("select routine_id from routine_month where month = ? order by position, routine_id",
+                Long.class, month.toString());
+    }
+
+    // --- setting a month up ---
+
+    @Override
+    public Optional<String> plannedFrom(YearMonth month) {
+        return jdbc.queryForList("select coalesce(carried_from, '') from routine_month_plan where month = ?",
+                String.class, month.toString()).stream().findFirst();
+    }
+
+    @Override
+    public Optional<YearMonth> latestPlannedBefore(YearMonth month) {
+        return jdbc.queryForList("select month from routine_month_plan where month < ? order by month desc limit 1",
+                String.class, month.toString()).stream().findFirst().map(YearMonth::parse);
+    }
+
+    @Override
+    public void copyList(YearMonth from, YearMonth to) {
+        jdbc.update("""
+                insert into routine_month (routine_id, month, position, added_on, rest_weekdays)
+                select routine_id, ?, position, ?, rest_weekdays from routine_month where month = ?""",
+                to.toString(), to.atDay(1).toString(), from.toString());
+    }
+
+    @Override
+    public void markPlanned(YearMonth month, YearMonth carriedFrom) {
+        jdbc.update("insert into routine_month_plan (month, carried_from) values (?, ?)",
+                month.toString(), carriedFrom == null ? null : carriedFrom.toString());
+    }
+
+    // --- changing ---
+
+    @Override
+    public long add(YearMonth month, String name, LocalDate addedOn) {
+        jdbc.update("insert into routine (name) values (?)", name);
+        long id = jdbc.queryForObject("select last_insert_rowid()", Long.class);
+        int next = count("select coalesce(max(position), 0) + 1 from routine_month where month = ?", month.toString());
+        jdbc.update("insert into routine_month (routine_id, month, position, added_on) values (?, ?, ?, ?)",
+                id, month.toString(), next, addedOn.toString());
+        return id;
+    }
+
+    @Override
+    public void rename(long routineId, String name) {
+        jdbc.update("update routine set name = ? where id = ?", name, routineId);
+    }
+
+    @Override
+    public void removeFromMonth(long routineId, YearMonth month) {
+        jdbc.update("delete from routine_month where routine_id = ? and month = ?", routineId, month.toString());
+        int uses = count("""
+                select (select count(*) from routine_month where routine_id = ?)
+                     + (select count(*) from routine_check where routine_id = ?)""", routineId, routineId);
+        if (uses == 0) {
+            jdbc.update("delete from routine where id = ?", routineId);
+        }
+    }
+
+    @Override
+    public void saveOrder(YearMonth month, List<Long> routineIds) {
+        for (int i = 0; i < routineIds.size(); i++) {
+            jdbc.update("update routine_month set position = ? where routine_id = ? and month = ?",
+                    i + 1, routineIds.get(i), month.toString());
+        }
+    }
+
+    @Override
+    public void tick(long routineId, LocalDate day, boolean done) {
+        String sql = done ? "insert or ignore into routine_check (routine_id, day) values (?, ?)"
+                : "delete from routine_check where routine_id = ? and day = ?";
+        jdbc.update(sql, routineId, day.toString());
+    }
+
+    @Override
+    public void saveRestWeekdays(long routineId, YearMonth month, Collection<DayOfWeek> weekdays) {
+        String text = weekdays.stream().sorted().map(DayOfWeek::name).collect(Collectors.joining(","));
+        jdbc.update("update routine_month set rest_weekdays = ? where routine_id = ? and month = ?",
+                text, routineId, month.toString());
+    }
+
+    @Override
+    public void restDay(long routineId, LocalDate day, boolean rest) {
+        String sql = rest ? "insert or ignore into routine_rest_day (routine_id, day) values (?, ?)"
+                : "delete from routine_rest_day where routine_id = ? and day = ?";
+        jdbc.update(sql, routineId, day.toString());
+    }
+
+    // --- helpers ---
+
+    /** Runs the shared list query with a filter, and gives each row its own month's single rest days. */
+    private List<ListedRoutine> queryListed(String where, Map<Long, Set<LocalDate>> singles, Object... args) {
+        return jdbc.query(LISTED.formatted(where), (rs, i) -> {
+            long id = rs.getLong(1);
+            YearMonth month = YearMonth.parse(rs.getString(3));
+            Set<LocalDate> inMonth = singles.getOrDefault(id, Set.of()).stream()
+                    .filter(d -> YearMonth.from(d).equals(month)).collect(Collectors.toSet());
+            return new ListedRoutine(id, rs.getString(2), month, LocalDate.parse(rs.getString(4)),
+                    new WeeklyRest(weekdays(rs.getString(5))), new SingleDayRest(inMonth));
+        }, args);
+    }
+
+    /** Runs a "routine_id, day" query and groups the days per routine in a hash map of hash sets. */
+    private Map<Long, Set<LocalDate>> groupByRoutine(String sql, Object... args) {
+        Map<Long, Set<LocalDate>> days = new HashMap<>();
+        jdbc.query(sql, rs -> {
+            days.computeIfAbsent(rs.getLong(1), k -> new HashSet<>()).add(LocalDate.parse(rs.getString(2)));
+        }, args);
+        return days;
+    }
+
+    /** "1,2,3" for an SQL "in (...)". Ids are numbers (long), so nothing typed by a person ends up in the SQL. */
+    private static String idList(Collection<Long> ids) {
+        return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    /** 'SATURDAY,SUNDAY' to a set of weekdays; an empty text means none. */
+    private static Set<DayOfWeek> weekdays(String text) {
+        if (text == null || text.isBlank()) {
+            return Collections.emptySet();
+        }
+        Set<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
+        Arrays.stream(text.split(",")).map(String::strip).map(DayOfWeek::valueOf).forEach(days::add);
+        return days;
+    }
+
+    private int count(String sql, Object... args) {
+        Integer n = jdbc.queryForObject(sql, Integer.class, args);
+        return n == null ? 0 : n;
+    }
+}
