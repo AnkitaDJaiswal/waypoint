@@ -148,7 +148,8 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
 
 - **Hover text on every icon button** (`title` or `data-tip`, shown by `HoverTips`).
 - **Undo and Redo** on every page; delete shows a 6-second Undo toast.
-- Drag to reorder lists; double-click a task to edit it. **All words can be selected and copied**, even on
+- Drag to reorder lists. **Double-click any name or title to edit it**, everywhere (tasks, routines, goals,
+  milestones, goal steps): use `components/EditableText.tsx` for new ones; Enter saves, Esc cancels. **All words can be selected and copied**, even on
   draggable rows: press on the words to select, grab the empty part of the row (or its number) to drag
   (`selectableText.ts`). Never use `user-select: none` on content.
 - Nothing moves by itself: unfinished tasks wait for the user to move them.

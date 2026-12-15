@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, formatMonthLong, weekName, type MonthGoal, type OpenAnnualGoal, type Task } from '../../../api';
 import { toast } from '../../../components/Toast';
 import { placeAt, useSortable } from '../../../hooks/useSortable';
+import EditableText from '../../../components/EditableText';
 
 const LIMIT = 3;
 const UNDO_MS = 6000;
@@ -117,7 +118,8 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
                     <button type="submit" className="primary">Save</button>
                   </form>
                 ) : (
-                  <span className="month-goal-title">
+                  <span className="month-goal-title" title={g.milestoneId === null ? 'Double-click to edit' : undefined}
+                    onDoubleClick={g.milestoneId === null ? () => { setEditText(g.title); setEditing(g.id); } : undefined}>
                     {g.title}
                     {g.milestoneId !== null && <span className="link-mark" aria-label={`From annual goal: ${g.annualGoalTitle}`}> 🔗</span>}
                   </span>
@@ -157,7 +159,7 @@ export default function MonthGoals({ month, goals, onChanged }: { month: string;
                       <span className="step-number">{j + 1}.</span>
                       <input type="checkbox" checked={s.status === 'DONE'} aria-label={`Done: ${s.title}`}
                         onChange={(e) => run(() => api.updateTask(s.id, { status: e.target.checked ? 'DONE' : 'OPEN' }))} />
-                      <span className="task-title">{s.title}</span>
+                      <EditableText text={s.title} label="Task title" onSave={(title) => run(() => api.updateTask(s.id, { title }))} />
                       <span className="muted small">{whereIs(s)}</span>
                     </div>
                   ))}

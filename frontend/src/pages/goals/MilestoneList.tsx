@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, formatDate, formatMonth, type GoalDetail, type Task } from '../../api';
+import EditableText from '../../components/EditableText';
 
 type Props = {
   goal: GoalDetail;
@@ -49,7 +50,8 @@ export default function MilestoneList({ goal, tasks, defaultMonth, lifeAreaId, o
                   onChange={(e) => run(() => api.setMilestoneDone(m.id, e.target.checked))}
                 />
                 <button className="milestone-title" onClick={() => setOpen({ ...open, [m.id]: !expanded })} aria-expanded={expanded}>
-                  {m.title}
+                  <EditableText text={m.title} className="" label="Milestone"
+                    onSave={(t) => run(() => api.updateMilestone(m.id, t, m.targetDate))} />
                 </button>
                 <span className="muted small">
                   {[mTasks.length > 0 ? `${doneTasks}/${mTasks.length} tasks` : '', formatDate(m.targetDate)]
@@ -80,7 +82,7 @@ export default function MilestoneList({ goal, tasks, defaultMonth, lifeAreaId, o
                         aria-label={`Task done: ${t.title}`}
                         onChange={(e) => run(() => api.updateTask(t.id, { status: e.target.checked ? 'DONE' : 'OPEN' }))}
                       />
-                      <span className="task-title">{t.title}</span>
+                      <EditableText text={t.title} label="Task title" onSave={(title) => run(() => api.updateTask(t.id, { title }))} />
                       {t.planMonth && <span className="chip">In {formatMonth(t.planMonth)}</span>}
                       <button className="row-tools-btn" aria-label="Delete task" onClick={() => run(() => api.deleteTask(t.id))}>✕</button>
                     </div>

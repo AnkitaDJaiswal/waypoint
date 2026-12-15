@@ -26,7 +26,8 @@ export function installSelectableText(doc: Document = document): void {
     const target = e.target as Element | null;
     const row = (target?.closest?.('[draggable="true"]') ?? (paused?.contains(target) ? paused : null)) as HTMLElement | null;
     const onHandle = target?.closest?.('[data-drag-handle]') != null;
-    const overWords = row !== null && !onHandle && isOverText(doc, e.clientX, e.clientY);
+    const inBox = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement; // an edit box
+    const overWords = row !== null && !onHandle && (inBox || isOverText(doc, e.clientX, e.clientY));
 
     if (paused && (paused !== row || !overWords)) resume();
     if (row && overWords && row.draggable) {
