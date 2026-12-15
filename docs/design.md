@@ -153,7 +153,7 @@ Spec: `docs/specs/2026-12-todays-health-and-activity-checklist.md`.
 
 - **Today's Health** is one slim line of chips (`.health-line`, `.health-chip`) under the top card. Every chip has
   hover text with its full name in Title Case: Water, Wake-Up Time, Sleep Time, Total Calories, Protein Intake,
-  Total Steps Count, Weight. Icons: 💧 ⏰ 🌙 🍽️ 🥚 👣 ⚖️.
+  Total Steps Count, Weight. Icons: 💧 ⏰ 🌙 🥗 🧀 👣 ⚖️.
 - **Water glasses** fill **sky blue** (`--water`, `#38bdf8`); the number of glasses is the owner's target.
 - A chip whose goal is met is green with ✓ (`--progress-soft`); empty values show grey dashes.
 - **✎ Edit** opens a window (`.health-dialog`): one row per item, a box, the target on the right; boxes save on leave.

@@ -31,14 +31,14 @@
 
 ## Screens
 ```
-+ Today's Health  💧▮▮▮▮▮▮▯▯▯▯ 6/10  ⏰ 6:40  🌙 23:10  🍽️ 1,650 kcal  🥚 72 g  👣 8,230 ✓  ⚖️ 62.4 kg · Sat  ✎ Edit +
++ Today's Health  💧▮▮▮▮▮▮▯▯▯▯ 6/10  ⏰ 6:40  🌙 23:10  🥗 1,650 kcal  🧀 72 g  👣 8,230 ✓  ⚖️ 62.4 kg · Sat  ✎ Edit +
 
 Day-to-Day Activities                      2 of 7 done
  1. ☑ Laundry                                     ⋯
  2. ☐ Buy groceries                               ⋯
  3. ☐ |Type the next activity
 ```
-Icons: 🍽️ Total Calories, 🥚 Protein Intake (chosen in the prototype). Labels in Title Case.
+Icons: 🥗 Total Calories, 🧀 Protein Intake (chosen in the prototype). Labels in Title Case.
 
 ## Data
 `V17__health_log.sql`:

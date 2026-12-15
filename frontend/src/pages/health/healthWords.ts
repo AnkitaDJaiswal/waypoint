@@ -8,8 +8,8 @@ export const HEALTH: Record<HealthItem, { icon: string; label: string }> = {
   WATER: { icon: '💧', label: 'Water' },
   WAKE: { icon: '⏰', label: 'Wake-Up Time' },
   SLEEP: { icon: '🌙', label: 'Sleep Time' },
-  CALORIES: { icon: '🍽️', label: 'Total Calories' },
-  PROTEIN: { icon: '🥚', label: 'Protein Intake' },
+  CALORIES: { icon: '🥗', label: 'Total Calories' },
+  PROTEIN: { icon: '🧀', label: 'Protein Intake' },
   STEPS: { icon: '👣', label: 'Total Steps Count' },
   WEIGHT: { icon: '⚖️', label: 'Weight' },
 };
