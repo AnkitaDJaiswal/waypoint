@@ -194,6 +194,7 @@ export default function TodayPage() {
             task={t}
             context={context}
             draggable
+            number={i + 1}
             onRename={(v) => rename(t, v)}
             onStatus={(st) => setStatus(t, st)}
             {...quick(t)}

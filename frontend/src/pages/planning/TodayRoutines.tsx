@@ -52,8 +52,9 @@ export default function TodayRoutines({ date }: { date: string }) {
         </ProgressRing>
       </div>
       <div className="routine-list">
-        {active.map((r) => (
+        {active.map((r, i) => (
           <label key={r.id} className="task-row">
+            <span className="task-number">{i + 1}.</span>
             <input type="checkbox" checked={r.checks.includes(date)} onChange={(e) => toggle(r.id, e.target.checked)} />
             <span className={`task-title ${r.checks.includes(date) ? 'muted' : ''}`}>{r.name}</span>
             {streakOf(r) >= 2 && <span className="streak" title={`${streakOf(r)} days in a row`}>🔥 {streakOf(r)}</span>}
