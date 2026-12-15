@@ -68,7 +68,8 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
                       onSave={(name) => run(async () => { await routinesApi.rename(r.id, name); setRenaming(null); })} />
                   ) : (
                     <>
-                      <span className="routine-name" title={`${r.name} · drag the number to reorder`}>{r.name}</span>
+                      <span className="routine-name" onDoubleClick={() => setRenaming(r.id)}
+                        title={`${r.name} · double-click to edit · drag the number to reorder`}>{r.name}</span>
                       <span className="row-tools">
                         <button type="button" title="Rename" aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
                         <button type="button" title="Rest days: weekdays this routine doesn't apply" aria-label={`Rest days for ${r.name}`}
