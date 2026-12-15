@@ -25,12 +25,84 @@ class PriorityService {
     private final Priorities priorities;
     private final TaskMoveService moves;
     private final PlanningViewService views;
+    private final TaskService taskService;
 
-    PriorityService(TaskRepository tasks, Priorities priorities, TaskMoveService moves, PlanningViewService views) {
+    PriorityService(TaskRepository tasks, Priorities priorities, TaskMoveService moves, PlanningViewService views,
+            TaskService taskService) {
         this.tasks = tasks;
         this.priorities = priorities;
         this.moves = moves;
         this.views = views;
+        this.taskService = taskService;
+    }
+
+    /** The two parts of a week box. */
+    enum Section { TOP_FIVE, OTHER }
+
+    /**
+     * What happened when a task was placed into a week.
+     *
+     * @param topFiveWasFull true when it was meant for the Top 5 but the Top 5 was full, so it joined the Other
+     *                       Important Tasks instead
+     * @param month          the refreshed Month Planner
+     */
+    record Placement(boolean topFiveWasFull, MonthPlanView month) {
+    }
+
+    /**
+     * Puts a task from the Backlog Tasks List into a week: into its Top 5 (while there is room) or into its Other
+     * Important Tasks. Used by dragging, by ★ / ☆ and by "→ This Week". The task is always one that is already on
+     * a Backlog Tasks List: there is no way to create a task inside a week.
+     */
+    Placement placeInWeek(String weekText, long taskId, Section section) {
+        String week = Calendar.validWeek(weekText);
+        Task task = tasks.get(taskId);
+        if (task.getStatus() == TaskStatus.DROPPED) {
+            throw new IllegalArgumentException("This task is cancelled. Bring it back first.");
+        }
+        List<Long> top = new ArrayList<>(priorities.forWeek(week));
+        boolean full = false;
+        if (!week.equals(task.getPlannedWeek())) {
+            moves.toWeek(taskId, week);
+        }
+        if (section == Section.TOP_FIVE && !top.contains(taskId)) {
+            if (top.size() < Priorities.WEEK_LIMIT) {
+                top.add(taskId);
+            } else {
+                full = true;
+            }
+        } else if (section == Section.OTHER) {
+            top.remove(taskId);
+        }
+        priorities.setWeek(week, top);
+        return new Placement(full, views.monthPlan(Calendar.monthOfWeek(week).toString()));
+    }
+
+    /**
+     * What "+ Add Priority" on the Today page did with a new task.
+     *
+     * @param task       the new task
+     * @param listNumber its number on its month's Backlog Tasks List ("task 44")
+     * @param month      that month, such as "2026-12"
+     * @param day        the refreshed day
+     */
+    record NewPriority(TaskView task, int listNumber, String month, DayView day) {
+    }
+
+    /**
+     * Creates a new task as one of the day's Top 3. Like every task, it also lands on its month's Backlog Tasks
+     * List, at the end; the answer says which number it got, so the screen can tell the owner.
+     */
+    NewPriority addNewDayPriority(LocalDate day, String title) {
+        List<Long> top = new ArrayList<>(priorities.forDay(day));
+        if (top.size() >= Priorities.DAY_LIMIT) {
+            throw new IllegalArgumentException("The Top 3 is full. Take one out first.");
+        }
+        TaskView created = taskService.create(title, null, null, null, day, null);
+        top.add(created.id());
+        priorities.setDay(day, top);
+        int number = tasks.findMonthList(created.planMonth()).stream().map(Task::getId).toList().indexOf(created.id()) + 1;
+        return new NewPriority(created, number, created.planMonth(), views.day(day));
     }
 
     /** Sets the week's top 5. A chosen task that isn't in the week yet is moved into it first. */
