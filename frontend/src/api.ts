@@ -166,6 +166,40 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
+// --- Today's Health (water, wake and sleep times, calories, protein, steps, weekly weight) ---
+export type HealthItem = 'WATER' | 'WAKE' | 'SLEEP' | 'CALORIES' | 'PROTEIN' | 'STEPS' | 'WEIGHT';
+/** One day's numbers. Anything but water may be empty (null) until typed. Times are "HH:mm". */
+export type HealthLog = {
+  water: number;
+  wake: string | null;
+  sleep: string | null;
+  calories: number | null;
+  protein: number | null;
+  steps: number | null;
+  weight: number | null;
+};
+export type HealthTargets = {
+  waterGlasses: number;
+  glassMl: number;
+  wakeBy: string;
+  sleepBy: string;
+  caloriesMax: number;
+  proteinMin: number;
+  stepsMin: number;
+  weighInDay: Weekday;
+  goalWeight: number | null;
+  hidden: HealthItem[];
+};
+/** The day as the server sees it: the server decides which goals are met, so every screen agrees. */
+export type HealthDay = {
+  day: string;
+  log: HealthLog;
+  targets: HealthTargets;
+  met: { water: boolean; wake: boolean; sleep: boolean; calories: boolean; protein: boolean; steps: boolean };
+  lastWeight: { day: string; kg: number } | null;
+  weighInDay: boolean;
+};
+
 export const api = {
   lifeAreas: () => call<LifeArea[]>('GET', '/api/life-areas'),
   createLifeArea: (name: string, color: string) => call<LifeArea>('POST', '/api/life-areas', { name, color }),
@@ -230,6 +264,10 @@ export const api = {
   setDayPriorities: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/priorities`, { taskIds }),
   rateDay: (date: string, stars: number | null) => call<DayView>('PUT', `/api/days/${date}/rating`, { stars }),
   noteDay: (date: string, text: string) => call<DayView>('PUT', `/api/days/${date}/note`, { text }),
+  healthDay: (date: string) => call<HealthDay>('GET', `/api/health/days/${date}`),
+  saveHealthDay: (date: string, log: HealthLog) => call<HealthDay>('PUT', `/api/health/days/${date}`, log),
+  healthTargets: () => call<HealthTargets>('GET', '/api/health/targets'),
+  saveHealthTargets: (t: HealthTargets) => call<HealthTargets>('PUT', '/api/health/targets', t),
   streak: () => call<Streak>('GET', '/api/system/streak'),
   history: () => call<HistoryState>('GET', '/api/history'),
   undo: () => call<HistoryState>('POST', '/api/history/undo'),

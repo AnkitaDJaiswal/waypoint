@@ -36,6 +36,7 @@ Everything runs on your own computer: no accounts, no cloud sync, no telemetry. 
 | **Goals** | Life areas (Health, Career, Money, Relationships, your own), yearly SMART goals with a number and a deadline, milestones, small step tasks, a progress log |
 | **Planning** | Month Planner (goals tab + backlog planning tab), each week opened big with its top 5 and days Mon to Sun, a Today page with your top 3 plus other tasks, drag to reorder, move tasks between days and weeks (nothing moves by itself) |
 | **Daily Routines** | Pick routines each month, tick them off in a daily grid, mark rest days, see streaks and compare with last month |
+| **Today's Health** | One slim line on Today: tap water glasses (sky blue), wake-up and sleep time, total calories, protein intake, total steps count and a weekly weight, each against your own targets |
 | **Reflection** | Rate your day (1 to 5 stars) and a one-line note, an app streak |
 | **Dashboard** | "Am I improving?": tasks done vs planned, top 5 completion, routines by life area, goal trend lines, weekly, monthly or quarterly |
 | **Vision board** | One board per year, tiles linked to goals, your own pictures |
@@ -57,7 +58,7 @@ Screenshots use made-up demo data.
 
 ## Architecture at a glance
 
-One Spring Boot application, split into ten modules that only talk through small public APIs and events. [Spring Modulith](https://spring.io/projects/spring-modulith) checks those boundaries in a test, so breaking them fails the build.
+One Spring Boot application, split into eleven modules that only talk through small public APIs and events. [Spring Modulith](https://spring.io/projects/spring-modulith) checks those boundaries in a test, so breaking them fails the build.
 
 ```mermaid
 flowchart LR
@@ -183,6 +184,7 @@ waypoint/
 │   ├── planning/                   Tasks, backlog, week and day plans
 │   ├── routines/                   Monthly routines and daily checks
 │   ├── braindump/                  Free capture
+│   ├── health/                     Today's Health: water, sleep, food, steps, weight
 │   ├── insights/                   Dashboard trends (read-only)
 │   ├── vision/                     Yearly vision boards
 │   ├── ai/                         AI through Spring AI: local Ollama, optional OpenAI / Claude
@@ -199,6 +201,7 @@ waypoint/
 | Goals | `app.waypoint.goals` | Life areas, yearly SMART goals, milestones, goal progress |
 | Planning | `app.waypoint.planning` | Tasks, monthly backlog, week and day plans |
 | Brain dump | `app.waypoint.braindump` | Free capture, turned into tasks or goals |
+| Health | `app.waypoint.health` | Today's Health numbers and the owner's health targets |
 | Routines | `app.waypoint.routines` | Monthly routines, daily check-offs and rest days |
 | Insights | `app.waypoint.insights` | Dashboard and weekly, monthly, quarterly trends |
 | Backup | `app.waypoint.backup` | Export and import |

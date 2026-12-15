@@ -13,6 +13,7 @@ import DayRating from './DayRating';
 import DayNote from './DayNote';
 import AppStreak from './AppStreak';
 import DayActivities from './DayActivities';
+import HealthLine from '../health/HealthLine';
 
 const doneCount = (tasks: Task[]) => tasks.filter((t) => t.status === 'DONE').length;
 
@@ -140,6 +141,7 @@ export default function TodayPage() {
           )}
         </div>
       </div>
+      <HealthLine date={date} />
       <div className="today-cols">
       <TodayRoutines date={date} />
       <div className="today-right">

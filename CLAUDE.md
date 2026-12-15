@@ -27,8 +27,8 @@ Run the backend tests before every commit. `ModularityTests` fails if a module r
 
 ## How the code is organised
 
-- **Modular monolith.** One Spring Boot app, ten modules under `src/main/java/app/waypoint/`
-  (goals, planning, routines, braindump, insights, vision, ai, backup, history, system).
+- **Modular monolith.** One Spring Boot app, eleven modules under `src/main/java/app/waypoint/`
+  (goals, planning, routines, braindump, health, insights, vision, ai, backup, history, system).
 - Modules talk only through a small public API (e.g. `PlanningApi`, `GoalsApi`) or events.
   Everything else in a module stays package-private. See `docs/adr/0003-*.md`.
 - Inside a module: **Controller** (HTTP in/out) → **Service** (rules) → **Repository** (database).
