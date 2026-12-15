@@ -120,6 +120,16 @@ java -jar target/waypoint-0.1.0-SNAPSHOT.jar
 
 Settings shows where your data folder is.
 
+### As a Mac app (double-click to start)
+
+On a Mac you can turn Waypoint into an app in your Applications folder, so you never need Terminal to start it:
+
+```bash
+./mac/build-mac-app.sh
+```
+
+This makes `~/Applications/Waypoint.app` with its own Dock icon. Double-click it (or find it with Spotlight) and it starts the server in the background and opens Waypoint in your browser. Click the Dock icon again to reopen the page. Right-click the Dock icon and choose **Quit** to stop the server. Run the script again after you pull new code. Your data stays in `~/Waypoint/data`, so rebuilding the app never touches it. If it does not start, the log is in `~/Waypoint/logs/waypoint.log`. Why it works this way: [ADR 0009](docs/adr/0009-mac-launcher-app.md).
+
 ## Your data stays yours
 
 - All personal data lives in a **data folder outside this code folder**: `~/Waypoint/data` by default.
