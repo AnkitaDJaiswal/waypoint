@@ -93,7 +93,7 @@ export default function RoutinesPage() {
             </form>
             {view.routines.length > 0 && (
               <p className="muted small">
-                <span className="rest-box legend" aria-hidden /> Dark boxes are rest days and are not counted: right-click a box to make it a
+                <span className="rest-legend" aria-hidden>■</span> Dark boxes are rest days and are not counted: right-click a box to make it a
                 rest day, or use a routine's ⬛ for weekly rest days. Next month starts with this list and the same weekly rest days.
                 Changes here only affect {formatMonthLong(month)}; past ticks are always kept.
               </p>

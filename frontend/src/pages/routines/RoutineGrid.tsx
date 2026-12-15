@@ -13,7 +13,7 @@ type Run = (action: () => Promise<unknown>) => Promise<void>;
  * - Click a box to tick it. Right-click a box to make it a rest day (dark, not counted), or a normal day again.
  * - Drag a row by its name to change the order. Hover a row for ✎ rename, ⬛ weekly rest days, 🗑 remove.
  * - Drag the right edge of "Routine Activities" to make the names column wider.
- * - The day header and the names column stay in place while scrolling, so 30+ routines stay readable.
+ * - The grid scrolls with the page; the day header sticks to the top of the window, so 30+ routines stay readable.
  * - The last columns show "done/days that count · %" for the whole month, and the streak.
  */
 export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Run }) {
@@ -22,7 +22,7 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
   const [menu, setMenu] = useState<{ routine: RoutineRow; anchor: DOMRect } | null>(null);
   const ids = view.routines.map((r) => r.id);
   const sort = useSortable<'routines'>((id, _list, index) => run(() => routinesApi.reorder(view.month, placeAt(ids, id, index))));
-  const nameCell = { width, minWidth: width, maxWidth: width };
+  const nameCell = { width };
 
   const tick = (r: RoutineRow, day: string, done: boolean) =>
     run(() => routinesApi.check(r.id, day, done));

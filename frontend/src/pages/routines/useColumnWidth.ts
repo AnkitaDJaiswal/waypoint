@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 const KEY = 'waypoint.routines.nameWidth';
 const MIN = 160;
-const MAX = 560;
+const MAX = 340; // wider than this would squeeze the 31 day boxes too much
 const START = 240;
 
 /**

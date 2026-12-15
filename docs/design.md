@@ -135,8 +135,9 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
   1 resting"), This Month ("351/952 done · 37%", teal bar, "76% of the days so far"), Vs Last Month ("▲ 9% better"
   in green, "▼ 3% lower" in grey: missed days stay quiet), Best Streaks Now (top 3 🔥 chips).
 - **Counts read "done/possible · %"**, count first, then the percentage.
-- **Tick grid** (`RoutineGrid`): numbered rows, one plain list (no life areas, no colour bars). The header row and the
-  "Routine Activities" column are sticky; drag the column's right edge to widen it (remembered in the browser).
+- **Tick grid** (`RoutineGrid`): numbered rows, one plain list (no life areas, no colour bars). The grid has no scroll box
+  of its own: it scrolls with the page and every row stays on the page; the day header row sticks to the top of the
+  window while you scroll. Drag the "Routine Activities" column's right edge to widen it (up to 340px, remembered).
   Rows drag to reorder. Hover a row for ✎ ⬛ 🗑.
 - **Rest days** are **dark boxes** (`.rest-box`, `#52525b`): right-click a box to make it a rest day (or undo), or use
   a routine's ⬛ window for weekly rest days. Rest days are never counted anywhere and are hidden on Today.
