@@ -144,4 +144,30 @@ class RoutineRestDaysTests {
         // January keeps its own order
         mvc.perform(get("/api/routines/2027-01")).andExpect(jsonPath("$.routines[*].name", contains("Office laptop")));
     }
+
+    @Test
+    void myStreaksShowsUpToThreeChosenRoutinesAndStaysNextMonth() throws Exception {
+        long[] ids = new long[4];
+        for (int i = 0; i < 4; i++) {
+            String body = send(post("/api/routines/2027-03"), "{\"name\":\"Pick " + i + "\"}")
+                    .andReturn().getResponse().getContentAsString();
+            ids[i] = ((Number) JsonPath.read(body, "$.routines[" + i + "].id")).longValue();
+        }
+        // Nothing chosen yet: the screen shows the longest streaks by itself
+        mvc.perform(get("/api/routines/2027-03")).andExpect(jsonPath("$.routines[*].streakPick", contains(false, false, false, false)));
+
+        // Choose two: they are marked, the others aren't
+        send(put("/api/routines/2027-03/streak-picks"), "{\"routineIds\":[" + ids[2] + "," + ids[0] + "]}")
+                .andExpect(jsonPath("$.routines[*].streakPick", contains(true, false, true, false)));
+        // At most three
+        send(put("/api/routines/2027-03/streak-picks"), "{\"routineIds\":[" + ids[0] + "," + ids[1] + "," + ids[2] + "," + ids[3] + "]}")
+                .andExpect(status().isBadRequest());
+        // Only routines on this month's list
+        send(put("/api/routines/2027-03/streak-picks"), "{\"routineIds\":[999999]}").andExpect(status().isBadRequest());
+        // The choice stays next month (April carries March's list over)
+        mvc.perform(get("/api/routines/2027-04")).andExpect(jsonPath("$.routines[*].streakPick", contains(true, false, true, false)));
+        // An empty list goes back to the automatic top 3
+        send(put("/api/routines/2027-03/streak-picks"), "{\"routineIds\":[]}")
+                .andExpect(jsonPath("$.routines[*].streakPick", contains(false, false, false, false)));
+    }
 }

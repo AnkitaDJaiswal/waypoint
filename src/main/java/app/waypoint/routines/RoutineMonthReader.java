@@ -48,6 +48,7 @@ class RoutineMonthReader {
         Map<Long, Set<LocalDate>> ticks = store.ticks(first, last);
         Map<Long, Tally> lastMonth = finalScores(month.minusMonths(1), today);
         Map<Long, Integer> streaks = streaks(listed.stream().map(ListedRoutine::routineId).toList(), today);
+        Set<Long> streakPicks = store.streakPicks();
 
         List<RoutineRow> rows = new ArrayList<>();
         Tally soFarTotal = Tally.NONE;
@@ -60,7 +61,7 @@ class RoutineMonthReader {
             rows.add(new RoutineRow(r.routineId(), r.name(), r.addedOn(), ticked.stream().sorted().toList(),
                     r.allRestDays(), r.restWeekdays(), upToToday.done(), upToToday.possible(), upToToday.rate(),
                     wholeMonth.possible(), wholeMonth.rate(), previous == null ? null : previous.rate(),
-                    streaks.getOrDefault(r.routineId(), 0)));
+                    streaks.getOrDefault(r.routineId(), 0), streakPicks.contains(r.routineId())));
             soFarTotal = soFarTotal.plus(upToToday);
             monthTotal = monthTotal.plus(wholeMonth);
         }

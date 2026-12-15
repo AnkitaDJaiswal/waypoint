@@ -8,6 +8,7 @@ import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -67,6 +68,25 @@ class RoutineCommands {
             throw new IllegalArgumentException("The new order must list every routine of the month once");
         }
         store.saveOrder(month, routineIds);
+        return reader.month(month);
+    }
+
+    /** The most routines "My Streaks" can show: the card has room for three lines. */
+    static final int MAX_STREAK_PICKS = 3;
+
+    /**
+     * Chooses the routines shown in "My Streaks" (up to three, from this month's list). An empty list goes back
+     * to the automatic choice: the three longest streaks.
+     */
+    MonthView chooseStreaks(YearMonth month, List<Long> routineIds) {
+        Set<Long> picks = new LinkedHashSet<>(routineIds == null ? List.of() : routineIds);
+        if (picks.size() > MAX_STREAK_PICKS) {
+            throw new IllegalArgumentException("Choose up to " + MAX_STREAK_PICKS + " routines for My Streaks");
+        }
+        if (!new HashSet<>(store.order(month)).containsAll(picks)) {
+            throw new IllegalArgumentException("Only routines on this month's list can be chosen");
+        }
+        store.saveStreakPicks(picks);
         return reader.month(month);
     }
 

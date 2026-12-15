@@ -271,6 +271,8 @@ export type RoutineRow = {
   previousRate: number | null;
   /** Days in a row ticked, up to today (or yesterday while today isn't ticked yet); rest days are stepped over. */
   streak: number;
+  /** True when chosen for "My Streaks" (up to 3). None chosen: the card shows the 3 longest streaks. */
+  streakPick: boolean;
 };
 export type RoutineMonth = {
   month: string;
@@ -333,6 +335,8 @@ export const routinesApi = {
   check: (id: number, day: string, done: boolean) => call<void>('PUT', `/api/routines/item/${id}/checks/${day}`, { done }),
   restWeekdays: (month: string, id: number, weekdays: Weekday[]) =>
     call<RoutineMonth>('PUT', `/api/routines/${month}/${id}/rest-weekdays`, { weekdays }),
+  chooseStreaks: (month: string, routineIds: number[]) =>
+    call<RoutineMonth>('PUT', `/api/routines/${month}/streak-picks`, { routineIds }),
   restDay: (id: number, day: string, rest: boolean) => call<RoutineMonth>('PUT', `/api/routines/item/${id}/rest-days/${day}`, { rest }),
 };
 

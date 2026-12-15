@@ -1,5 +1,7 @@
 import { addMonths, countsOn, formatMonthLong, type RoutineMonth } from '../../api';
+import { useState } from 'react';
 import ProgressRing from '../../components/ProgressRing';
+import StreakPicker from './StreakPicker';
 
 /** "December 2026" → "December". */
 const monthName = (ym: string) => formatMonthLong(ym).split(' ')[0];
@@ -9,7 +11,7 @@ const monthName = (ym: string) => formatMonthLong(ym).split(' ')[0];
  * how many did I tick today, how is the month going, am I better than last month, and which streaks are
  * the longest right now. Every number leaves rest days out.
  */
-export default function RoutineSummary({ view }: { view: RoutineMonth }) {
+export default function RoutineSummary({ view, onChooseStreaks }: { view: RoutineMonth; onChooseStreaks: (routineIds: number[]) => void }) {
   const thisMonth = view.today.slice(0, 7);
   const isCurrent = view.month === thisMonth;
   const isPast = view.month < thisMonth;
@@ -42,10 +44,7 @@ export default function RoutineSummary({ view }: { view: RoutineMonth }) {
         <Comparison view={view} before={before} isCurrent={isCurrent} />
       </div>
 
-      <div className="panel accent-blue">
-        <h3>Best Streaks Now</h3>
-        <BestStreaks view={view} isCurrent={isCurrent} />
-      </div>
+      <StreaksCard view={view} isCurrent={isCurrent} onChoose={onChooseStreaks} />
     </div>
   );
 }
@@ -89,18 +88,40 @@ function Comparison({ view, before, isCurrent }: { view: RoutineMonth; before: s
   );
 }
 
-/** The three longest streaks that are still running. Streaks count up to today, so only this month shows them. */
-function BestStreaks({ view, isCurrent }: { view: RoutineMonth; isCurrent: boolean }) {
-  if (!isCurrent) return <p className="muted small">Streaks show on the current month.</p>;
-  const best = view.routines.filter((r) => r.streak >= 2).sort((a, b) => b.streak - a.streak).slice(0, 3);
-  if (best.length === 0) return <p className="muted small">Tick a routine two days in a row to start a streak.</p>;
+/**
+ * The streaks card. With routines chosen (✎ Choose) it is "My Streaks" and shows those, even at 🔥 0.
+ * With none chosen it is "Best Streaks Now": the three longest streaks still running.
+ * Streaks count up to today, so only the current month shows them.
+ */
+function StreaksCard({ view, isCurrent, onChoose }: { view: RoutineMonth; isCurrent: boolean; onChoose: (ids: number[]) => void }) {
+  const [picking, setPicking] = useState(false);
+  const picks = view.routines.filter((r) => r.streakPick);
+  const mine = picks.length > 0;
+  const shown = mine ? picks : view.routines.filter((r) => r.streak >= 2).sort((a, b) => b.streak - a.streak).slice(0, 3);
+
   return (
-    <ul className="best-streaks">
-      {best.map((r) => (
-        <li key={r.id} title={`${r.name}: ${r.streak} days in a row`}>
-          <span className="streak">🔥 {r.streak}</span> {r.name}
-        </li>
-      ))}
-    </ul>
+    <div className="panel accent-blue streaks-card">
+      <h3>{mine ? 'My Streaks' : 'Best Streaks Now'}</h3>
+      {view.routines.length > 0 && (
+        <button type="button" className="link-button streaks-choose" onClick={() => setPicking(true)}
+          title="Choose which routines show here (up to 3)">✎ Choose</button>
+      )}
+      {!isCurrent ? <p className="muted small">Streaks show on the current month.</p>
+        : shown.length === 0 ? <p className="muted small">Tick a routine two days in a row to start a streak.</p>
+        : (
+          <ul className="best-streaks">
+            {shown.map((r) => (
+              <li key={r.id} title={`${r.name}: ${r.streak} days in a row`}>
+                <span className={`streak ${r.streak === 0 ? 'zero' : ''}`}>🔥 {r.streak}</span> {r.name}
+                {r.streak === 0 && <span className="muted small"> · start today</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      {picking && (
+        <StreakPicker routines={view.routines} onClose={() => setPicking(false)}
+          onSave={(ids) => { setPicking(false); onChoose(ids); }} />
+      )}
+    </div>
   );
 }

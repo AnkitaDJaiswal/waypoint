@@ -133,7 +133,9 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
 - **Title** "Daily Routines for December 2026" in `h1.month-title`, with the same ‹ 📅 › `MonthPicker` (now in `components/`).
 - **Four summary cards** in a row (`.routine-summary`): Today's Ticks (small green ring, "11 of 31 done today ·
   1 resting"), This Month ("351/952 done · 37%", teal bar, "76% of the days so far"), Vs Last Month ("▲ 9% better"
-  in green, "▼ 3% lower" in grey: missed days stay quiet), Best Streaks Now (top 3 🔥 chips).
+  in green, "▼ 3% lower" in grey: missed days stay quiet), Best Streaks Now (top 3 🔥 chips). "✎ Choose" (top right)
+  lets the owner pick up to 3 routines: the card becomes **My Streaks** and shows those, even at 🔥 0 ("start today");
+  "Back to Top 3 (Automatic)" clears the choice. The choice is saved on the routine, so it stays month to month.
 - **Counts read "done/possible · %"**, count first, then the percentage.
 - **Tick grid** (`RoutineGrid`): numbered rows, one plain list (no life areas, no colour bars). The grid has no scroll box
   of its own: it scrolls with the page and every row stays on the page; the day header row sticks to the top of the

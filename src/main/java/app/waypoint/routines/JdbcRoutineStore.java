@@ -221,4 +221,19 @@ class JdbcRoutineStore implements RoutineStore {
         Integer n = jdbc.queryForObject(sql, Integer.class, args);
         return n == null ? 0 : n;
     }
+
+    // --- "My Streaks" ---
+
+    @Override
+    public Set<Long> streakPicks() {
+        return new HashSet<>(jdbc.queryForList("select id from routine where streak_pick = 1", Long.class));
+    }
+
+    @Override
+    public void saveStreakPicks(Collection<Long> routineIds) {
+        jdbc.update("update routine set streak_pick = 0 where streak_pick = 1");
+        if (!routineIds.isEmpty()) {
+            jdbc.update("update routine set streak_pick = 1 where id in (" + idList(routineIds) + ")");
+        }
+    }
 }

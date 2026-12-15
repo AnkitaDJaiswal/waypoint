@@ -351,6 +351,20 @@ textarea { width: 100%; resize: vertical; }
 .rest-weekdays button.on { background: #3f3f46; border-color: #3f3f46; color: #fff; }
 .rest-menu .actions { display: flex; gap: 8px; justify-content: flex-end; }
 
+/* Streaks card: "✎ Choose" top right opens a small window to pick up to 3 routines ("My Streaks"). */
+.streaks-card { position: relative; }
+.streaks-choose { position: absolute; top: 16px; right: 16px; font-size: 12px; }
+.streak.zero { background: none; color: var(--muted); }
+.streak-picker {
+  position: absolute; z-index: 50; top: 44px; right: 0; width: 340px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16); padding: 14px 16px; font-size: 13px;
+}
+.streak-picker-list { max-height: 300px; overflow-y: auto; margin: 6px 0; }
+.streak-picker-list label { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+.streak-picker-list label.is-full { color: var(--muted); cursor: default; }
+.streak-picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.streak-picker-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
+
 /* ---------- Dashboard ---------- */
 .period-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .period-switch button { border: none; border-radius: 0; padding: 6px 14px; }

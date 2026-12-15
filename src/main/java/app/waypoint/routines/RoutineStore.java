@@ -43,6 +43,9 @@ interface RoutineStore {
     /** The ids on a month's list, in order. */
     List<Long> order(YearMonth month);
 
+    /** The routines chosen for "My Streaks" (empty: none chosen, so the longest streaks show). */
+    Set<Long> streakPicks();
+
     // --- setting a month up ---
 
     /** Empty when the month isn't set up; otherwise the month it was carried over from ("" when it started fresh). */
@@ -73,4 +76,7 @@ interface RoutineStore {
     void saveRestWeekdays(long routineId, YearMonth month, Collection<DayOfWeek> weekdays);
 
     void restDay(long routineId, LocalDate day, boolean rest);
+
+    /** Replaces the "My Streaks" choice with these routines (an empty list clears it). */
+    void saveStreakPicks(Collection<Long> routineIds);
 }
