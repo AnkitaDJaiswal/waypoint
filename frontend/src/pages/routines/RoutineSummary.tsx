@@ -1,4 +1,4 @@
-import { addMonths, countsOn, formatMonthLong, type RoutineMonth } from '../../api';
+import { addMonths, dayCount, formatMonthLong, type RoutineMonth } from '../../api';
 import { useState } from 'react';
 import ProgressRing from '../../components/ProgressRing';
 import StreakPicker from './StreakPicker';
@@ -51,18 +51,16 @@ export default function RoutineSummary({ view, onChooseStreaks }: { view: Routin
 
 /** A green ring with "7 of 31 done today"; routines resting today are left out and counted on their own. */
 function TodayTicks({ view }: { view: RoutineMonth }) {
-  const active = view.routines.filter((r) => countsOn(r, view.today));
-  const resting = view.routines.length - active.length;
-  const done = active.filter((r) => r.checks.includes(view.today)).length;
-  const percent = active.length ? Math.round((done * 100) / active.length) : 0;
+  const { done, counted, restingIds } = dayCount(view, view.today);
+  const percent = counted ? Math.round((done * 100) / counted) : 0;
   return (
     <div className="summary-ring">
-      <ProgressRing fraction={active.length ? done / active.length : 0} size={64} label={`${percent}% of today's routines done`}>
+      <ProgressRing fraction={counted ? done / counted : 0} size={64} label={`${percent}% of today's routines done`}>
         <text x="32" y="37" textAnchor="middle" style={{ fontSize: 13 }}>{percent}%</text>
       </ProgressRing>
       <div>
-        <p className="summary-big">{done} of {active.length}</p>
-        <p className="muted small">done today{resting > 0 && ` · ${resting} resting`}</p>
+        <p className="summary-big">{done} of {counted}</p>
+        <p className="muted small">done today{restingIds.length > 0 && ` · ${restingIds.length} resting`}</p>
       </div>
     </div>
   );

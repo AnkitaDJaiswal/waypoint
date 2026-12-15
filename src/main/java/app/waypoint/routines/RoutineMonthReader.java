@@ -58,7 +58,7 @@ class RoutineMonthReader {
             Tally upToToday = r.tally(ticked, first, soFar);
             Tally wholeMonth = new Tally(upToToday.done(), r.countedDays(first, last, ticked).size());
             Tally previous = lastMonth.get(r.routineId());
-            rows.add(new RoutineRow(r.routineId(), r.name(), r.addedOn(), ticked.stream().sorted().toList(),
+            rows.add(new RoutineRow(r.routineId(), r.name(), ticked.stream().sorted().toList(),
                     r.allRestDays(), r.restWeekdays(), upToToday.done(), upToToday.possible(), upToToday.rate(),
                     wholeMonth.possible(), wholeMonth.rate(), previous == null ? null : previous.rate(),
                     streaks.getOrDefault(r.routineId(), 0), streakPicks.contains(r.routineId())));
@@ -67,7 +67,33 @@ class RoutineMonthReader {
         }
         Integer previousRate = lastMonth.values().stream().reduce(Tally.NONE, Tally::plus).rate();
         return new MonthView(month.toString(), today, daysOf(month), rows, soFarTotal.done(), soFarTotal.possible(),
-                soFarTotal.rate(), monthTotal.possible(), monthTotal.rate(), previousRate, carriedFrom);
+                soFarTotal.rate(), monthTotal.possible(), monthTotal.rate(), previousRate, carriedFrom,
+                dayCounts(listed, ticks, first, last));
+    }
+
+    /**
+     * Each day's score: how many routines count that day and how many of those were ticked. A routine
+     * resting that day doesn't count (and is listed as resting), unless it was ticked anyway.
+     */
+    private static List<DayCount> dayCounts(List<ListedRoutine> listed, Map<Long, Set<LocalDate>> ticks,
+            LocalDate first, LocalDate last) {
+        List<DayCount> days = new ArrayList<>();
+        for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+            int done = 0;
+            int counted = 0;
+            List<Long> resting = new ArrayList<>();
+            for (ListedRoutine r : listed) {
+                Set<LocalDate> ticked = ticks.getOrDefault(r.routineId(), Set.of());
+                if (r.counts(day, ticked)) {
+                    counted++;
+                    done += ticked.contains(day) ? 1 : 0;
+                } else {
+                    resting.add(r.routineId());
+                }
+            }
+            days.add(new DayCount(day, done, counted, resting));
+        }
+        return days;
     }
 
     /** Each routine's score in a month (up to today). Doesn't set that month up, so looking never changes it. */

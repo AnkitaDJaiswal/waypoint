@@ -113,9 +113,18 @@ class RoutineRestDaysTests {
                 .andExpect(jsonPath("$.routines[0].done").value(7))
                 .andExpect(jsonPath("$.routines[0].possible").value(7))
                 .andExpect(jsonPath("$.routines[0].eligible").value(19));
+        // The server also scores each day, for Today and the Month Planner dots: Sunday 7 Feb, laptop rests
+        mvc.perform(get("/api/routines/2027-02"))
+                .andExpect(jsonPath("$.dayCounts", hasSize(28)))
+                .andExpect(jsonPath("$.dayCounts[6].counted").value(0))
+                .andExpect(jsonPath("$.dayCounts[6].restingIds[0]").value(laptop))
+                .andExpect(jsonPath("$.dayCounts[8].done").value(1)) // Tue 9 Feb ticked
+                .andExpect(jsonPath("$.dayCounts[8].counted").value(1));
         // Done on a day off anyway: ticking Saturday 6 Feb counts it as a done day (8 of 8 so far)
         tick(laptop, "2027-02-06").andExpect(status().isNoContent());
         mvc.perform(get("/api/routines/2027-02"))
+                .andExpect(jsonPath("$.dayCounts[5].done").value(1))
+                .andExpect(jsonPath("$.dayCounts[5].restingIds", hasSize(0)))
                 .andExpect(jsonPath("$.routines[0].done").value(8))
                 .andExpect(jsonPath("$.routines[0].possible").value(8))
                 .andExpect(jsonPath("$.routines[0].eligible").value(20));

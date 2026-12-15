@@ -14,7 +14,7 @@ class ListedRoutineTests {
     private static final YearMonth JAN = YearMonth.of(2027, 1); // 1 Jan 2027 is a Friday; 10 weekend days
 
     private static ListedRoutine laptop(Set<DayOfWeek> weekly, Set<LocalDate> single) {
-        return new ListedRoutine(1, "Office laptop", JAN, JAN.atDay(1), new WeeklyRest(weekly), new SingleDayRest(single));
+        return new ListedRoutine(1, "Office laptop", JAN, new WeeklyRest(weekly), new SingleDayRest(single));
     }
 
     @Test

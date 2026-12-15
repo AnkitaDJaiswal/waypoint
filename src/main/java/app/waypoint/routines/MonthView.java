@@ -9,7 +9,9 @@ import java.util.List;
  *
  * @param previousRate last month's final %, for "Vs November"
  * @param carriedFrom  the month this list was copied from, or null
+ * @param dayCounts    each day's score (done of counted, and who is resting), in date order
  */
 record MonthView(String month, LocalDate today, List<LocalDate> days, List<RoutineRow> routines, int done,
-        int possible, Integer rate, int eligible, Integer monthRate, Integer previousRate, String carriedFrom) {
+        int possible, Integer rate, int eligible, Integer monthRate, Integer previousRate, String carriedFrom,
+        List<DayCount> dayCounts) {
 }

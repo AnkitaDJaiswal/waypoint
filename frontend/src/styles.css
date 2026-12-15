@@ -164,7 +164,6 @@ input[type='color'] { width: 34px; height: 30px; padding: 2px; }
 .milestones > li { border-top: 1px solid var(--line); padding: 8px 0; }
 .milestone-row { display: flex; align-items: center; gap: 10px; }
 .milestone-title { border: none; background: none; padding: 2px 0; font-weight: 600; text-align: left; flex: 1; }
-.is-done > .milestone-row .milestone-title, .task-row.is-done .task-title { text-decoration: line-through; color: var(--muted); }
 .row-tools { display: flex; gap: 4px; }
 .row-tools button, .row-tools-btn { padding: 2px 8px; font-size: 13px; }
 .row-tools-btn { border-color: transparent; background: none; color: var(--muted); }
@@ -208,7 +207,7 @@ table.log td { border-bottom: 1px solid var(--line); padding: 6px 8px; }
 .task-item .area-bar { width: 3px; align-self: stretch; border-radius: 2px; flex-shrink: 0; }
 .task-item .task-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .task-item .task-sub { font-size: 12px; color: var(--muted); }
-.task-item.is-done .task-title { text-decoration: line-through; color: var(--muted); }
+/* Done items: never struck through, anywhere in the app. The blue tick alone shows it is done. */
 .goal-link { color: var(--muted); }
 .star { border: none; background: none; font-size: 18px; color: var(--muted); padding: 0 4px; }
 .star.on { color: #d97706; }
@@ -751,6 +750,11 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .today-routines .routine-list .task-row { padding: 7px 0; border-bottom: 1px solid var(--line); }
 .today-routines .routine-list .task-row:last-child { border-bottom: 0; }
 .today-routines .routine-list .streak { margin-left: auto; }
+/* "🌙 2 resting today ▸": rest-day routines folded into one quiet line; open to tick one done anyway. */
+.resting-today { margin: 8px 0 4px; }
+.resting-toggle { font-size: 13px; color: var(--muted); }
+.resting-today .resting-row { padding: 6px 0; display: flex; gap: 8px; align-items: center; }
+.resting-today .resting-row .small { margin-left: auto; }
 .quick-dump .dump-day-list { list-style: none; margin: 12px 0 0; padding: 0; }
 .quick-dump .dump-day-list li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
 @media (max-width: 1000px) {
@@ -798,7 +802,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .goal-steps { margin: 2px 0 8px 44px; padding: 4px 10px; border-left: 2px solid var(--line); }
 .goal-step { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; cursor: grab; }
 .goal-step .task-title { flex: 1; min-width: 0; }
-.goal-step.is-done .task-title { text-decoration: line-through; color: var(--muted); }
 .step-number { color: var(--muted); width: 20px; font-size: 13px; }
 .milestone-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 6px 44px; padding: 8px 12px; border-radius: 8px; background: var(--progress-soft); font-size: 14px; }
 .month-goal-buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -889,7 +892,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .task-item.is-planned:not(.status-row-in-progress) { background: var(--planned-soft); border-radius: 8px; }
 .month-page .task-item.is-planned:not(.status-row-in-progress) .quick-tools { background: var(--planned-soft); box-shadow: none; }
 /* On the Month Planner a done task keeps a blue tick only, no strike-through */
-.month-page .task-item.is-done .task-title, .month-page .goal-step.is-done .task-title { text-decoration: none; color: var(--text); }
 /* The rating sits straight in its card (no box inside the box) */
 .month-rating .day-rating { display: block; background: none; border: 0; padding: 0; }
 
@@ -912,7 +914,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .glance-day ul { list-style: none; margin: 4px 0 0; padding: 0; }
 .glance-task { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
 .glance-done { color: var(--done); }
-li.glance-done { text-decoration: line-through; }
 .glance-in-progress { color: var(--progress); }
 .glance-open { color: var(--todo); }
 .tag-dialog .picker-item.on { color: var(--accent); font-weight: 600; }

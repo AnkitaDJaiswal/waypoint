@@ -94,7 +94,8 @@ Patterns it adds, for any page to reuse:
   (`.add-priority-small`), never "Drop a priority here" over and over.
 - **Planned rows** get the very light yellow `--planned-soft` and stay in the list, so they can be dragged
   again. In Progress keeps its green.
-- **No strike-through** on the Month Planner: a done task shows the blue tick only, and stays where it is.
+- **No strike-through anywhere in the app** (decided 15 Dec): a done item (task, goal step, milestone, glance
+  entry) shows the blue tick only, in normal text colour, and stays where it is.
 - **Counts** read "3/14 Tasks Planned"; "(Not Yet Planned)" shows beside the list title only when it is empty.
 
 - **Big period title:** `h1.month-title` ("December 2026", 30px, extra bold) with the page name small and grey under it.
@@ -142,7 +143,7 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
   window while you scroll. Drag the "Routine Activities" column's right edge to widen it (up to 340px, remembered).
   Drag a row by its number to reorder; the name itself can be selected and copied, and double-click it to edit. Hover a row for ✎ ⬛ 🗑.
 - **Rest days** are **dark boxes** (`.rest-box`, `#52525b`): right-click a box to make it a rest day (or undo), or use
-  a routine's ⬛ window for weekly rest days. Rest days are not counted and are hidden on Today. **Click** a dark box
+  a routine's ⬛ window for weekly rest days. Rest days are not counted. On Today they fold into one quiet line, **"🌙 2 resting today ▸"**; open it to tick one done anyway. **Click** a dark box
   if it was done anyway: it becomes a tick with a dark ring (`.rest-done`) and counts as a done day. Every day from
   the 1st of the month counts, even for a routine added mid-month.
 

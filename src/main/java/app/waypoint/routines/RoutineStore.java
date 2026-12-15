@@ -53,7 +53,7 @@ interface RoutineStore {
 
     Optional<YearMonth> latestPlannedBefore(YearMonth month);
 
-    /** Copies a month's list, order and weekly rest days into another month, counting from its 1st. */
+    /** Copies a month's list, order and weekly rest days into another month. */
     void copyList(YearMonth from, YearMonth to);
 
     void markPlanned(YearMonth month, YearMonth carriedFrom);
@@ -61,7 +61,7 @@ interface RoutineStore {
     // --- changing ---
 
     /** Creates a routine at the end of a month's list. Returns its id. */
-    long add(YearMonth month, String name, LocalDate addedOn);
+    long add(YearMonth month, String name);
 
     void rename(long routineId, String name);
 

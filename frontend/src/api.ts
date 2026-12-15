@@ -254,7 +254,6 @@ export type Weekday = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY'
 export type RoutineRow = {
   id: number;
   name: string;
-  addedOn: string;
   checks: string[];
   /** Days this routine doesn't apply this month (weekly and single), shown as dark boxes. */
   restDays: string[];
@@ -286,12 +285,18 @@ export type RoutineMonth = {
   monthRate: number | null;
   previousRate: number | null;
   carriedFrom: string | null;
+  /** Each day's score, worked out by the server (the one place the counting rules live). In date order. */
+  dayCounts: DayCount[];
 };
+/** One day: `done` of `counted` routines; `restingIds` are resting that day and not ticked. */
+export type DayCount = { day: string; done: number; counted: number; restingIds: number[] };
 
-/** True when a routine doesn't apply on that day (a rest day), so Today hides it and nothing counts it. */
+/** The server's score for one day of a month view (screens show it; they never count on their own). */
+export const dayCount = (view: RoutineMonth, day: string): DayCount =>
+  view.dayCounts.find((c) => c.day === day) ?? { day, done: 0, counted: 0, restingIds: [] };
+
+/** True when the day is a dark rest-day box in the grid (drawing only; counting is the server's job). */
 export const restsOn = (r: RoutineRow, day: string) => r.restDays.includes(day);
-/** A day counts unless it's a rest day; a rest day that was ticked anyway (done on a day off) counts as done. */
-export const countsOn = (r: RoutineRow, day: string) => !restsOn(r, day) || r.checks.includes(day);
 
 export type BoardTask = { id: number; title: string; lifeAreaId: number | null; plannedWeek: string | null; plannedDate: string | null; doneDate: string | null };
 export type MonthBoard = { month: string; toDo: BoardTask[]; planned: BoardTask[]; done: BoardTask[]; dropped: number };

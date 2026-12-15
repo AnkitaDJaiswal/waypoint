@@ -69,7 +69,8 @@ look worse than they really are. With 30 or more routines the page also needs to
 16. **Weekly rest days:** in a routine's ⬛ menu I pick weekdays, for example "Saturday, Sunday". Every
     Saturday and Sunday of that routine is blacked out for this month, and next month starts with the
     same rest days (like the list itself carries over).
-17. A blacked-out routine is **hidden from the Today page** on that day, so Today only shows what applies.
+17. A blacked-out routine is folded on the Today page into one quiet line, "🌙 2 resting today ▸" *(changed 15 Dec)*;
+    open it to tick one done anyway (it then counts).
 
 ### 3.4b My Streaks (added 15 Dec)
 17a. The streaks card has a "✎ Choose" link. I tick up to **3** routines that matter to me; the card is then

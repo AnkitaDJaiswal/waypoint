@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -32,13 +33,16 @@ import org.springframework.stereotype.Repository;
 class JdbcRoutineStore implements RoutineStore {
 
     private static final String LISTED = """
-            select r.id, r.name, rm.month, rm.added_on, rm.rest_weekdays from routine_month rm
+            select r.id, r.name, rm.month, rm.rest_weekdays from routine_month rm
             join routine r on r.id = rm.routine_id where %s order by rm.month, rm.position, r.id""";
 
     private final JdbcTemplate jdbc;
+    /** The same connection, but with named values (":ids") instead of "?", so a list of ids is passed safely. */
+    private final NamedParameterJdbcTemplate named;
 
     JdbcRoutineStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        this.named = new NamedParameterJdbcTemplate(jdbc);
     }
 
     // --- reading ---
@@ -46,9 +50,9 @@ class JdbcRoutineStore implements RoutineStore {
     @Override
     public List<ListedRoutine> listed(YearMonth from, YearMonth to) {
         Map<Long, Set<LocalDate>> singles = groupByRoutine(
-                "select routine_id, day from routine_rest_day where day between ? and ?",
-                from.atDay(1).toString(), to.atEndOfMonth().toString());
-        return queryListed("rm.month between ? and ?", singles, from.toString(), to.toString());
+                "select routine_id, day from routine_rest_day where day between :from and :to",
+                Map.of("from", from.atDay(1).toString(), "to", to.atEndOfMonth().toString()));
+        return queryListed("rm.month between :from and :to", singles, Map.of("from", from.toString(), "to", to.toString()));
     }
 
     @Override
@@ -56,17 +60,17 @@ class JdbcRoutineStore implements RoutineStore {
         if (routineIds.isEmpty()) {
             return Map.of();
         }
-        String ids = idList(routineIds);
         Map<Long, Set<LocalDate>> singles = groupByRoutine(
-                "select routine_id, day from routine_rest_day where routine_id in (" + ids + ")");
-        return queryListed("rm.routine_id in (" + ids + ") and rm.month <= ?", singles, until.toString()).stream()
+                "select routine_id, day from routine_rest_day where routine_id in (:ids)", Map.of("ids", routineIds));
+        return queryListed("rm.routine_id in (:ids) and rm.month <= :until", singles,
+                Map.of("ids", routineIds, "until", until.toString())).stream()
                 .collect(Collectors.groupingBy(ListedRoutine::routineId));
     }
 
     @Override
     public Map<Long, Set<LocalDate>> ticks(LocalDate from, LocalDate to) {
-        return groupByRoutine("select routine_id, day from routine_check where day between ? and ?",
-                from.toString(), to.toString());
+        return groupByRoutine("select routine_id, day from routine_check where day between :from and :to",
+                Map.of("from", from.toString(), "to", to.toString()));
     }
 
     @Override
@@ -74,8 +78,8 @@ class JdbcRoutineStore implements RoutineStore {
         if (routineIds.isEmpty()) {
             return Map.of();
         }
-        return groupByRoutine("select routine_id, day from routine_check where routine_id in (" + idList(routineIds)
-                + ") and day <= ?", until.toString());
+        return groupByRoutine("select routine_id, day from routine_check where routine_id in (:ids) and day <= :until",
+                Map.of("ids", routineIds, "until", until.toString()));
     }
 
     @Override
@@ -111,9 +115,9 @@ class JdbcRoutineStore implements RoutineStore {
     @Override
     public void copyList(YearMonth from, YearMonth to) {
         jdbc.update("""
-                insert into routine_month (routine_id, month, position, added_on, rest_weekdays)
-                select routine_id, ?, position, ?, rest_weekdays from routine_month where month = ?""",
-                to.toString(), to.atDay(1).toString(), from.toString());
+                insert into routine_month (routine_id, month, position, rest_weekdays)
+                select routine_id, ?, position, rest_weekdays from routine_month where month = ?""",
+                to.toString(), from.toString());
     }
 
     @Override
@@ -125,12 +129,12 @@ class JdbcRoutineStore implements RoutineStore {
     // --- changing ---
 
     @Override
-    public long add(YearMonth month, String name, LocalDate addedOn) {
+    public long add(YearMonth month, String name) {
         jdbc.update("insert into routine (name) values (?)", name);
         long id = jdbc.queryForObject("select last_insert_rowid()", Long.class);
         int next = count("select coalesce(max(position), 0) + 1 from routine_month where month = ?", month.toString());
-        jdbc.update("insert into routine_month (routine_id, month, position, added_on) values (?, ?, ?, ?)",
-                id, month.toString(), next, addedOn.toString());
+        jdbc.update("insert into routine_month (routine_id, month, position) values (?, ?, ?)",
+                id, month.toString(), next);
         return id;
     }
 
@@ -182,29 +186,24 @@ class JdbcRoutineStore implements RoutineStore {
     // --- helpers ---
 
     /** Runs the shared list query with a filter, and gives each row its own month's single rest days. */
-    private List<ListedRoutine> queryListed(String where, Map<Long, Set<LocalDate>> singles, Object... args) {
-        return jdbc.query(LISTED.formatted(where), (rs, i) -> {
+    private List<ListedRoutine> queryListed(String where, Map<Long, Set<LocalDate>> singles, Map<String, ?> values) {
+        return named.query(LISTED.formatted(where), values, (rs, i) -> {
             long id = rs.getLong(1);
             YearMonth month = YearMonth.parse(rs.getString(3));
             Set<LocalDate> inMonth = singles.getOrDefault(id, Set.of()).stream()
                     .filter(d -> YearMonth.from(d).equals(month)).collect(Collectors.toSet());
-            return new ListedRoutine(id, rs.getString(2), month, LocalDate.parse(rs.getString(4)),
-                    new WeeklyRest(weekdays(rs.getString(5))), new SingleDayRest(inMonth));
-        }, args);
+            return new ListedRoutine(id, rs.getString(2), month,
+                    new WeeklyRest(weekdays(rs.getString(4))), new SingleDayRest(inMonth));
+        });
     }
 
     /** Runs a "routine_id, day" query and groups the days per routine in a hash map of hash sets. */
-    private Map<Long, Set<LocalDate>> groupByRoutine(String sql, Object... args) {
+    private Map<Long, Set<LocalDate>> groupByRoutine(String sql, Map<String, ?> values) {
         Map<Long, Set<LocalDate>> days = new HashMap<>();
-        jdbc.query(sql, rs -> {
+        named.query(sql, values, rs -> {
             days.computeIfAbsent(rs.getLong(1), k -> new HashSet<>()).add(LocalDate.parse(rs.getString(2)));
-        }, args);
+        });
         return days;
-    }
-
-    /** "1,2,3" for an SQL "in (...)". Ids are numbers (long), so nothing typed by a person ends up in the SQL. */
-    private static String idList(Collection<Long> ids) {
-        return ids.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     /** 'SATURDAY,SUNDAY' to a set of weekdays; an empty text means none. */
@@ -233,7 +232,7 @@ class JdbcRoutineStore implements RoutineStore {
     public void saveStreakPicks(Collection<Long> routineIds) {
         jdbc.update("update routine set streak_pick = 0 where streak_pick = 1");
         if (!routineIds.isEmpty()) {
-            jdbc.update("update routine set streak_pick = 1 where id in (" + idList(routineIds) + ")");
+            named.update("update routine set streak_pick = 1 where id in (:ids)", Map.of("ids", routineIds));
         }
     }
 }

@@ -11,14 +11,14 @@ import java.util.Set;
  * In plain words: one routine on one month's list, together with its rest rules. It answers the small
  * questions every count needs: "is this a rest day?" and "which days count?".
  *
- * <p>A day counts when it is inside the month, on or after the day the routine joined the list, and no
- * {@link RestRule} rests on it. Keeping this rule in one small class means the page, the streaks and the
+ * <p>A day counts when it is inside the month and no {@link RestRule} rests on it (or it was ticked
+ * anyway). Keeping this rule in one small class means the page, the streaks and the
  * Dashboard can never disagree about what counts.
  *
  * @param weekly     weekly rest days in this month ("every Saturday and Sunday")
  * @param singleDays single rest days in this month ("25 December")
  */
-record ListedRoutine(long routineId, String name, YearMonth month, LocalDate addedOn,
+record ListedRoutine(long routineId, String name, YearMonth month,
         WeeklyRest weekly, SingleDayRest singleDays) {
 
     /** Every rest rule of this routine in this month. A new kind of rule only has to be added here. */
@@ -40,6 +40,11 @@ record ListedRoutine(long routineId, String name, YearMonth month, LocalDate add
         return weekly.inOrder();
     }
 
+    /** THE rule for one day: it counts unless it is a rest day; a rest day ticked anyway (done on a day off) counts. */
+    boolean counts(LocalDate day, Set<LocalDate> ticks) {
+        return !isRest(day) || ticks.contains(day);
+    }
+
     /**
      * The days between {@code from} and {@code to} (both included) that count, clipped to this month.
      * Every day from the 1st counts, even before the routine was added: ticks are often filled in later.
@@ -50,7 +55,7 @@ record ListedRoutine(long routineId, String name, YearMonth month, LocalDate add
         LocalDate end = to.isBefore(month.atEndOfMonth()) ? to : month.atEndOfMonth();
         List<LocalDate> days = new ArrayList<>();
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
-            if (!isRest(d) || ticks.contains(d)) {
+            if (counts(d, ticks)) {
                 days.add(d);
             }
         }
