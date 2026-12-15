@@ -1,4 +1,4 @@
-import { addMonths, formatMonthLong, restsOn, type RoutineMonth } from '../../api';
+import { addMonths, countsOn, formatMonthLong, type RoutineMonth } from '../../api';
 import ProgressRing from '../../components/ProgressRing';
 
 /** "December 2026" → "December". */
@@ -52,7 +52,7 @@ export default function RoutineSummary({ view }: { view: RoutineMonth }) {
 
 /** A green ring with "7 of 31 done today"; routines resting today are left out and counted on their own. */
 function TodayTicks({ view }: { view: RoutineMonth }) {
-  const active = view.routines.filter((r) => r.addedOn <= view.today && !restsOn(r, view.today));
+  const active = view.routines.filter((r) => countsOn(r, view.today));
   const resting = view.routines.length - active.length;
   const done = active.filter((r) => r.checks.includes(view.today)).length;
   const percent = active.length ? Math.round((done * 100) / active.length) : 0;

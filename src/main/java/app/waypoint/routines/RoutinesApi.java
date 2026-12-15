@@ -27,8 +27,8 @@ public class RoutinesApi {
     }
 
     /**
-     * Ticks out of days that count between two dates (both included). Days after today, days before a
-     * routine joined its list, and rest days are not counted.
+     * Ticks out of days that count between two dates (both included). Days after today are not counted;
+     * rest days are not counted unless they were ticked anyway.
      */
     @Transactional(readOnly = true)
     public Tally progress(LocalDate from, LocalDate to) {

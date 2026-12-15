@@ -83,12 +83,17 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
               </th>
               {view.days.map((d) => (
                 <td key={d} className={dayClass(view, d)} onContextMenu={(e) => { e.preventDefault(); flipRest(r, d); }}>
-                  {restsOn(r, d) ? (
-                    <span className="rest-box" title={`${weekdayShort(d)} ${formatDate(d)}: rest day, not counted. Right-click to undo.`} />
+                  {restsOn(r, d) && !r.checks.includes(d) ? (
+                    // A rest day: not counted. Done it anyway? Click to tick it, and then it counts as a done day.
+                    <button type="button" className="rest-box" disabled={d > view.today}
+                      title={`${weekdayShort(d)} ${formatDate(d)}: rest day, not counted. Click if you did it anyway (it then counts). Right-click to undo the rest day.`}
+                      aria-label={`${r.name} on ${d}: rest day, click to tick`} onClick={() => tick(r, d, true)} />
                   ) : (
                     <input type="checkbox" checked={r.checks.includes(d)} disabled={d > view.today}
-                      className={d < r.addedOn ? 'before-added' : ''}
-                      title={`${r.name} · ${weekdayShort(d)} ${formatDate(d)}. Right-click to make it a rest day.`}
+                      className={restsOn(r, d) ? 'rest-done' : undefined}
+                      title={restsOn(r, d)
+                        ? `${r.name} · ${weekdayShort(d)} ${formatDate(d)}: rest day, done anyway, so it counts. Untick to make it a plain rest day again.`
+                        : `${r.name} · ${weekdayShort(d)} ${formatDate(d)}. Right-click to make it a rest day.`}
                       aria-label={`${r.name} on ${d}`} onChange={(e) => tick(r, d, e.target.checked)} />
                   )}
                 </td>

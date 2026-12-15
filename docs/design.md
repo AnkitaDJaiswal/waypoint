@@ -140,7 +140,9 @@ Spec: `docs/specs/2026-12-daily-routines.md`. Patterns it adds:
   window while you scroll. Drag the "Routine Activities" column's right edge to widen it (up to 340px, remembered).
   Drag a row by its number to reorder; the name itself can be selected and copied. Hover a row for ✎ ⬛ 🗑.
 - **Rest days** are **dark boxes** (`.rest-box`, `#52525b`): right-click a box to make it a rest day (or undo), or use
-  a routine's ⬛ window for weekly rest days. Rest days are never counted anywhere and are hidden on Today.
+  a routine's ⬛ window for weekly rest days. Rest days are not counted and are hidden on Today. **Click** a dark box
+  if it was done anyway: it becomes a tick with a dark ring (`.rest-done`) and counts as a done day. Every day from
+  the 1st of the month counts, even for a routine added mid-month.
 
 ## 6. Behaviour
 

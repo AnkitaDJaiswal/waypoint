@@ -55,7 +55,7 @@ class RoutineMonthReader {
         for (ListedRoutine r : listed) {
             Set<LocalDate> ticked = ticks.getOrDefault(r.routineId(), Set.of());
             Tally upToToday = r.tally(ticked, first, soFar);
-            Tally wholeMonth = new Tally(upToToday.done(), r.countedDays(first, last).size());
+            Tally wholeMonth = new Tally(upToToday.done(), r.countedDays(first, last, ticked).size());
             Tally previous = lastMonth.get(r.routineId());
             rows.add(new RoutineRow(r.routineId(), r.name(), r.addedOn(), ticked.stream().sorted().toList(),
                     r.allRestDays(), r.restWeekdays(), upToToday.done(), upToToday.possible(), upToToday.rate(),

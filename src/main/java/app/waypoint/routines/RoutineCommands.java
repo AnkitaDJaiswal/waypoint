@@ -18,7 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
  * tick, and rest days. Each change checks its rules first, saves through {@link RoutineStore}, and then
  * returns the fresh page from {@link RoutineMonthReader} where the screen needs it.
  *
- * <p>Rules worth knowing: a future day can't be ticked; a rest day can't be ticked; a day that is a weekly rest
+ * <p>Rules worth knowing: a future day can't be ticked; a rest day CAN be ticked (done on a day off, it then
+ * counts as a done day); a day that is a weekly rest
  * day is changed in the Rest Days menu, not one by one; a new order must list every routine of the month once.
  */
 @Service
@@ -70,12 +71,9 @@ class RoutineCommands {
     }
 
     void check(long routineId, LocalDate day, boolean done) {
-        ListedRoutine listed = requireListed(routineId, day);
+        requireListed(routineId, day);
         if (day.isAfter(LocalDate.now(clock))) {
             throw new IllegalArgumentException("You can't tick a day that hasn't happened yet");
-        }
-        if (done && listed.isRest(day)) {
-            throw new IllegalArgumentException("That day is a rest day for this routine, so it can't be ticked");
         }
         store.tick(routineId, day, done);
     }
