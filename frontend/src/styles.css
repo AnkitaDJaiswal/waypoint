@@ -292,13 +292,15 @@ textarea { width: 100%; resize: vertical; }
 .best-streaks .streak { margin: 0 6px 0 0; }
 @media (max-width: 1000px) { .routine-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* The grid: the header row and the names column stay in place while scrolling (sticky). */
+/* The grid scrolls with the page (no scroll box of its own); the day header row sticks to the top of the
+   window while the page scrolls. Day columns share the width left over, so a wider names column makes the
+   day boxes a little narrower instead of pushing the grid off the page. */
 .content:has(> .routines-page), .routines-page, .routines-card { min-width: 0; } /* a wide grid scrolls inside its card, the page never stretches */
 .routines-card .card-title { margin-bottom: 10px; }
-.routine-scroll { max-width: 100%; overflow: auto; max-height: calc(100vh - 340px); min-height: 220px; border: 1px solid var(--line); border-radius: 8px; }
-.routine-grid { border-collapse: separate; border-spacing: 0; font-size: 13px; }
-.routine-grid th, .routine-grid td { border-bottom: 1px solid var(--line); text-align: center; padding: 3px 0; width: 23px; min-width: 23px; background: var(--panel); }
-.routine-grid thead th { position: sticky; top: 0; z-index: 2; font-weight: 600; color: var(--muted); line-height: 1.2; padding: 5px 0; }
+.routine-scroll { border: 1px solid var(--line); border-radius: 8px; }
+.routine-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.routine-grid th, .routine-grid td { border-bottom: 1px solid var(--line); text-align: center; padding: 3px 0; background: var(--panel); }
+.routine-grid thead th { position: sticky; top: 0; z-index: 2; box-shadow: 0 1px 0 var(--line); font-weight: 600; color: var(--muted); line-height: 1.2; padding: 5px 0; }
 .routine-grid thead th span { display: block; font-size: 10px; font-weight: 400; }
 .routine-grid .weekend { background: color-mix(in srgb, var(--bg) 80%, var(--panel)); }
 .routine-grid .is-today { background: var(--accent-soft); }
@@ -307,7 +309,7 @@ textarea { width: 100%; resize: vertical; }
 .routine-grid input:disabled { cursor: default; opacity: 0.35; }
 .routine-grid input.before-added { opacity: 0.35; }
 .routine-grid .name-col {
-  position: sticky; left: 0; z-index: 1; text-align: left; padding: 0 8px 0 10px;
+  text-align: left; padding: 0 8px 0 10px;
   font-weight: 500; color: var(--text); border-right: 1px solid var(--line); white-space: nowrap;
 }
 .routine-grid thead .name-col { z-index: 3; }
@@ -322,15 +324,15 @@ textarea { width: 100%; resize: vertical; }
 .routine-grid tbody tr:hover > * { background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
 .routine-grid tr.drop-before > * { box-shadow: inset 0 2px 0 var(--accent); }
 .routine-grid tr.drop-after > * { box-shadow: inset 0 -2px 0 var(--accent); }
-.routine-grid .done-col { width: 92px; min-width: 92px; text-align: right; padding-right: 10px; white-space: nowrap; }
-.routine-grid .streak-col { width: 56px; min-width: 56px; }
+.routine-grid .done-col { width: 92px; text-align: right; padding-right: 10px; white-space: nowrap; }
+.routine-grid .streak-col { width: 56px; }
 .routine-grid .streak-col .streak { margin: 0; }
 /* The handle on the names column's right edge: drag it to make the column wider. */
 .col-grip { position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; cursor: col-resize; z-index: 4; }
 .col-grip:hover, .col-grip.on { border-right: 3px solid var(--accent); right: -2px; }
 /* A rest day: a dark box that can't be ticked and isn't counted. */
 .rest-box { display: inline-block; width: 16px; height: 16px; border-radius: 4px; background: #52525b; vertical-align: middle; cursor: context-menu; }
-.rest-box.legend { width: 11px; height: 11px; cursor: default; vertical-align: -1px; }
+.rest-legend { color: #52525b; font-size: 15px; }
 .routine-editor { display: flex; gap: 4px; flex: 1; }
 .routine-editor input { flex: 1; min-width: 0; padding: 2px 6px; }
 .routines-empty { text-align: center; padding: 36px 0 20px; }
