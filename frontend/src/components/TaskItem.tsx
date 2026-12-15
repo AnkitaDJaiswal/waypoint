@@ -92,7 +92,7 @@ export default function TaskItem({
         dragProps?.onDragStart?.(e);
       }}
     >
-      {number !== undefined && <span className="task-number">{number}.</span>}
+      {number !== undefined && <span className="task-number" data-drag-handle>{number}.</span>}
       {!hideArea && <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />}
       <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />
       <div className="task-text">

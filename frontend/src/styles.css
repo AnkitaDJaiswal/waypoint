@@ -316,7 +316,8 @@ textarea { width: 100%; resize: vertical; }
 .routine-grid tbody .name-col { height: 28px; box-sizing: border-box; }
 .routine-grid .name-wrap { display: flex; align-items: center; gap: 6px; overflow: hidden; }
 .routine-number { color: var(--muted); font-size: 12px; min-width: 22px; }
-.routine-name { flex: 1; overflow: hidden; text-overflow: ellipsis; cursor: grab; }
+.routine-name { flex: 1; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+[data-drag-handle] { cursor: grab; }
 .routine-grid .row-tools { display: none; gap: 3px; }
 .routine-grid .row-tools button { padding: 0 5px; font-size: 12px; line-height: 20px; }
 .routine-grid .row-tools button.on { background: var(--accent-soft); border-color: var(--accent); }

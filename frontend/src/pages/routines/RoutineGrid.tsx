@@ -61,14 +61,14 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
             <tr key={r.id} {...(sort.item(r.id, 'routines', i) as React.HTMLAttributes<HTMLTableRowElement>)}
               className={`sortable ${sort.marker('routines', i, view.routines.length)}`}>
               <th className="name-col" style={nameCell}>
-                <div className="name-wrap">
-                  <span className="routine-number">{i + 1}.</span>
+                <div className="name-wrap" draggable={renaming !== r.id}>
+                  <span className="routine-number" data-drag-handle title="Drag to reorder">{i + 1}.</span>
                   {renaming === r.id ? (
                     <RenameBox name={r.name} onCancel={() => setRenaming(null)}
                       onSave={(name) => run(async () => { await routinesApi.rename(r.id, name); setRenaming(null); })} />
                   ) : (
                     <>
-                      <span className="routine-name" draggable title={`${r.name} · drag to reorder`}>{r.name}</span>
+                      <span className="routine-name" title={`${r.name} · drag the number to reorder`}>{r.name}</span>
                       <span className="row-tools">
                         <button type="button" title="Rename" aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
                         <button type="button" title="Rest days: weekdays this routine doesn't apply" aria-label={`Rest days for ${r.name}`}
