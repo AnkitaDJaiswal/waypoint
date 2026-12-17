@@ -1,6 +1,6 @@
 # My Health page
 
-- **Status:** Draft
+- **Status:** Built
 - **Date:** 2026-12-17
 - **Mockups and prototype:** kept privately by the owner (not in this repo). All examples below are made-up sample data.
 
@@ -77,13 +77,14 @@ pixels fill as a wave. All are switched off when the system asks for reduced mot
 
 ## Data
 New Flyway migration `V19__my_health.sql` (all user data, so all get undo triggers):
-- `routine`: add `per_period TEXT NOT NULL DEFAULT 'DAY'` (`DAY` / `WEEK` / `MONTH`) and `times INTEGER NOT NULL DEFAULT 1`.
-- `goal`: add `progress_by TEXT NOT NULL DEFAULT 'VALUE'` (`VALUE` = today's rule, `MILESTONES` = quarterly rule)
-  and `source_routine_id INTEGER` (a count goal fed by a routine's ticks).
+- `routine`: add `on_health` (shown on My Health), `per_period TEXT NOT NULL DEFAULT 'DAY'` (`DAY` / `WEEK` / `MONTH`) and `times INTEGER NOT NULL DEFAULT 1`.
+- `goal`: add `progress_by` (`VALUE` = today's rule, `MILESTONES` = quarterly rule), `source` (`ENTRIES`, `ROUTINE`,
+  `WEIGHT`, `WAIST`, `REVIEWS`: where the goal's number comes from) and `source_routine_id` (for `ROUTINE`).
 - `milestone`: add `target_value REAL` (cumulative target for that quarter, used for partial credit).
 - `body_checkin (day PK, weight_kg, waist_cm, hips_cm, arms_cm, thighs_cm, note)`.
 - `test_result (id, day, name, value REAL, unit, note)`.
-- `coming_up (id, title, due_day, repeat_kind NONE|DAYS|MONTH_DAY|MONTH_END, repeat_n, last_done, kind)`.
+- `coming_up (id, title, due_day, repeat_kind NONE|DAYS|MONTH_DAY|MONTH_END|YEARS, repeat_n, kind, last_done, finished)`,
+  starting with two items: the monthly check-in (1st) and the monthly review (last day).
 - `health_review (month PK, saved_on, notes, next_targets TEXT)`.
 
 All counts, %, streaks, statuses and pixel levels are worked out in the backend (`HealthService`, `GoalsApi`);

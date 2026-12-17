@@ -112,7 +112,7 @@ class RoutineMonthReader {
     }
 
     /** "Is this day a rest day?" across months: find the day's month (a hash map lookup), then ask its rules. */
-    private static Predicate<LocalDate> restLookup(List<ListedRoutine> months) {
+    static Predicate<LocalDate> restLookup(List<ListedRoutine> months) {
         Map<YearMonth, ListedRoutine> byMonth = months.stream()
                 .collect(Collectors.toMap(ListedRoutine::month, r -> r, (a, b) -> a));
         return day -> {
