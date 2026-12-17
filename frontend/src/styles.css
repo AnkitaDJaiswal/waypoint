@@ -820,6 +820,8 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 /* Hover buttons float over the end of the row, so titles keep the full width */
 .month-page .task-item { position: relative; }
 .month-page .task-item .quick-tools { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); background: var(--bg); padding-left: 8px; box-shadow: -12px 0 10px -4px var(--bg); }
+/* A week row also has a ☆ before the ⋯ menu: the hover buttons sit left of it, so the star stays clickable */
+.month-page .task-item:has(> .star) .quick-tools { right: 84px; }
 .month-page .task-item.status-row-in-progress .quick-tools { background: color-mix(in srgb, var(--progress-soft) 55%, var(--bg)); box-shadow: none; }
 .month-page .task-item:not(:hover) .quick-tools:not(:focus-within) { pointer-events: none; }
 .quick-tools .chip-button { border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 12px; padding: 1px 8px; }
