@@ -1041,7 +1041,7 @@ kbd { font: 12px inherit; font-family: inherit; border: 1px solid var(--line); b
 .week-box-nav { display: inline-flex; gap: 4px; }
 .week-box-nav button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 16px; }
 .week-box-nav button:disabled { opacity: 0.4; cursor: default; }
-.week-box-sub { display: flex; align-items: center; gap: 10px; margin: 8px 0 6px; }
+.week-box-sub { display: flex; align-items: center; gap: 10px; margin: 8px 0 6px; flex-wrap: wrap; }
 .badge.when-past, .badge.when-later { background: var(--bg); color: var(--muted); }
 .badge.when-next { background: var(--teal-soft); color: var(--teal); }
 .week-box .mini-bar { width: 100%; margin-bottom: 8px; }
@@ -1058,3 +1058,11 @@ kbd { font: 12px inherit; font-family: inherit; border: 1px solid var(--line); b
 .carried-title { color: var(--muted); }
 .week-box-sub > * { white-space: nowrap; }
 .carried-row { flex-direction: column; gap: 0; }
+/* Keep the week box header on one line in a narrow column: smaller ☰ and arrow buttons */
+.week-box-head { gap: 8px; }
+.week-box-head .backlog-toggle { width: 32px; height: 32px; font-size: 17px; }
+.week-box-head .week-box-nav { gap: 3px; }
+.week-box-head .week-box-nav button { width: 28px; height: 28px; font-size: 15px; }
+.week-box-name b { font-size: 16px; }
+/* On a small screen the week name may take two lines rather than being cut off */
+.week-box-name b { white-space: normal; overflow: visible; text-overflow: clip; }

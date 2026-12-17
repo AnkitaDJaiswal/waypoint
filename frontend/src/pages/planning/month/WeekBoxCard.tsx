@@ -54,7 +54,9 @@ export default function WeekBoxCard({ box, tasks, canBack, canForward, onBack, o
           <b>{name} – Tasks</b>
           <span className="week-box-dates">{code} &nbsp; {weekDates(box.week)}</span>
         </div>
-        <div className="week-box-nav">
+        <div className="week-box-nav" role="group" aria-label="Weeks">
+          <button type="button" onClick={onBack} disabled={!canBack} title="Previous week" aria-label="Previous week">‹</button>
+          <button type="button" onClick={onForward} disabled={!canForward} title="Next week" aria-label="Next week">›</button>
           <button type="button" onClick={onOpen} title="Open this week big, with its days" aria-label="Open this week big">⤢</button>
         </div>
       </div>
@@ -63,10 +65,6 @@ export default function WeekBoxCard({ box, tasks, canBack, canForward, onBack, o
         {onThisWeek && <button type="button" className="link-button" onClick={onThisWeek} title="Show this week">↩ This Week</button>}
         <span className="spacer" />
         <span className="card-count">{box.done} of {box.total} done</span>
-        <div className="week-box-nav" role="group" aria-label="Weeks">
-          <button type="button" onClick={onBack} disabled={!canBack} title="Previous week" aria-label="Previous week">‹</button>
-          <button type="button" onClick={onForward} disabled={!canForward} title="Next week" aria-label="Next week">›</button>
-        </div>
       </div>
       <div className="mini-bar" role="progressbar" aria-valuemin={0} aria-valuemax={box.total} aria-valuenow={box.done}
         aria-label={`${box.done} of ${box.total} done`}><i style={{ width: `${fraction * 100}%` }} /></div>
