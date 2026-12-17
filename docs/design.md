@@ -171,6 +171,17 @@ Spec: `docs/specs/2026-12-todays-health-and-activity-checklist.md`.
   number and checkbox, Enter for the next line, Backspace on an empty line removes it, drag by the number.
   No status pills on this card; the checkbox is the status.
 
+## 5e. One theme for the whole app: "calm + wow moments" (agreed 17 Dec 2026)
+
+Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brought to every page.
+
+- **Green `--progress` (`#16a34a`)** = done: habit dots, filled pixels, "On Track", a met milestone.
+- **Teal `--teal` (`#0d9488`)** = progress: rings and bars.
+- **Teal → blue gradient** (`#0d9488 → #3b6fd8`) only for special moments: the monthly review story,
+  "Ahead" status, a finished quarter. Never as a plain card background.
+- Labels on data: blue **"⟵ from Today"** for numbers picked up from other pages; orange **"✏️"** for things typed here.
+- Small, quick animations (count-up, pop, a line that draws itself), always off under `prefers-reduced-motion`.
+
 ## 6. Behaviour
 
 - **Hover text on every icon button** (`title` or `data-tip`, shown by `HoverTips`).
