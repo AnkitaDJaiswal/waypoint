@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { addDays, api, formatDate, formatLongDate, formatMonthLong, isActive, monthOfWeek, todayIso, weekdayShort, type DayView, type Task } from '../../api';
+import FoldTitle, { useFolded } from '../../components/FoldTitle';
 import StatusProgress from '../../components/StatusProgress';
 import { toast } from '../../components/Toast';
 import { useSortable } from '../../hooks/useSortable';
@@ -26,6 +27,9 @@ export default function TodayPage() {
   /** The "+ Add Priority" box on the Top 3 card. A new priority also joins its month's Backlog Tasks List. */
   const [priorityTitle, setPriorityTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // The Top 3 and Other Important Tasks cards can each be minimized to their title line (▾ / ▸)
+  const [topFolded, toggleTop] = useFolded('today-top3');
+  const [othersFolded, toggleOthers] = useFolded('today-other-tasks');
   const dropTask = useRef<(id: number, list: 'top' | 'other', index: number) => void>(() => undefined);
   const sort = useSortable<'top' | 'other'>((id, list, index) => dropTask.current(id, list, index));
   const visible = useVisibleTasks();
@@ -159,7 +163,9 @@ export default function TodayPage() {
       <TodayRoutines date={date} />
       <div className="today-right">
       <div className="panel accent-blue" {...sort.area('top', top.length)}>
-        <h2 className="card-title">{topTitle} {top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>}</h2>
+        <FoldTitle title={topTitle} folded={topFolded} onToggle={toggleTop}
+          count={top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>} />
+        {!topFolded && <>
         {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. Drag one here, star a task below, or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ranked ${sort.marker('top', i, top.length)}`}>
@@ -194,9 +200,12 @@ export default function TodayPage() {
             <button type="submit" title="Add as a Top 3 priority and to the month's Backlog Tasks List">+ Add Priority</button>
           </form>
         )}
+        </>}
       </div>
       <div className="panel accent-blue" {...sort.area('other', others.length)}>
-        <h2 className="card-title">Other Important Tasks (Flexible - If Time Permits) {others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>}</h2>
+        <FoldTitle title="Other Important Tasks (Flexible - If Time Permits)" folded={othersFolded} onToggle={toggleOthers}
+          count={others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>} />
+        {!othersFolded && <>
         {others.length === 0 && <p className="empty">No other tasks for this day.</p>}
         {carryForward.length > 0 && (
           <div className="suggest">
@@ -244,6 +253,7 @@ export default function TodayPage() {
           Drag tasks to change their order. Double-click a task to edit it. Plan more in the <Link to="/month?tab=plan">Month Planner</Link>.
           Unfinished top 3 tasks from earlier days wait in <Link to={`/month?month=${monthOfWeek(day.week)}&tab=plan&week=${day.week}`}>this week, opened big</Link>.
         </p>
+        </>}
       </div>
       <DayActivities date={date} isToday={day.today} activities={activities} context={context} run={run} reload={load} />
       <QuickBrainDump date={date} isToday={day.today} />

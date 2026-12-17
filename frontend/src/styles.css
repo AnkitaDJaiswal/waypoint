@@ -1068,3 +1068,11 @@ kbd { font: 12px inherit; font-family: inherit; border: 1px solid var(--line); b
 .week-box-name b { font-size: 16px; }
 /* On a small screen the week name may take two lines rather than being cut off */
 .week-box-name b { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* Cards that can be minimized: ▾ before the title folds the card to its title line */
+.fold-title { align-items: center; }
+.fold-toggle { display: inline-flex; align-items: baseline; gap: 6px; border: none; background: none; padding: 0; margin: 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.fold-arrow { display: inline-block; width: 14px; font-size: 13px; color: var(--muted); }
+.fold-toggle:hover .fold-arrow { color: var(--accent); }
+.fold-title.is-folded { margin-bottom: 0; }
