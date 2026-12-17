@@ -927,6 +927,7 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 @media (max-width: 1000px) {
   .week-focus-body, .week-focus-body.with-backlog { grid-template-columns: 1fr; }
   .goals-tab, .notebook-layout { grid-template-columns: 1fr; }
+  .activity-sheet { columns: 1; }
   .notebook-pages { grid-template-columns: 1fr !important; }
   .notebook-page + .notebook-page { border-left: 0; padding-left: 0; }
   .month-progress-row { flex-wrap: wrap; }
@@ -980,14 +981,17 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 }
 
 /* ---------- Day-to-Day Activities: a notebook list, every line an activity ---------- */
-.activity-sheet { border: 1px solid var(--line); border-radius: 10px; padding: 4px; cursor: text; }
+/* Compact, in two notebook columns: 1, 2, 3 ... down the left, then on down the right (agreed 17 Dec) */
+.activity-sheet { border: 1px solid var(--line); border-radius: 10px; padding: 4px; cursor: text; columns: 2; column-gap: 24px; column-rule: 1px solid var(--line); }
+.activity-sheet > * { break-inside: avoid; }
 .activity-sheet:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.activity-line { display: flex; align-items: center; gap: 10px; padding: 2px 8px; border-radius: 8px; }
+.activity-line { display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 6px; line-height: 1.2; }
 .activity-line:hover { background: var(--bg); }
 .activity-line:focus-within { background: var(--accent-soft); }
 .activity-line .task-number { cursor: grab; }
 .activity-line.blank input[type=checkbox] { opacity: .35; }
-.activity-text { flex: 1; border: 0; background: none; padding: 5px 0; font: inherit; color: inherit; border-radius: 0; }
+.activity-line input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
+.activity-text { flex: 1; border: 0; background: none; padding: 1px 0; font: inherit; color: inherit; border-radius: 0; }
 .activity-text:focus, .activity-text:focus-visible { outline: none; box-shadow: none; }
 .activity-text::placeholder { color: var(--muted); opacity: .8; }
 .activity-line .menu-button { opacity: 0; }
@@ -1025,7 +1029,10 @@ kbd { font: 12px inherit; font-family: inherit; border: 1px solid var(--line); b
 .notebook-pages.pages-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .notebook-page { padding-right: 14px; }
 .notebook-page + .notebook-page { border-left: 2px solid var(--line); padding-left: 14px; }
-.notebook .task-item { border-bottom: 1px solid var(--line); border-radius: 0; padding-top: 4px; padding-bottom: 4px; }
+/* Compact rows, like the notebook (agreed 17 Dec): little space between tasks so the whole list fits on screen */
+.notebook .task-item { border-bottom: 1px solid var(--line); border-radius: 0; padding-top: 1px; padding-bottom: 1px; line-height: 1.25; }
+.notebook .task-item .task-title { font-size: 14px; }
+.notebook .task-item input[type=checkbox] { width: 15px; height: 15px; }
 .notebook .task-number { font-weight: 700; color: var(--text); }
 /* Cancelled: keeps its place, grey title, a red ✕ instead of the checkbox (like a crossed-out notebook line) */
 .cancelled-mark { width: 17px; height: 17px; flex: none; border-radius: 4px; background: #fdecec; color: #b42318; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
