@@ -815,17 +815,8 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .routine-dots i.some { background: color-mix(in srgb, var(--progress) 40%, var(--panel)); }
 .routine-dots i.today { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
 
-/* Unfinished priorities: one line with a red top edge, opens into a list */
-.month-page .unfinished-card { margin-top: 20px; }
-.unfinished-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.unfinished-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.unfinished-buttons { display: flex; gap: 8px; }
-.unfinished-list { margin-top: 8px; }
-.row-buttons { display: inline-flex; gap: 6px; }
-.chip-button.drop-button { color: #c2410c; }
 
 /* Backlog Tasks List and weeks */
-.title-note { font-weight: 400; }
 /* Hover buttons float over the end of the row, so titles keep the full width */
 .month-page .task-item { position: relative; }
 .month-page .task-item .quick-tools { position: absolute; right: 36px; top: 50%; transform: translateY(-50%); background: var(--bg); padding-left: 8px; box-shadow: -12px 0 10px -4px var(--bg); }
@@ -835,21 +826,10 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .quick-tools .chip-button:hover { border-color: var(--accent); }
 .task-item.just-brought { background: var(--amber-soft); transition: background 0.6s; }
 .task-item.just-brought .task-sub { color: var(--amber); }
-.week-card-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.week-card-name { font-weight: 700; color: var(--text); text-decoration: none; border: 0; background: none; padding: 0; font-size: inherit; cursor: pointer; }
-.week-card-count { display: inline-flex; align-items: baseline; gap: 6px; }
-.week-card .week-open { white-space: nowrap; font-size: 13px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); cursor: pointer; }
-.week-card .week-open:hover { color: var(--accent); border-color: var(--accent); }
-.week-card-name:hover { color: var(--accent); }
-.week-card-count { margin-left: auto; }
-.week-card .mini-bar { width: 100%; margin: 8px 0 4px; }
-.week-card.this-week { border: 2px solid var(--accent); border-top-width: 3px; box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 15%, transparent); }
-.week-card.collapsed { padding-top: 10px; padding-bottom: 10px; }
 /* ▾ / ▸ arrow to hide or show a section */
 .week-arrow { border: none; background: none; padding: 0 4px; width: 22px; color: var(--muted); font-size: 13px; }
 .week-arrow:hover { color: var(--accent); }
 .month-goal .week-arrow { padding: 0; }
-.badge-now, .week-card .badge, .glance .badge { background: var(--accent-soft); color: var(--accent); }
 
 /* Two tabs under the page title (Goal Setting | Backlog Planning) */
 .page-tabs { display: flex; gap: 4px; margin-top: 16px; border-bottom: 1px solid var(--line); }
@@ -879,17 +859,6 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .dot-legend i.full { background: var(--progress); }
 .dot-legend i.some { background: color-mix(in srgb, var(--progress) 40%, var(--panel)); }
 
-/* Backlog Planning tab: switch, then the list (one third) beside the weeks (two thirds, two columns) */
-.switch-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
-.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--panel); }
-.switch button { border: none; background: none; padding: 4px 12px; border-radius: 7px; font-size: 14px; color: var(--muted); }
-.switch button.on { background: var(--accent); color: #fff; font-weight: 600; }
-.planning-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; margin-top: 20px; }
-.planning-layout > .panel { margin-top: 0; }
-.weeks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.weeks-grid > .panel { margin-top: 0; }
-.backlog-list .card-title > span:first-child { white-space: nowrap; }
-.backlog-list .card-title .card-count { white-space: nowrap; }
 .task-number { flex: none; width: 22px; text-align: right; color: var(--muted); font-size: 12.5px; }
 /* Planned into a week, not done yet: a very light yellow row that can still be dragged to another week */
 /* In Progress keeps its green, so the yellow is only for planned tasks still To Do or Done */
@@ -947,20 +916,19 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .day-box-name:hover b { color: var(--accent); }
 .day-box-head .card-count { margin-left: auto; font-size: 12.5px; }
 .day-box .empty { margin: 2px 0; }
-.day-box .add-link { align-self: flex-start; margin-top: auto; font-size: 13px; }
-.day-box .add-row input { min-width: 0; }
 
 /* The ☰ icon that hides or shows the Backlog Tasks List */
 .backlog-toggle { width: 38px; height: 38px; padding: 0; flex: none; display: inline-grid; place-items: center; font-size: 20px; line-height: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
 .backlog-toggle.on { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
-.planning-layout.no-backlog { grid-template-columns: minmax(0, 1fr); }
 /* The light "+ Add Priority" button inside a week card */
 .add-priority-small { margin-top: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--accent); border-radius: 8px; padding: 5px 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .add-priority-small:hover { border-color: var(--accent); }
 
 @media (max-width: 1000px) {
   .week-focus-body, .week-focus-body.with-backlog { grid-template-columns: 1fr; }
-  .goals-tab, .planning-layout { grid-template-columns: 1fr; }
+  .goals-tab, .notebook-layout { grid-template-columns: 1fr; }
+  .notebook-pages { grid-template-columns: 1fr !important; }
+  .notebook-page + .notebook-page { border-left: 0; padding-left: 0; }
   .month-progress-row { flex-wrap: wrap; }
   .glance-grid { grid-template-columns: 80px repeat(7, minmax(0, 1fr)); }
 }
@@ -1026,3 +994,75 @@ button.status-pill:hover { filter: brightness(0.95); box-shadow: 0 0 0 2px color
 .activity-line:hover .menu-button, .activity-line:focus-within .menu-button, .activity-line .menu-button[aria-expanded=true] { opacity: 1; }
 .activity-hint { margin: 8px 0 0; }
 kbd { font: 12px inherit; font-family: inherit; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--bg); }
+
+/* ---- Backlog Planning, notebook style (docs/specs/2026-12-backlog-planning-notebook.md) ---- */
+.glance .badge { background: var(--accent-soft); color: var(--accent); }
+.spacer { flex: 1; }
+/* Slim red bar: tasks still open from earlier months */
+.earlier-bar { padding-top: 10px; padding-bottom: 10px; }
+.earlier-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.earlier-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 10px; }
+.earlier-month { font-weight: 700; font-size: 14px; margin: 4px 0; }
+.earlier-task { display: flex; align-items: center; gap: 6px; }
+.earlier-task .task-item { flex: 1; min-width: 0; }
+.earlier-help { grid-column: 1 / -1; margin: 0; }
+.chip-button.go { background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); white-space: nowrap; }
+/* The list (two pages) beside one week box; with the week box hidden, the list takes three pages */
+.notebook-layout { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
+.notebook-layout.week-hidden { grid-template-columns: minmax(0, 1fr); }
+.notebook-layout > .panel, .notebook-layout > .drop-zone > .panel { margin-top: 0; }
+.notebook.panel { margin-top: 0; }
+.notebook-head { display: flex; align-items: center; gap: 12px; }
+.notebook-title { flex: 1; margin: 0 !important; }
+.show-filter { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; flex-wrap: wrap; }
+.filter-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+.filter-switch button { border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--panel); padding: 4px 11px; font-size: 13px; color: var(--text); }
+.filter-switch button:last-child { border-right: 0; }
+.filter-switch button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.filter-switch i { font-style: normal; opacity: 0.7; }
+.notebook-pages { display: grid; gap: 0; margin-top: 6px; }
+.notebook-pages.pages-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.notebook-pages.pages-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.notebook-page { padding-right: 14px; }
+.notebook-page + .notebook-page { border-left: 2px solid var(--line); padding-left: 14px; }
+.notebook .task-item { border-bottom: 1px solid var(--line); border-radius: 0; padding-top: 4px; padding-bottom: 4px; }
+.notebook .task-number { font-weight: 700; color: var(--text); }
+/* Cancelled: keeps its place, grey title, a red ✕ instead of the checkbox (like a crossed-out notebook line) */
+.cancelled-mark { width: 17px; height: 17px; flex: none; border-radius: 4px; background: #fdecec; color: #b42318; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
+.task-item.is-cancelled .task-title { color: var(--muted); }
+/* One week box: "Dec-Week-3 – Tasks", #W51 and dates at 16px, ‹ › ⤢ */
+.week-box { margin-top: 0; }
+.week-box.is-this-week { border: 2px solid var(--accent); border-top-width: 3px; }
+.week-box-head { display: flex; align-items: center; gap: 10px; }
+.week-box-name { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.week-box-name b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-box .badge { background: var(--accent-soft); color: var(--accent); }
+.week-box-dates { font-size: 16px; color: var(--muted); white-space: nowrap; }
+.week-box-nav { display: inline-flex; gap: 4px; }
+.week-box-nav button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 16px; }
+.week-box-nav button:disabled { opacity: 0.4; cursor: default; }
+.week-box-sub { display: flex; align-items: center; gap: 10px; margin: 8px 0 6px; flex-wrap: wrap; }
+.badge.when-past, .badge.when-later { background: var(--bg); color: var(--muted); }
+.badge.when-next { background: var(--teal-soft); color: var(--teal); }
+.week-box .mini-bar { width: 100%; margin-bottom: 8px; }
+.week-note { background: var(--accent-soft); border-radius: 8px; padding: 7px 10px; font-size: 13px; margin: 0 0 8px; }
+.week-zone { border-radius: 8px; padding: 2px 2px 6px; margin-top: 8px; }
+.week-zone.over { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.week-zone-title { font-size: 14px; margin: 4px 0; display: flex; justify-content: space-between; }
+.task-number.rank-circle { width: 21px; height: 21px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; text-align: center; }
+.carry-box { border: 1px solid #fecaca; background: #fef2f2; border-radius: 8px; padding: 9px 11px; margin: 6px 0 10px; font-size: 13.5px; color: #1f2328; }
+.carry-box ul { margin: 6px 0; padding-left: 18px; }
+.carry-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.carried-away { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.carried-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 13.5px; }
+.carried-title { color: var(--muted); }
+.week-box-sub > * { white-space: nowrap; }
+.carried-row { flex-direction: column; gap: 0; }
+/* Keep the week box header on one line in a narrow column: smaller ☰ and arrow buttons */
+.week-box-head { gap: 8px; }
+.week-box-head .backlog-toggle { width: 32px; height: 32px; font-size: 17px; }
+.week-box-head .week-box-nav { gap: 3px; }
+.week-box-head .week-box-nav button { width: 28px; height: 28px; font-size: 15px; }
+.week-box-name b { font-size: 16px; }
+/* On a small screen the week name may take two lines rather than being cut off */
+.week-box-name b { white-space: normal; overflow: visible; text-overflow: clip; }

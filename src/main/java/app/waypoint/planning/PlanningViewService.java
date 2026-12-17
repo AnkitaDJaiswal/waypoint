@@ -26,35 +26,48 @@ class PlanningViewService {
     private final DayJournal journal;
     private final MonthJournal monthJournal;
     private final MonthGoalService monthGoals;
+    private final WeekCarries carries;
+    private final WeekBoxes weekBoxes;
     private final Clock clock;
 
     PlanningViewService(TaskRepository tasks, Priorities priorities, DayJournal journal, MonthJournal monthJournal,
-            MonthGoalService monthGoals, Clock clock) {
+            MonthGoalService monthGoals, WeekCarries carries, WeekBoxes weekBoxes, Clock clock) {
         this.tasks = tasks;
         this.priorities = priorities;
         this.journal = journal;
         this.monthJournal = monthJournal;
         this.monthGoals = monthGoals;
+        this.carries = carries;
+        this.weekBoxes = weekBoxes;
         this.clock = clock;
     }
 
     /**
-     * The Month Planner page: a month's tasks and weeks, its Top 3 Goals, its rating and note, and unfinished
-     * top 3 tasks from earlier months, plus each week's Top 5 priorities.
+     * The Month Planner page: a month's numbered Backlog Tasks List and weeks, its Top 3 Goals, its rating and
+     * note, tasks still open from earlier months, last week's unfinished tasks, and each week's Top 5 priorities.
      */
     MonthPlanView monthPlan(String monthText) {
         YearMonth month = Calendar.parseMonth(monthText);
-        // A month that is already over has nothing to decide about, so it shows no unfinished list.
+        // A month that is already over has nothing to decide about, so it shows no earlier-months list.
         boolean pastMonth = month.isBefore(YearMonth.from(today()));
-        List<TaskView> unfinished = pastMonth ? List.of()
-                : TaskView.all(tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString()));
+        List<TaskView> earlier = pastMonth ? List.of() : TaskView.all(tasks.findOpenBeforeMonth(month.toString()));
         List<String> weeks = Calendar.weeksOfMonth(month);
+        String thisWeek = Calendar.weekOf(today());
+        List<TaskView> notFinished = weeks.contains(thisWeek)
+                ? TaskView.all(tasks.findNotFinishedInEarlierWeeks(month.toString(), thisWeek)) : List.of();
         // Each week's Top 5, keeping only tasks that are still in that week
         Map<String, List<Long>> weekTopFive = new LinkedHashMap<>();
         weeks.forEach(w -> weekTopFive.put(w, stillPresent(priorities.forWeek(w), tasks.findByWeek(w))));
+        List<WeekCarries.Carry> monthCarries = carries.fromWeeks(weeks);
+        List<WeekBox> boxes = weeks.stream().map(w -> weekBoxes.build(w, weekTopFive.get(w), monthCarries, thisWeek)).toList();
+        String startWeek = weeks.contains(thisWeek) ? thisWeek : weeks.getFirst();
+        List<Task> list = tasks.findMonthList(month.toString());
+        List<Task> monthTasks = tasks.findMonthTasks(month.toString());
         return new MonthPlanView(month.toString(), weeks.stream().map(WeekRef::of).toList(),
-                TaskView.all(tasks.findMonthTasks(month.toString())), unfinished,
-                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopFive);
+                TaskView.all(monthTasks), TaskView.all(list), ListCounts.of(list),
+                boxes, startWeek, earlier, notFinished, monthCarries,
+                monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopFive,
+                MonthProgress.of(month, monthTasks, today()));
     }
 
     /** Month at a Glance: every task planned into one of the month's weeks. */
@@ -96,7 +109,22 @@ class PlanningViewService {
                 tasks.findUnfinishedOtherTasks(Calendar.mondayOf(week).toString(), date.toString()));
         return new DayView(date, week, date.equals(today()), TaskView.all(onDay),
                 stillPresent(priorities.forDay(date), onDay), weekTop, journal.ratingFor(date), journal.noteFor(date),
-                carryForward);
+                carryForward, listNumbers(onDay));
+    }
+
+    /** Each task's number on its own month's Backlog Tasks List (activities and month-less tasks have none). */
+    private Map<Long, Integer> listNumbers(List<Task> onDay) {
+        Map<Long, Integer> numbers = new LinkedHashMap<>();
+        onDay.stream().filter(t -> !t.isActivity() && t.getPlanMonth() != null).map(Task::getPlanMonth).distinct()
+                .forEach(m -> {
+                    List<Task> list = tasks.findMonthList(m);
+                    for (int i = 0; i < list.size(); i++) {
+                        numbers.put(list.get(i).getId(), i + 1);
+                    }
+                });
+        Set<Long> wanted = onDay.stream().map(Task::getId).collect(Collectors.toSet());
+        numbers.keySet().retainAll(wanted);
+        return numbers;
     }
 
     /**

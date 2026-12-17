@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  addDays, addMonths, api, formatMonthLong, isActive, isoWeek, monthOfWeek, todayIso, weekDates, weekName,
-  type MonthPlanView, type LifeArea, type Task,
+  addDays, addMonths, api, formatMonthLong, isoWeek, monthOfWeek, todayIso, weekDates, weekName,
+  type MonthPlanView, type LifeArea, type Task, type WeekSection,
 } from '../../api';
-import DropZone from '../../components/DropZone';
 import TaskItem, { type QuickButton, type TaskAction } from '../../components/TaskItem';
 import { toast } from '../../components/Toast';
 import { useTaskContext } from '../../hooks/useTaskContext';
@@ -16,42 +15,30 @@ import MonthProgressCard from './month/MonthProgressCard';
 import MonthRatingCard from './month/MonthRatingCard';
 import RoutineDots from './month/RoutineDots';
 import TagPicker from './month/TagPicker';
-import UnfinishedPriorities, { fromWhen, topThreeOn } from './month/UnfinishedPriorities';
-import BacklogToggle from './month/BacklogToggle';
-import WeekCard from './month/WeekCard';
+import EarlierMonthsBar from './month/EarlierMonthsBar';
+import BacklogNotebook from './month/BacklogNotebook';
+import WeekBoxCard from './month/WeekBoxCard';
 import WeekFocus from './month/WeekFocus';
-import AddPriority from './AddPriority';
 
 type Tab = 'goals' | 'plan';
-/**
- * Weeks you fold or unfold with the arrow are remembered in the browser. Without a choice, only this week
- * starts open (or Week 1, in a month that does not hold this week).
- */
-const FOLD_KEY = 'waypoint.plan.weeks.folded';
-/** Whether the Backlog Tasks List is shown beside the weeks (the ☰ icon), remembered in the browser. */
-const BACKLOG_KEY = 'waypoint.plan.backlog.hidden';
-/** The same choice inside the Open Week window, remembered separately. */
+/** Whether the week box is hidden (☰), so the list spreads over three pages; remembered in the browser. */
+const WEEK_HIDDEN_KEY = 'waypoint.plan.weekbox.hidden';
+/** Whether the Backlog Tasks List is shown inside the opened-big week window, remembered separately. */
 const WINDOW_BACKLOG_KEY = 'waypoint.week.backlog.hidden';
-const readFolded = (): Record<string, boolean> => {
-  try {
-    return JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}');
-  } catch {
-    return {};
-  }
-};
-/** How long tasks brought in by "Bring All" stay highlighted. */
+/** How long tasks brought in from earlier months stay highlighted. */
 const HIGHLIGHT_MS = 5000;
 
 /**
  * In plain words: the Month Planner, in two tabs.
  * - Goal Setting: the month's top 3 goals (two thirds) beside Month Progress, "How was your month?" and
  *   Routines This Month (one third).
- * - Backlog Planning: unfinished priorities from earlier months, then the Backlog Tasks List (one third)
- *   beside the weeks (two thirds), where tasks are dragged onto a week. A planned task stays in the list,
- *   lightly yellow, so it can be dragged again; a ticked task stays too. The ☰ icon hides the list so the
- *   weeks get wider. The switch shows every task of a week or only its Top 5 priorities. Only this week
- *   starts unfolded. "⤢ Open Week" opens a week big (WeekFocus) to plan it day by day.
- *   See docs/specs/2026-12-backlog-planning-weeks.md.
+ * - Backlog Planning, drawn like the owner's notebook: a slim red bar for tasks still open from earlier months,
+ *   the numbered Backlog Tasks List over two pages, and one week box beside it (‹ › to step through weeks,
+ *   ⤢ to open the week big with its days, ☰ to hide it so the list uses three pages). A week takes tasks only
+ *   from the list: drag one into its Top 5 or Other Important Tasks. Unfinished tasks of earlier weeks wait in
+ *   a red box until carried or left. See docs/specs/2026-12-backlog-planning-notebook.md.
+ *
+ * The page only draws: numbers, counts, week boxes and every rule come from the server (MonthPlanView).
  */
 export default function MonthPlannerPage() {
   const [params, setParams] = useSearchParams();
@@ -68,17 +55,16 @@ export default function MonthPlannerPage() {
     const w = next.week === undefined ? openWeek : next.week;
     setParams({ ...(m === thisMonth ? {} : { month: m }), ...(t === 'plan' ? { tab: 'plan' } : {}), ...(w ? { week: w } : {}) });
   };
-  const [topFiveOnly, setTopFiveOnly] = useState(false);
-  const [backlogHidden, setBacklogHidden] = useState(() => localStorage.getItem(BACKLOG_KEY) === 'true');
+  const [weekHidden, setWeekHidden] = useState(() => localStorage.getItem(WEEK_HIDDEN_KEY) === 'true');
+  /** The week shown in the week box, chosen with ‹ ›; until then the server's startWeek. */
+  const [shownWeek, setShownWeek] = useState<string | null>(null);
   const [view, setView] = useState<MonthPlanView | null>(null);
   const [areas, setAreas] = useState<LifeArea[]>([]);
-  const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [foldedWeeks, setFoldedWeeks] = useState(readFolded);
   const [glance, setGlance] = useState(false);
   const [tagging, setTagging] = useState<Task | null>(null);
   const [brought, setBrought] = useState<Record<number, string>>({});
-  const context = useTaskContext(view ? [...view.tasks, ...view.unfinishedPriorities] : []);
+  const context = useTaskContext(view ? [...view.list, ...view.fromEarlierMonths] : []);
   const visible = useVisibleTasks();
 
   const load = useCallback(() => api.monthPlan(month).then(setView).catch((e: Error) => setError(e.message)), [month]);
@@ -87,6 +73,7 @@ export default function MonthPlannerPage() {
     window.addEventListener('tasks-changed', load);
     return () => window.removeEventListener('tasks-changed', load);
   }, [load]);
+  useEffect(() => setShownWeek(null), [month]);
   useEffect(() => {
     api.lifeAreas().then(setAreas).catch(() => undefined);
   }, []);
@@ -105,87 +92,92 @@ export default function MonthPlannerPage() {
 
   const monthName = formatMonthLong(month).split(' ')[0];
   const thisWeek = isoWeek(today);
-  const live = visible(view.tasks);
-  // Every task of the month stays in the list: planned ones (light yellow) and ticked ones too.
-  // Tasks just brought in by Bring All go to the top.
-  const listed = [...live].sort((a, b) => Number(b.id in brought) - Number(a.id in brought));
-  const plannedCount = live.filter((t) => t.plannedWeek).length;
+  const list = visible(view.list);
+  const byId = new Map(list.map((t) => [t.id, t]));
+  const weekCodes = view.weeks.map((w) => w.week);
+  const week = shownWeek && weekCodes.includes(shownWeek) ? shownWeek : view.startWeek;
+  const weekIndex = weekCodes.indexOf(week);
+  const box = view.weekBoxes[weekIndex];
 
   // The two quick "plan" buttons: this week and next week, or the month's first two weeks for a month ahead
   const quickWeeks: { label: string; week: string }[] = month === thisMonth
     ? [{ label: '→ This Week', week: thisWeek }, { label: '→ Next Week', week: isoWeek(addDays(today, 7)) }]
     : month > thisMonth ? view.weeks.slice(0, 2).map((w, i) => ({ label: `→ Week ${i + 1}`, week: w.week })) : [];
 
-  // Hover text: the title, then its goal and tag. Tags are never shown on the page itself.
+  // Hover text: the title, then where it is planned, its goal and tag. Tags are never shown on the page itself.
   const tipOf = (t: Task) => {
     const goal = context.goalTitle(t);
     const area = context.areaName(t);
-    return [t.title, goal && `Goal: ${goal}`, area && `Tag: ${area}`].filter(Boolean).join(' · ');
+    const planned = t.plannedWeek && t.status !== 'DROPPED' ? `In ${weekName(t.plannedWeek)}` : undefined;
+    return [t.title, planned, goal && `Goal: ${goal}`, area && `Tag: ${area}`].filter(Boolean).join(' · ');
   };
   const quiet = { ...context, goalTitle: () => undefined };
 
-  const toggle = (t: Task, done: boolean) => run(() => api.updateTask(t.id, { status: done ? 'DONE' : 'OPEN' }));
-  const planInto = (t: Task, week: string) => run(() => api.moveTask(t.id, { to: 'WEEK', week }));
-  const menu = (t: Task): TaskAction[] => [
-    ...(t.plannedWeek ? [{ label: 'Take Out of Its Week', run: () => run(() => api.moveTask(t.id, { to: 'MONTH', month })) }] : []),
-    { label: 'Drop This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
-  ];
+  const place = (id: number, into: string, section: WeekSection) => run(async () => {
+    const placed = await api.placeInWeek(into, id, section);
+    if (placed.topFiveWasFull) toast(`The Top 5 of ${weekName(into)} is full, so the task joined its Other Important Tasks.`);
+  });
+  const setStatus = (t: Task, status: Task['status']) => run(() => api.updateTask(t.id, { status }));
+  const menu = (t: Task): TaskAction[] => t.status === 'DROPPED'
+    ? [{ label: 'Bring Back', run: () => setStatus(t, 'OPEN') }]
+    : [
+      ...(t.status !== 'DONE' ? [{ label: t.status === 'IN_PROGRESS' ? 'Mark as To Do' : 'Mark as In Progress',
+        run: () => setStatus(t, t.status === 'IN_PROGRESS' ? 'OPEN' : 'IN_PROGRESS') }] : []),
+      ...(t.plannedWeek ? [{ label: 'Take Out of Its Week', run: () => run(() => api.moveTask(t.id, { to: 'MONTH', month })) }] : []),
+      { label: 'Cancel This Task', danger: true, run: () => setStatus(t, 'DROPPED') },
+    ];
   const tagButton = (t: Task): QuickButton => ({ label: '🏷', tip: 'Tag this task', run: () => setTagging(t) });
   const planButtons = (t: Task): QuickButton[] => quickWeeks.map((q) => ({
     label: q.label,
     tip: `Plan into ${weekName(q.week)}, ${weekDates(q.week)}`,
     className: 'chip-button',
-    run: () => planInto(t, q.week),
+    run: () => place(t.id, q.week, 'OTHER'),
   }));
-  const plannedTip = (t: Task) => (t.plannedWeek ? `Planned into ${weekName(t.plannedWeek)}. Drag it onto another week to move it.` : undefined);
-  const row = (t: Task, quick: QuickButton[], opts: { note?: string; number?: number; inList?: boolean } = {}) => (
-    <TaskItem key={t.id} task={t} context={quiet} hideArea draggable note={opts.note} number={opts.number}
-      tip={[tipOf(t), opts.inList ? plannedTip(t) : undefined].filter(Boolean).join(' · ')}
-      className={`${t.id in brought ? 'just-brought' : ''} ${opts.inList && t.plannedWeek ? 'is-planned' : ''}`}
-      onToggle={(d) => toggle(t, d)} onRename={(title) => run(() => api.updateTask(t.id, { title }))}
-      onDelete={() => deleteTasks([t])} actions={menu(t)} quick={quick} />
+  const taskRow = (t: Task, opts: { number?: number; circle?: boolean; quick: QuickButton[]; star?: { on: boolean; toggle: () => void; label: string }; className?: string }) => (
+    <TaskItem key={t.id} task={t} context={quiet} hideArea draggable={t.status !== 'DROPPED'} note={brought[t.id]} number={opts.number} numberStyle={opts.circle ? 'circle' : 'plain'}
+      tip={tipOf(t)} star={opts.star}
+      className={`${t.id in brought ? 'just-brought' : ''} ${opts.className ?? ''}`}
+      onToggle={(d) => setStatus(t, d ? 'DONE' : 'OPEN')} onRename={(title) => run(() => api.updateTask(t.id, { title }))}
+      onDelete={() => deleteTasks([t])} actions={menu(t)} quick={opts.quick} />
   );
-
-  const bringAll = () => run(async () => {
-    const tasks = view.unfinishedPriorities;
-    const from = fromWhen(tasks);
-    await api.bringUnfinished(month);
-    const notes = Object.fromEntries(tasks.map((t) => [t.id, `From ${from} · ${topThreeOn(t)}`]));
-    setBrought(notes);
-    setTimeout(() => setBrought({}), HIGHLIGHT_MS);
-    toast(`${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} brought into ${monthName}'s Backlog Tasks List`, {
-      ms: 6000,
-      undo: async () => {
-        await api.undo();
-        setBrought({});
-        load();
-      },
-    });
+  // One numbered row of the notebook list. Planned rows are light yellow; done and cancelled rows keep their place.
+  const listRow = (t: Task, n: number) => taskRow(t, {
+    number: n,
+    quick: t.status === 'OPEN' || t.status === 'IN_PROGRESS' ? [...planButtons(t), tagButton(t)] : [tagButton(t)],
+    className: `${t.plannedWeek && t.status !== 'DROPPED' ? 'is-planned' : ''} ${t.status === 'DROPPED' ? 'is-cancelled' : ''}`,
+  });
+  const weekRow = (t: Task, opts: { section: WeekSection; number?: number }) => taskRow(t, {
+    number: opts.number,
+    circle: true,
+    quick: [tagButton(t)],
+    star: opts.section === 'TOP_FIVE'
+      ? { on: true, label: 'Move to Other Important Tasks', toggle: () => place(t.id, week, 'OTHER') }
+      : { on: false, label: 'Make it a Top 5 priority', toggle: () => place(t.id, week, 'TOP_FIVE') },
   });
 
-  // Only this week starts open; a month without this week opens its Week 1
-  const openByDefault = view.weeks.some((w) => w.week === thisWeek) ? thisWeek : view.weeks[0]?.week;
-  const isFolded = (week: string) => foldedWeeks[week] ?? week !== openByDefault;
-  const toggleWeek = (week: string) => {
-    const next = { ...foldedWeeks, [week]: !isFolded(week) };
-    setFoldedWeeks(next);
-    localStorage.setItem(FOLD_KEY, JSON.stringify(next));
+  const highlight = (tasks: Task[]) => {
+    setBrought(Object.fromEntries(tasks.map((t) => [t.id, `From ${formatMonthLong(t.planMonth ?? month).split(' ')[0]}`])));
+    setTimeout(() => setBrought({}), HIGHLIGHT_MS);
   };
-  const toggleBacklog = () => {
-    setBacklogHidden(!backlogHidden);
-    localStorage.setItem(BACKLOG_KEY, String(!backlogHidden));
-  };
-  const topFiveOf = (week: string) => view.weekTopFive?.[week] ?? [];
-  const setTopFive = (week: string, ids: number[]) => run(() => api.setWeekPriorities(week, ids));
-  // A task dropped on a week is planned into it. In the Top 5 view it also joins the week's Top 5, if there is room.
-  const dropOnWeek = (id: number, week: string) => {
-    const top = topFiveOf(week);
-    if (!topFiveOnly || top.includes(id)) return planInto({ id } as Task, week);
-    if (top.length >= 5) {
-      toast(`The Top 5 of ${weekName(week)} is full, so the task joined the week as a normal task.`);
-      return planInto({ id } as Task, week);
-    }
-    return setTopFive(week, [...top, id]);
+  const undoToast = (message: string) => toast(message, { ms: 6000, undo: async () => { await api.undo(); setBrought({}); load(); } });
+  const bringOne = (t: Task) => run(async () => {
+    await api.moveTask(t.id, { to: 'MONTH', month });
+    highlight([t]);
+  });
+  const bringAll = () => run(async () => {
+    const tasks = view.fromEarlierMonths;
+    await api.bringUnfinished(month);
+    highlight(tasks);
+    undoToast(`${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} brought to the end of ${monthName}'s Backlog Tasks List`);
+  });
+  const decide = (action: 'CARRY' | 'LEAVE') => run(async () => {
+    const n = view.notFinishedEarlierWeeks.length;
+    await api.decideUnfinished(thisWeek, action);
+    undoToast(action === 'CARRY' ? `${n} ${n === 1 ? 'task' : 'tasks'} carried to this week` : `${n} ${n === 1 ? 'task' : 'tasks'} left in the Backlog Tasks List`);
+  });
+  const hideWeek = (hidden: boolean) => {
+    setWeekHidden(hidden);
+    localStorage.setItem(WEEK_HIDDEN_KEY, String(hidden));
   };
 
   return (
@@ -227,93 +219,33 @@ export default function MonthPlannerPage() {
         </div>
       ) : (
         <>
-          {month >= thisMonth && (
-            <UnfinishedPriorities
-              month={month}
-              tasks={visible(view.unfinishedPriorities)}
-              targetWeek={month === thisMonth ? thisWeek : view.weeks[0]?.week ?? null}
-              onWeek={(t, week) => planInto(t, week)}
-              onBacklog={(t) => run(() => api.moveTask(t.id, { to: 'MONTH', month }))}
-              onDrop={(t) => run(() => api.updateTask(t.id, { status: 'DROPPED' }))}
-              onBringAll={bringAll}
-            />
-          )}
+          <EarlierMonthsBar month={month} tasks={visible(view.fromEarlierMonths)} onBring={bringOne} onBringAll={bringAll}
+            row={(t) => taskRow(t, { quick: [tagButton(t)] })} />
 
-          <div className="switch-row">
-            <BacklogToggle hidden={backlogHidden} onToggle={toggleBacklog} />
-            <div className="switch" role="group" aria-label="Tasks shown in the weeks">
-              <button type="button" className={topFiveOnly ? '' : 'on'} aria-pressed={!topFiveOnly} onClick={() => setTopFiveOnly(false)}>All Tasks</button>
-              <button type="button" className={topFiveOnly ? 'on' : ''} aria-pressed={topFiveOnly} onClick={() => setTopFiveOnly(true)}>Only Top 5 Priorities</button>
-            </div>
-          </div>
+          <div className={`notebook-layout ${weekHidden ? 'week-hidden' : ''}`}>
+            <BacklogNotebook monthName={monthName} list={list} counts={view.listCounts} pages={weekHidden ? 3 : 2}
+              weekHidden={weekHidden} onShowWeek={() => hideWeek(false)} row={listRow}
+              onAdd={(title) => run(() => api.createTask({ title, planMonth: month }))}
+              onDropTask={(id) => run(() => api.moveTask(id, { to: 'MONTH', month }))} />
 
-          <div className={`planning-layout ${backlogHidden ? 'no-backlog' : ''}`}>
-            {!backlogHidden && <DropZone className="panel accent-blue backlog-list" label="Backlog Tasks List" onDropTask={(id) => run(() => api.moveTask(id, { to: 'MONTH', month }))}>
-              <h2 className="card-title">
-                <span>Backlog Tasks List{listed.length === 0 && <span className="muted small title-note"> (Not Yet Planned)</span>}</span>
-                <span className="card-count">{listed.length ? `${plannedCount}/${listed.length} Tasks Planned` : '0 tasks'}</span>
-              </h2>
-              {listed.length === 0 && <p className="empty">Add the first task for {monthName} below, then drag it onto a week.</p>}
-              {listed.map((t, i) => row(t, t.status === 'DONE' ? [tagButton(t)] : [...planButtons(t), tagButton(t)], { note: brought[t.id], number: i + 1, inList: true }))}
-              <form
-                className="add-row"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!title.trim()) return;
-                  run(async () => {
-                    await api.createTask({ title, planMonth: month });
-                    setTitle('');
-                  });
-                }}
-              >
-                <input placeholder="Add a task to the backlog" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="New task" />
-                <button type="submit">Add Task</button>
-              </form>
-              <p className="muted small">Drag a task onto any week.</p>
-            </DropZone>}
-
-            <div className="weeks-grid">
-              {view.weeks.map((w) => {
-                const all = live.filter((t) => t.plannedWeek === w.week);
-                const byId = new Map(all.map((t) => [t.id, t]));
-                const top = topFiveOf(w.week).map((id) => byId.get(id)).filter((t): t is Task => !!t);
-                const topDone = top.filter((t) => t.status === 'DONE').length;
-                const folded = isFolded(w.week);
-                return (
-                  <WeekCard
-                    key={w.week}
-                    week={w}
-                    tasks={topFiveOnly ? top : all}
-                    total={topFiveOnly ? top.length : all.length}
-                    done={topFiveOnly ? topDone : all.filter((t) => t.status === 'DONE').length}
-                    count={topFiveOnly ? (top.length ? `${topDone} of ${top.length} ${top.length === 1 ? 'priority' : 'priorities'} done` : 'No priorities yet') : undefined}
-                    empty={topFiveOnly ? 'No priorities yet.' : undefined}
-                    isThisWeek={w.week === thisWeek}
-                    collapsed={folded}
-                    onToggle={() => toggleWeek(w.week)}
-                    onOpen={() => go({ week: w.week })}
-                    onDropTask={(id) => dropOnWeek(id, w.week)}
-                    footer={topFiveOnly && top.length < 5 && (
-                      <AddPriority
-                        week={w.week}
-                        month={month}
-                        small
-                        weekTasks={all.filter((t) => !top.includes(t) && isActive(t.status))}
-                        onPick={(id) => setTopFive(w.week, [...top.map((t) => t.id), id])}
-                        onCreate={(title) => run(async () => {
-                          const t = await api.createTask({ title, planMonth: month });
-                          await api.setWeekPriorities(w.week, [...top.map((x) => x.id), t.id]);
-                        })}
-                      />
-                    )}
-                  >
-                    {topFiveOnly
-                      ? top.map((t, i) => row(t, [tagButton(t)], { number: i + 1 }))
-                      : all.map((t) => row(t, [tagButton(t)]))}
-                  </WeekCard>
-                );
-              })}
-            </div>
+            {!weekHidden && box && (
+              <WeekBoxCard
+                box={box}
+                tasks={byId}
+                canBack={weekIndex > 0}
+                canForward={weekIndex < weekCodes.length - 1}
+                onBack={() => setShownWeek(weekCodes[weekIndex - 1])}
+                onForward={() => setShownWeek(weekCodes[weekIndex + 1])}
+                onThisWeek={box.when !== 'THIS' && weekCodes.includes(thisWeek) ? () => setShownWeek(thisWeek) : undefined}
+                onHide={() => hideWeek(true)}
+                onOpen={() => go({ week })}
+                carry={visible(view.notFinishedEarlierWeeks)}
+                onCarry={() => decide('CARRY')}
+                onLeave={() => decide('LEAVE')}
+                onPlace={(id, section) => place(id, week, section)}
+                row={weekRow}
+              />
+            )}
           </div>
         </>
       )}
@@ -321,7 +253,9 @@ export default function MonthPlannerPage() {
       {openWeek && (
         <WeekFocus
           week={openWeek}
-          backlog={listed}
+          // Inside the opened week, the list shows only tasks that still need a week
+          backlog={list.filter((t) => !t.plannedWeek && (t.status === 'OPEN' || t.status === 'IN_PROGRESS'))}
+          numberOf={(t) => { const i = list.indexOf(t); return i < 0 ? undefined : i + 1; }}
           backlogHidden={localStorage.getItem(WINDOW_BACKLOG_KEY) === 'true'}
           onBacklogHidden={(hidden) => localStorage.setItem(WINDOW_BACKLOG_KEY, String(hidden))}
           // Stepping past the month's edge moves the Month Planner along too

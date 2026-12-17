@@ -84,7 +84,6 @@ Patterns it adds, for any page to reuse:
 
 - **Page tabs** (`.page-tabs`) under the title: "🎯 Goal Setting | 📋 Backlog Planning". The open tab is blue
   and bold with a 3px blue line under it. The tab is kept in the address (`?tab=plan`).
-- **Two-part switch** (`.switch`): "All Tasks | Only Top 5 Priorities", the chosen side solid blue.
 - **☰ show/hide icon** (`BacklogToggle`, `.backlog-toggle`): an icon with no words, like a chat app's menu
   icon, in front of the row it controls. Light blue while the panel is shown. Hover text says "Hide …" / "Show …".
   When the panel hides, the rest of the page takes the room. The choice is remembered in the browser.
@@ -107,8 +106,7 @@ Patterns it adds, for any page to reuse:
   under the ring; the three count chips sit beside it. The routines ring uses the same component, small and green.
 - **Number circles** 1, 2, 3 (`.goal-number`, blue) for a ranked list such as Top 3 Goals.
 - **Mini bar** (`.mini-bar`, teal, 6px) for a goal or week's progress.
-- **Fold/unfold arrow** ▾ open, ▸ folded (`.week-arrow`) on every collapsible section, with hover text; the
-  choice is remembered in the browser. Weeks start folded except this week (or Week 1 in another month).
+- **Fold/unfold arrow** ▾ open, ▸ folded (`.week-arrow`) on a collapsible section (Top 3 Goals), with hover text.
 - **This Week** gets a 2px blue border and a "This Week" badge. A fully done section says "✓ All Done 🎉" in green.
 - **Hover-only buttons** on a task row (`quick` in `TaskItem`): pill buttons like "→ This Week" first, then
   🏷 ✎ 🗑. Each has hover text such as "Plan into Dec-Week-2 (#W50), 7 to 13 Dec".
@@ -117,8 +115,19 @@ Patterns it adds, for any page to reuse:
 - **Week names:** `Dec-Week-2 (#W50)` then the dates ("7 to 13 Dec") on the left, "x of y done" on the right.
 - **Routines This Month:** one circle per day with the day number on it: dark green all done, light green
   some, grey none, today ringed in blue, with a small legend.
-- **Backlog Planning tab:** Backlog Tasks List one third (tall), weeks two thirds in two columns
-  (Week 1 | Week 2, Week 3 | Week 4, Week 5 under Week 3). No status filter chips, no Find box, an "Add Task" button.
+- **Backlog Planning tab, notebook style (15 Dec 2026, spec `docs/specs/2026-12-backlog-planning-notebook.md`):**
+  - A slim red **earlier-months bar** (`EarlierMonthsBar`): "5 tasks still open from earlier months · Sep 1 ·
+    Oct 2 · Nov 2", Bring All, Show ▾ opens one column per month with "→ December" on each task.
+  - The **notebook list** (`BacklogNotebook`, two thirds): one numbered list split over two pages (three when the
+    week box is hidden) with a 2px line between pages. Numbers bold. Done = blue tick, **Cancelled = red ✕ and
+    grey text** (`.cancelled-mark`), both keep their place. A **Show filter** (`.filter-switch`) under the title:
+    "All 38 | To Do 24 | In Progress 1 | Done 11 | Cancelled 2", chosen part solid blue; numbers stay.
+  - One **week box** (`WeekBoxCard`, one third): ☰, "Dec-Week-3 – Tasks", "#W51  14 to 20 Dec" at 16px, ⤢; then
+    a badge (This / Past / Next / Later Week), ↩ This Week, "x of y done", ‹ ›; a teal mini bar; Top 5 with
+    **filled blue number circles** (`TaskItem numberStyle="circle"`) and Other Important Tasks (If Time Permits).
+    No add box in a week, ever. This week shows a light red **carry box** (`.carry-box`) with "→ Carry to This
+    Week" / "Leave in Backlog"; a past week lists "↪ Carried to Dec-Week-3" under a dashed line.
+  - Every number on the tab (list numbers, filter counts, planned count, done counts) comes from the server.
 - **A week opened big** ("⤢ Open Week" on a week card, or its name): a large window over the Month Planner,
   the same look as Month at a Glance. Spec: `docs/specs/2026-12-backlog-planning-weeks.md`. Top line: ☰, week
   name, dates, badge, ‹ › ✕. Then ONE teal Week Progress bar. Below, side by side: the Backlog Tasks List (☰

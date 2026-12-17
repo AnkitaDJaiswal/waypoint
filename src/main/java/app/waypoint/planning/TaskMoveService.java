@@ -63,19 +63,22 @@ class TaskMoveService {
     }
 
     /**
-     * "Bring All": moves every unfinished top 3 task from earlier months into this month's backlog, in one step
-     * (so one Undo puts them all back). Only ever runs because you pressed the button.
+     * "Bring All": moves every task still open from earlier months into this month's Backlog Tasks List, in one
+     * step (so one Undo puts them all back). Only ever runs because you pressed the button.
      */
     void bringUnfinishedInto(String monthText) {
         YearMonth month = Calendar.parseMonth(monthText);
-        for (Task task : tasks.findUnfinishedPrioritiesBefore(month.atDay(1).toString())) {
+        for (Task task : tasks.findOpenBeforeMonth(month.toString())) {
             toMonth(task.getId(), month);
         }
     }
 
     private TaskView toMonth(long taskId, YearMonth month) {
         Task task = tasks.get(taskId);
-        task.backToBacklog(month.toString());
+        if (task.backToBacklog(month.toString())) {
+            // A task from an earlier month joins the END of this month's list, like a new line in the notebook
+            task.setListOrder(tasks.nextListOrder());
+        }
         priorities.keepOnlyIn(taskId, null, null);
         return TaskView.of(task);
     }

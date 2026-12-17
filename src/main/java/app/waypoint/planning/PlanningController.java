@@ -25,13 +25,15 @@ class PlanningController {
     private final PriorityService priorities;
     private final TaskMoveService moves;
     private final ReflectionService reflections;
+    private final WeekCarryService weekCarry;
 
     PlanningController(PlanningViewService views, PriorityService priorities, TaskMoveService moves,
-            ReflectionService reflections) {
+            ReflectionService reflections, WeekCarryService weekCarry) {
         this.views = views;
         this.priorities = priorities;
         this.moves = moves;
         this.reflections = reflections;
+        this.weekCarry = weekCarry;
     }
 
     // --- the month ---
@@ -58,7 +60,7 @@ class PlanningController {
         return reflections.noteMonth(month, r.text());
     }
 
-    /** "Bring All": unfinished top 3 tasks from earlier months move into this month's backlog. */
+    /** "Bring All": tasks still open from earlier months move to the end of this month's Backlog Tasks List. */
     @PostMapping("/months/{month}/bring-unfinished")
     MonthPlanView bringUnfinished(@PathVariable String month) {
         moves.bringUnfinishedInto(month);
@@ -66,6 +68,17 @@ class PlanningController {
     }
 
     // --- the week and the day ---
+
+    /** The red "not finished" box: {@code CARRY} = carry to this week, {@code LEAVE} = leave in the backlog. */
+    record UnfinishedRequest(WeekCarryService.Action action) {
+    }
+
+    /** {@code POST /api/weeks/2026-W51/unfinished} with {@code {"action":"CARRY"}}; returns the refreshed month. */
+    @PostMapping("/weeks/{week}/unfinished")
+    MonthPlanView decideUnfinished(@PathVariable String week, @RequestBody UnfinishedRequest r) {
+        weekCarry.decide(week, r.action());
+        return views.monthPlan(Calendar.monthOfWeek(Calendar.validWeek(week)).toString());
+    }
 
     /** Week page: {@code GET /api/weeks/2027-W03}. */
     @GetMapping("/weeks/{week}")
@@ -88,6 +101,24 @@ class PlanningController {
     @PutMapping("/weeks/{week}/priorities")
     WeekView setWeekPriorities(@PathVariable String week, @RequestBody PriorityRequest r) {
         return priorities.setWeekPriorities(week, r.taskIds());
+    }
+
+    /** Drop or star a task into a week: {@code {"taskId": 12, "section": "TOP_FIVE"}} or {@code "OTHER"}. */
+    record PlaceRequest(long taskId, PriorityService.Section section) {
+    }
+
+    @PostMapping("/weeks/{week}/place")
+    PriorityService.Placement placeInWeek(@PathVariable String week, @RequestBody PlaceRequest r) {
+        return priorities.placeInWeek(week, r.taskId(), r.section() == null ? PriorityService.Section.TOP_FIVE : r.section());
+    }
+
+    /** Today's "+ Add Priority" with a new title: {@code {"title": "Book flights"}}. */
+    record NewPriorityRequest(String title) {
+    }
+
+    @PostMapping("/days/{date}/priorities/new")
+    PriorityService.NewPriority addNewDayPriority(@PathVariable LocalDate date, @RequestBody NewPriorityRequest r) {
+        return priorities.addNewDayPriority(date, r.title());
     }
 
     @PutMapping("/days/{date}/priorities")

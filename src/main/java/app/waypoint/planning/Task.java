@@ -47,6 +47,8 @@ class Task {
     /** A planned task, or a day-to-day activity that lives only on its day (see {@link TaskKind}). */
     @Enumerated(EnumType.STRING)
     private TaskKind kind = TaskKind.TASK;
+    /** Its line number on its month's Backlog Tasks List: tasks are listed by this, smallest first. */
+    private int listOrder;
 
     /** The "last place" position for a task new to a day, so it shows at the bottom until you drag it. */
     static final int END = 1_000_000;
@@ -70,6 +72,8 @@ class Task {
     void setLifeAreaId(Long lifeAreaId) { this.lifeAreaId = lifeAreaId; }
     void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
     void setMonthGoalId(Long monthGoalId) { this.monthGoalId = monthGoalId; }
+    /** Puts the task at this place on its month's list (the caller passes "the next free number"). */
+    void setListOrder(int listOrder) { this.listOrder = listOrder; }
 
     /**
      * Makes this a day-to-day activity or a planned task again. An activity must sit on a day, and a goal's step
@@ -111,14 +115,20 @@ class Task {
         this.plannedDate = null;
     }
 
-    /** Back to the month backlog. A task from an earlier month moves to the current month. */
-    void backToBacklog(String currentMonth) {
+    /**
+     * Back to the month backlog. A task from an earlier month moves to the current month.
+     *
+     * @return true when the task changed month (so it joins the end of the new month's list)
+     */
+    boolean backToBacklog(String currentMonth) {
         requireTask("go to the month list");
         this.plannedWeek = null;
         this.plannedDate = null;
         if (planMonth == null || planMonth.compareTo(currentMonth) < 0) {
             this.planMonth = currentMonth;
+            return true;
         }
+        return false;
     }
 
     /** Leaves its month entirely: no month, no week, no day. Used only when the user takes a linked goal off a month. */
@@ -146,6 +156,7 @@ class Task {
     LocalDate getDoneDate() { return doneDate; }
     int getSortOrder() { return sortOrder; }
     Long getMonthGoalId() { return monthGoalId; }
+    int getListOrder() { return listOrder; }
     TaskKind getKind() { return kind; }
 
     int getDayOrder() { return dayOrder; }

@@ -35,9 +35,11 @@ type Props = {
   hideArea?: boolean;
   /** Show "1." "2." … before the checkbox, for a numbered list. */
   number?: number;
+  /** "circle" draws the number in a filled blue circle without a dot, as for a week's Top 5. */
+  numberStyle?: 'plain' | 'circle';
 };
 
-export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Dropped' };
+export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Cancelled' };
 const NEXT: Record<TaskStatus, TaskStatus> = { OPEN: 'IN_PROGRESS', IN_PROGRESS: 'DONE', DONE: 'OPEN', DROPPED: 'OPEN' };
 
 export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?: (s: TaskStatus) => void }) {
@@ -59,7 +61,7 @@ export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?
 /** One task row: checkbox, title, where it comes from, status, and a small menu of moves. */
 export default function TaskItem({
   task, context, onToggle, actions = [], onPickDay, star, draggable, note, onRename, onStatus, dragProps, className = '',
-  onNextDay, onDelete, quick = [], tip, hideArea = false, number,
+  onNextDay, onDelete, quick = [], tip, hideArea = false, number, numberStyle = 'plain',
 }: Props) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -92,9 +94,14 @@ export default function TaskItem({
         dragProps?.onDragStart?.(e);
       }}
     >
-      {number !== undefined && <span className="task-number" data-drag-handle>{number}.</span>}
+      {number !== undefined && (numberStyle === 'circle'
+        ? <span className="task-number rank-circle" aria-label={`Priority ${number}`}>{number}</span>
+        : <span className="task-number" data-drag-handle>{number}.</span>)}
       {!hideArea && <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />}
-      <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />
+      {task.status === 'DROPPED'
+        // A cancelled task keeps its place in the list, like a crossed-out line in a notebook, but can't be ticked
+        ? <span className="cancelled-mark" title="Cancelled. Use ⋯ → Bring Back to make it a to do again." aria-label="Cancelled">✕</span>
+        : <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />}
       <div className="task-text">
         {editing ? (
           <input

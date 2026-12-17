@@ -55,6 +55,8 @@ class TaskService {
             month = YearMonth.now(clock).toString();
         }
         Task task = new Task(title, milestoneId, lifeAreaId, month, position);
+        // Like writing on the next free line of the notebook: a new task joins the end of its month's list
+        task.setListOrder(tasks.nextListOrder());
         if (plannedDate != null) {
             task.planForDay(plannedDate);
         }

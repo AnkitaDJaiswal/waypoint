@@ -33,7 +33,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * The Month Planner page: month rating and note, top 3 goals with steps (own or linked to a milestone),
- * unfinished priorities from earlier months with "Bring All", the Month at a Glance calendar and task tags.
+ * tasks still open from earlier months with "Bring All", the numbered Backlog Tasks List, carrying last week's
+ * unfinished tasks, the Month at a Glance calendar and task tags.
  * Each test uses its own month so they don't see each other's data.
  */
 @SpringBootTest
@@ -184,32 +185,189 @@ class MonthPlannerApiTests {
     }
 
     @Test
-    void unfinishedPrioritiesFromEarlierMonthsCanBeBroughtIn() throws Exception {
-        long late = task("{\"title\":\"Call the bank\",\"plannedDate\":\"2026-12-28\"}");
-        long other = task("{\"title\":\"Water plants\",\"plannedDate\":\"2026-12-28\"}");
+    void tasksStillOpenFromEarlierMonthsCanBeBroughtIn() throws Exception {
+        long priority = task("{\"title\":\"Call the bank\",\"plannedDate\":\"2026-12-28\"}");
+        long other = task("{\"title\":\"Water plants\",\"planMonth\":\"2026-11\"}");
         long done = task("{\"title\":\"Pay rent\",\"plannedDate\":\"2026-12-29\"}");
-        long thisMonth = task("{\"title\":\"Book train\",\"plannedDate\":\"2027-01-11\"}");
-        send(put("/api/days/2026-12-28/priorities"), "{\"taskIds\":[" + late + "]}").andExpect(status().isOk());
-        send(put("/api/days/2026-12-29/priorities"), "{\"taskIds\":[" + done + "]}").andExpect(status().isOk());
-        send(put("/api/days/2027-01-11/priorities"), "{\"taskIds\":[" + thisMonth + "]}").andExpect(status().isOk());
+        long cancelled = task("{\"title\":\"Old idea\",\"planMonth\":\"2026-12\"}");
+        long thisMonth = task("{\"title\":\"Book train\",\"planMonth\":\"2027-01\"}");
+        send(put("/api/days/2026-12-28/priorities"), "{\"taskIds\":[" + priority + "]}").andExpect(status().isOk());
         send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + cancelled), "{\"status\":\"DROPPED\"}").andExpect(status().isOk());
 
-        // Only unfinished top 3 tasks from before this month, not other tasks, finished ones or this month's
+        // Every task still to do from an earlier month (a top 3 one or not), but not done, cancelled or this month's
         mvc.perform(get("/api/months/2027-01"))
-                .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").exists())
-                .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + other + ")]").doesNotExist())
-                .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + done + ")]").doesNotExist())
-                .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + thisMonth + ")]").doesNotExist());
+                .andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + priority + ")]").exists())
+                .andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + other + ")]").exists())
+                .andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + done + ")]").doesNotExist())
+                .andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + cancelled + ")]").doesNotExist())
+                .andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + thisMonth + ")]").doesNotExist());
         // A month that is already over doesn't list them
-        mvc.perform(get("/api/months/2026-12")).andExpect(jsonPath("$.unfinishedPriorities", hasSize(0)));
+        mvc.perform(get("/api/months/2026-12")).andExpect(jsonPath("$.fromEarlierMonths", hasSize(0)));
 
-        mvc.perform(post("/api/months/2027-01/bring-unfinished"))
-                .andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").doesNotExist())
-                .andExpect(jsonPath("$.tasks[?(@.id == " + late + ")]").exists());
+        String body = mvc.perform(post("/api/months/2027-01/bring-unfinished"))
+                .andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + priority + ")]").doesNotExist())
+                .andExpect(jsonPath("$.list[?(@.id == " + other + ")]").exists())
+                .andReturn().getResponse().getContentAsString();
+        // Brought tasks join the END of the list, after the month's own tasks (like new lines in a notebook)
+        List<Number> order = JsonPath.read(body, "$.list[*].id");
+        List<Long> ids = order.stream().map(Number::longValue).toList();
+        assert ids.indexOf(other) > ids.indexOf(thisMonth) : "brought task should come after " + thisMonth + ": " + ids;
 
-        // One Undo puts it back where it was
+        // One Undo puts them back where they were
         mvc.perform(post("/api/history/undo")).andExpect(status().isOk());
-        mvc.perform(get("/api/months/2027-01")).andExpect(jsonPath("$.unfinishedPriorities[?(@.id == " + late + ")]").exists());
+        mvc.perform(get("/api/months/2027-01")).andExpect(jsonPath("$.fromEarlierMonths[?(@.id == " + other + ")]").exists());
+    }
+
+    @Test
+    void theBacklogListKeepsCancelledTasksInTheirPlace() throws Exception {
+        long first = task("{\"title\":\"Order muslin cloth\",\"planMonth\":\"2027-09\"}");
+        long second = task("{\"title\":\"Agentic AI training\",\"planMonth\":\"2027-09\"}");
+        long third = task("{\"title\":\"Buy a new notebook\",\"planMonth\":\"2027-09\"}");
+        send(patch("/api/tasks/" + second), "{\"status\":\"DROPPED\"}").andExpect(status().isOk());
+
+        mvc.perform(get("/api/months/2027-09"))
+                .andExpect(jsonPath("$.list[*].id", contains((int) first, (int) second, (int) third)))
+                .andExpect(jsonPath("$.list[1].status").value("DROPPED"))
+                // The old "tasks" list (used for progress) still leaves cancelled tasks out
+                .andExpect(jsonPath("$.tasks[?(@.id == " + second + ")]").doesNotExist());
+    }
+
+    @Test
+    void everyTaskInAWeekIsOnItsMonthsBacklogList() throws Exception {
+        long planned = task("{\"title\":\"Increase my SIP\",\"planMonth\":\"2027-10\"}");
+        long onADay = task("{\"title\":\"Meal plan\",\"plannedDate\":\"2027-10-14\"}");
+        send(post("/api/tasks/" + planned + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W41\"}").andExpect(status().isOk());
+        send(put("/api/weeks/2027-W41/priorities"), "{\"taskIds\":[" + planned + "," + onADay + "]}").andExpect(status().isOk());
+
+        mvc.perform(get("/api/months/2027-10"))
+                .andExpect(jsonPath("$.list[?(@.id == " + planned + ")].plannedWeek").value("2027-W41"))
+                .andExpect(jsonPath("$.list[?(@.id == " + onADay + ")].plannedWeek").value("2027-W41"));
+    }
+
+    @Test
+    void lastWeeksUnfinishedTasksAreCarriedOrLeftOnlyWhenAsked() throws Exception {
+        // "Today" is Tuesday 19 January 2027, in 2027-W03
+        long top = task("{\"title\":\"Study HLD\",\"planMonth\":\"2027-01\"}");
+        long other = task("{\"title\":\"Register for Stepathon\",\"planMonth\":\"2027-01\"}");
+        long finished = task("{\"title\":\"Buy a new notebook\",\"planMonth\":\"2027-01\"}");
+        for (long t : List.of(top, other, finished)) {
+            send(post("/api/tasks/" + t + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W02\"}").andExpect(status().isOk());
+        }
+        send(put("/api/weeks/2027-W02/priorities"), "{\"taskIds\":[" + top + "]}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + finished), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+
+        // They wait in the red box; nothing has moved by itself
+        mvc.perform(get("/api/months/2027-01"))
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks[?(@.id == " + top + ")]").exists())
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks[?(@.id == " + other + ")]").exists())
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks[?(@.id == " + finished + ")]").doesNotExist())
+                .andExpect(jsonPath("$.list[?(@.id == " + top + ")].plannedWeek").value("2027-W02"));
+
+        // Carry: both join this week, the Top 5 one stays in the Top 5, and the old week remembers where they went
+        send(post("/api/weeks/2027-W03/unfinished"), "{\"action\":\"CARRY\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks", hasSize(0)))
+                .andExpect(jsonPath("$.list[?(@.id == " + other + ")].plannedWeek").value("2027-W03"))
+                .andExpect(jsonPath("$.weekTopFive['2027-W03'][?(@ == " + top + ")]").exists())
+                .andExpect(jsonPath("$.weekTopFive['2027-W03'][?(@ == " + other + ")]").doesNotExist())
+                .andExpect(jsonPath("$.carries[?(@.taskId == " + top + " && @.fromWeek == '2027-W02')].toWeek").value("2027-W03"));
+
+        // One Undo puts them back in last week; then "Leave in Backlog" takes them out of any week
+        mvc.perform(post("/api/history/undo")).andExpect(status().isOk());
+        send(post("/api/weeks/2027-W03/unfinished"), "{\"action\":\"LEAVE\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.list[?(@.id == " + top + ")].plannedWeek").value(org.hamcrest.Matchers.contains((Object) null)))
+                .andExpect(jsonPath("$.carries[?(@.taskId == " + other + ")].toWeek").value(org.hamcrest.Matchers.contains((Object) null)));
+
+        send(post("/api/weeks/2027-W03/unfinished"), "{\"action\":\"SOMETHING\"}").andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void onlyTasksFromTheBacklogListCanBePlacedInAWeekTopFiveOrOthers() throws Exception {
+        String week = "2027-W32";
+        List<Long> ids = new java.util.ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            ids.add(task("{\"title\":\"August task " + i + "\",\"planMonth\":\"2027-08\"}"));
+        }
+        // Five go into the Top 5; the sixth finds it full and joins the week as an Other Important Task
+        for (int i = 0; i < 5; i++) {
+            send(post("/api/weeks/" + week + "/place"), "{\"taskId\":" + ids.get(i) + ",\"section\":\"TOP_FIVE\"}")
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.topFiveWasFull").value(false));
+        }
+        send(post("/api/weeks/" + week + "/place"), "{\"taskId\":" + ids.get(5) + ",\"section\":\"TOP_FIVE\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.topFiveWasFull").value(true))
+                .andExpect(jsonPath("$.month.weekTopFive['" + week + "']", hasSize(5)))
+                .andExpect(jsonPath("$.month.weekBoxes[?(@.week == '" + week + "')].others[0]").value(contains(ids.get(5).intValue())));
+
+        // Moving a Top 5 task down to Other Important Tasks frees a place
+        send(post("/api/weeks/" + week + "/place"), "{\"taskId\":" + ids.get(0) + ",\"section\":\"OTHER\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month.weekTopFive['" + week + "']", hasSize(4)))
+                .andExpect(jsonPath("$.month.weekBoxes[?(@.week == '" + week + "')].total").value(contains(6)));
+
+        // A cancelled task can't be planned
+        long cancelled = task("{\"title\":\"Not needed\",\"planMonth\":\"2027-08\"}");
+        send(patch("/api/tasks/" + cancelled), "{\"status\":\"DROPPED\"}").andExpect(status().isOk());
+        send(post("/api/weeks/" + week + "/place"), "{\"taskId\":" + cancelled + "}").andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void theBacklogListCountsEachStatusAndWeekBoxesKnowTheirTime() throws Exception {
+        long done = task("{\"title\":\"Done one\",\"planMonth\":\"2028-02\"}");
+        long going = task("{\"title\":\"Going one\",\"planMonth\":\"2028-02\"}");
+        long gone = task("{\"title\":\"Cancelled one\",\"planMonth\":\"2028-02\"}");
+        task("{\"title\":\"To do one\",\"planMonth\":\"2028-02\"}");
+        send(patch("/api/tasks/" + done), "{\"status\":\"DONE\"}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + going), "{\"status\":\"IN_PROGRESS\"}").andExpect(status().isOk());
+        send(patch("/api/tasks/" + gone), "{\"status\":\"DROPPED\"}").andExpect(status().isOk());
+
+        mvc.perform(get("/api/months/2028-02"))
+                .andExpect(jsonPath("$.listCounts.all").value(4))
+                .andExpect(jsonPath("$.listCounts.toDo").value(1))
+                .andExpect(jsonPath("$.listCounts.inProgress").value(1))
+                .andExpect(jsonPath("$.listCounts.done").value(1))
+                .andExpect(jsonPath("$.listCounts.cancelled").value(1))
+                .andExpect(jsonPath("$.listCounts.planned").value(0))
+                .andExpect(jsonPath("$.listCounts.active").value(3))
+                // The Goal Setting tab's Month Progress card is counted on the server too
+                .andExpect(jsonPath("$.progress.done").value(1))
+                .andExpect(jsonPath("$.progress.total").value(3))
+                .andExpect(jsonPath("$.progress.percent").value(33))
+                .andExpect(jsonPath("$.progress.notPlanned").value(2))
+                .andExpect(jsonPath("$.progress.daysInMonth").value(29))
+                .andExpect(jsonPath("$.progress.daysLeft").doesNotExist());
+
+        // "Today" is in 2027-W03: the week before is past, the week after is next
+        mvc.perform(get("/api/months/2027-01"))
+                .andExpect(jsonPath("$.startWeek").value("2027-W03"))
+                .andExpect(jsonPath("$.progress.daysLeft").value(13))
+                .andExpect(jsonPath("$.weekBoxes[?(@.week == '2027-W02')].when").value(contains("PAST")))
+                .andExpect(jsonPath("$.weekBoxes[?(@.week == '2027-W03')].when").value(contains("THIS")))
+                .andExpect(jsonPath("$.weekBoxes[?(@.week == '2027-W04')].when").value(contains("NEXT")));
+    }
+
+    @Test
+    void aNewPriorityOnADayAlsoJoinsTheBacklogList() throws Exception {
+        task("{\"title\":\"November list task\",\"planMonth\":\"2027-11\"}");
+        String body = send(post("/api/days/2027-11-10/priorities/new"), "{\"title\":\"Call the bank\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.month").value("2027-11"))
+                .andExpect(jsonPath("$.day.priorities", hasSize(1)))
+                .andReturn().getResponse().getContentAsString();
+        long created = id(body, "$.task.id");
+        int number = JsonPath.read(body, "$.listNumber");
+
+        // It sits at the end of November's list, with the number the screen showed
+        String month = mvc.perform(get("/api/months/2027-11")).andReturn().getResponse().getContentAsString();
+        List<Number> listIds = JsonPath.read(month, "$.list[*].id");
+        assert listIds.get(number - 1).longValue() == created : "the new priority has the number it was given";
+        mvc.perform(get("/api/days/2027-11-10"))
+                .andExpect(jsonPath("$.listNumbers['" + created + "']").value(number));
+
+        // A full Top 3 refuses a fourth
+        send(post("/api/days/2027-11-10/priorities/new"), "{\"title\":\"Second\"}").andExpect(status().isOk());
+        send(post("/api/days/2027-11-10/priorities/new"), "{\"title\":\"Third\"}").andExpect(status().isOk());
+        send(post("/api/days/2027-11-10/priorities/new"), "{\"title\":\"Fourth\"}").andExpect(status().is4xxClientError());
     }
 
     @Test

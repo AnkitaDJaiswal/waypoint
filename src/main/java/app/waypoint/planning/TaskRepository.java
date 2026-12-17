@@ -38,6 +38,37 @@ interface TaskRepository extends JpaRepository<Task, Long> {
             + " and t.kind = app.waypoint.planning.TaskKind.TASK order by t.id")
     List<Task> findMonthTasks(String month);
 
+    /**
+     * The month's Backlog Tasks List, numbered like a notebook: every task of the month in the order it joined
+     * the list, cancelled (dropped) ones included. Day-to-day activities are left out.
+     */
+    @Query("select t from Task t where t.planMonth = :month and t.kind = app.waypoint.planning.TaskKind.TASK"
+            + " order by t.listOrder, t.id")
+    List<Task> findMonthList(String month);
+
+    /** The next free line number for a Backlog Tasks List (one more than the biggest in use). */
+    @Query("select coalesce(max(t.listOrder), 0) + 1 from Task t")
+    int nextListOrder();
+
+    /**
+     * Tasks still to do (or in progress) from months before this one, oldest month first. They wait there until the
+     * owner brings them into a month; nothing moves them by itself.
+     */
+    @Query("select t from Task t where t.planMonth < :month and t.kind = app.waypoint.planning.TaskKind.TASK"
+            + " and t.status in (app.waypoint.planning.TaskStatus.OPEN, app.waypoint.planning.TaskStatus.IN_PROGRESS)"
+            + " order by t.planMonth, t.listOrder, t.id")
+    List<Task> findOpenBeforeMonth(String month);
+
+    /**
+     * Tasks of this month still to do (or in progress) that sit in a week before {@code week}: last week's
+     * unfinished work, waiting for "Carry to This Week" or "Leave in Backlog".
+     */
+    @Query("select t from Task t where t.planMonth = :month and t.plannedWeek < :week"
+            + " and t.kind = app.waypoint.planning.TaskKind.TASK"
+            + " and t.status in (app.waypoint.planning.TaskStatus.OPEN, app.waypoint.planning.TaskStatus.IN_PROGRESS)"
+            + " order by t.plannedWeek, t.listOrder, t.id")
+    List<Task> findNotFinishedInEarlierWeeks(String month, String week);
+
     /** The steps of the user's own monthly goal, in their order. */
     @Query("select t from Task t where t.monthGoalId = :goalId and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.sortOrder, t.id")
     List<Task> findSteps(long goalId);

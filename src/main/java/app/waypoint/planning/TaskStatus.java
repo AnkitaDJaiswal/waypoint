@@ -11,5 +11,10 @@ package app.waypoint.planning;
  * </ul>
  */
 public enum TaskStatus {
-    OPEN, IN_PROGRESS, DONE, DROPPED
+    OPEN, IN_PROGRESS, DONE, DROPPED;
+
+    /** Still needs work: to do or in progress. */
+    public boolean isActive() {
+        return this == OPEN || this == IN_PROGRESS;
+    }
 }

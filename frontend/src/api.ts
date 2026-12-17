@@ -79,20 +79,64 @@ export type MonthGoal = {
   steps: Task[];
   done: number;
   total: number;
+  /** done out of total as a whole number, worked out on the server. */
+  percent: number;
 };
-/** The Month Planner page. unfinishedPriorities: top 3 tasks from earlier months that were never finished. */
+/** What the owner decided about one unfinished task of a week: carried to toWeek, or left in the list (null). */
+export type WeekCarry = { taskId: number; fromWeek: string; toWeek: string | null };
+/** How many tasks of the Backlog Tasks List have each status. */
+export type ListCounts = { all: number; toDo: number; inProgress: number; done: number; cancelled: number; planned: number; active: number };
+/** THIS = holds today, PAST = already over, NEXT = the week after this one, LATER = further ahead. */
+export type WeekWhen = 'THIS' | 'PAST' | 'NEXT' | 'LATER';
+/** One week of the Month Planner, worked out on the server. Task ids point into MonthPlanView.list. */
+export type WeekBox = {
+  week: string;
+  start: string;
+  end: string;
+  when: WeekWhen;
+  topFive: number[];
+  others: number[];
+  done: number;
+  total: number;
+  /** Unfinished tasks that have left this week, and where they went (toWeek null = left in the list). */
+  carriedAway: { task: Task; toWeek: string | null }[];
+};
+/** Where a task dropped on a week went: topFiveWasFull says the Top 5 had no room, so it joined Other Tasks. */
+export type Placement = { topFiveWasFull: boolean; month: MonthPlanView };
+export type WeekSection = 'TOP_FIVE' | 'OTHER';
+/** What "+ Add Priority" on Today did with a new task: its number on its month's Backlog Tasks List. */
+export type NewPriority = { task: Task; listNumber: number; month: string; day: DayView };
+/** The Month Planner page. */
 export type MonthPlanView = {
   month: string;
   weeks: WeekRef[];
+  /** The month's tasks without cancelled ones (used for progress counts). */
   tasks: Task[];
-  unfinishedPriorities: Task[];
+  /** The numbered Backlog Tasks List: every task in the order it joined, cancelled ones included. */
+  list: Task[];
+  /** Tasks still open from earlier months (only on this month and later months). */
+  fromEarlierMonths: Task[];
+  /** This month's tasks still open in a week before this week: the red "not finished" box. */
+  notFinishedEarlierWeeks: Task[];
+  /** How many tasks of the list have each status, for the Show filter (counted on the server). */
+  listCounts: ListCounts;
+  /** One box per week: its Top 5, its Other Important Tasks, done count and where unfinished tasks went. */
+  weekBoxes: WeekBox[];
+  /** The week the week box starts on: this week, or Week 1 in another month. */
+  startWeek: string;
+  /** Where each week's unfinished tasks went ("Carried to Week 3"). */
+  carries: WeekCarry[];
   /** "How was your month?" 1 to 5 stars, or null. */
   rating: number | null;
   note: string | null;
   goals: MonthGoal[];
   /** For each week, its Top 5 priority task ids, first to last (for "Only Top 5 Priorities"). */
   weekTopFive: Record<string, number[]>;
+  /** The Month Progress card's numbers, worked out on the server. */
+  progress: MonthProgress;
 };
+/** Month Progress: daysLeft is set only for the current month. */
+export type MonthProgress = { done: number; total: number; percent: number; notPlanned: number; daysInMonth: number; daysLeft: number | null };
 /** Month at a Glance: every task planned into the month's weeks. */
 export type MonthCalendar = { month: string; weeks: WeekRef[]; tasks: Task[] };
 export type OpenMilestone = { id: number; title: string; done: boolean; goalId: number; goalTitle: string; lifeAreaId: number };
@@ -120,6 +164,8 @@ export type DayView = {
   note: string | null;
   /** This week's other tasks from earlier days that aren't done yet, offered to carry forward to this day. */
   carryForward: Task[];
+  /** Each task's number on its month's Backlog Tasks List ("Task 12 in December's list"). */
+  listNumbers: Record<number, number>;
 };
 /** Days in a row on which anything was added or changed in the app. */
 /** What Undo and Redo would do next. */
@@ -249,6 +295,10 @@ export const api = {
   rateMonth: (month: string, stars: number | null) => call<MonthPlanView>('PUT', `/api/months/${month}/rating`, { stars }),
   noteMonth: (month: string, text: string) => call<MonthPlanView>('PUT', `/api/months/${month}/note`, { text }),
   bringUnfinished: (month: string) => call<MonthPlanView>('POST', `/api/months/${month}/bring-unfinished`),
+  /** The red box on this week: carry last week's unfinished tasks here, or leave them in the backlog list. */
+  decideUnfinished: (week: string, action: 'CARRY' | 'LEAVE') => call<MonthPlanView>('POST', `/api/weeks/${week}/unfinished`, { action }),
+  placeInWeek: (week: string, taskId: number, section: WeekSection) => call<Placement>('POST', `/api/weeks/${week}/place`, { taskId, section }),
+  addNewDayPriority: (date: string, title: string) => call<NewPriority>('POST', `/api/days/${date}/priorities/new`, { title }),
   tagTask: (id: number, lifeAreaId: number | null) => call<Task>('PUT', `/api/tasks/${id}/life-area`, { lifeAreaId }),
   addMonthGoal: (month: string, goal: { title?: string; milestoneId?: number }) => call<MonthGoal[]>('POST', `/api/months/${month}/goals`, goal),
   orderMonthGoals: (month: string, ids: number[]) => call<MonthGoal[]>('PUT', `/api/months/${month}/goals/order`, { ids }),

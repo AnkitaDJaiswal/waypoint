@@ -33,7 +33,7 @@ class MonthGoalService {
      * for goals linked to a milestone; {@code done} and {@code total} count its steps.
      */
     record MonthGoalView(long id, int position, String title, Long milestoneId, Long annualGoalId, String annualGoalTitle,
-            boolean milestoneDone, List<TaskView> steps, int done, int total) {
+            boolean milestoneDone, List<TaskView> steps, int done, int total, int percent) {
     }
 
     private final MonthGoals store;
@@ -64,7 +64,7 @@ class MonthGoalService {
             int done = (int) steps.stream().filter(t -> t.status() == TaskStatus.DONE).count();
             out.add(new MonthGoalView(r.id(), out.size() + 1, m == null ? r.title() : m.title(), r.milestoneId(),
                     m == null ? null : m.goalId(), m == null ? null : m.goalTitle(), m != null && m.done(),
-                    steps, done, steps.size()));
+                    steps, done, steps.size(), MonthProgress.percent(done, steps.size())));
         }
         return out;
     }
