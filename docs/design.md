@@ -208,6 +208,8 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
   draggable rows: press on the words to select, grab the empty part of the row (or its number) to drag
   (`selectableText.ts`). Never use `user-select: none` on content.
 - Nothing moves by itself: unfinished tasks wait for the user to move them.
+- **Minimize a card** with the small ▴ button at its top right (`components/FoldButton.tsx`); ▾ opens it again.
+  Used on every card of the Month Backlog and Week Planning tabs.
 
 ## 7. How we make UI changes
 

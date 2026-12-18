@@ -1395,3 +1395,6 @@ button.mh-typed { padding: 0; margin-top: 4px; }
 .earlier-cols.one-month { grid-template-columns: minmax(0, 1fr); }
 .earlier-cols.one-month .earlier-list { columns: 3; column-gap: 24px; }
 .earlier-cols.one-month .earlier-task { break-inside: avoid; }
+/* A little air between the Show / Sort filters and the list */
+.notebook .show-filter { margin-bottom: 12px; }
+.notebook.is-folded .notebook-head { margin: 0; }

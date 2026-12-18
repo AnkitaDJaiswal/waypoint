@@ -68,6 +68,14 @@ class WeekCarryService {
 
     /** Applies the choice to every task of this week's month still open in an earlier week. */
     void decide(String weekText, Action action) {
+        decide(weekText, action, null);
+    }
+
+    /**
+     * Applies the choice to one task of the red list (its own "→ Carry to This Week" or "Leave in Backlog"
+     * button), or to all of them when {@code onlyTaskId} is null. A task that is not on the list is refused.
+     */
+    void decide(String weekText, Action action, Long onlyTaskId) {
         if (action == null) {
             throw new IllegalArgumentException("Choose CARRY or LEAVE");
         }
@@ -75,7 +83,14 @@ class WeekCarryService {
         String month = Calendar.monthOfWeek(week).toString();
         LocalDate today = LocalDate.now(clock);
         Context context = new Context(moves, priorities, new ArrayList<>(priorities.forWeek(week)));
-        for (Task task : tasks.findNotFinishedInEarlierWeeks(month, week)) {
+        List<Task> waiting = tasks.findNotFinishedInEarlierWeeks(month, week);
+        if (onlyTaskId != null) {
+            waiting = waiting.stream().filter(t -> t.getId().equals(onlyTaskId)).toList();
+            if (waiting.isEmpty()) {
+                throw new IllegalArgumentException("That task is not waiting in the not-finished list");
+            }
+        }
+        for (Task task : waiting) {
             String from = task.getPlannedWeek();
             String to = action.apply(task, week, context);
             carries.record(task.getId(), from, to, today);

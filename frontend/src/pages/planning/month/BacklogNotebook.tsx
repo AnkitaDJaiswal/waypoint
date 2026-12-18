@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { BacklogColumn, BacklogSort, ListCounts, Task, TaskStatus } from '../../../api';
 import { StatusKey } from '../../../components/StatusIcon';
+import FoldButton from '../../../components/FoldButton';
 import DropZone from '../../../components/DropZone';
 
 /** The Show filter under the list title. Numbers stay the task's own, whatever is shown. */
@@ -44,6 +45,7 @@ export default function BacklogNotebook({ monthName, list, counts, sort, onSort,
 }) {
   const [filter, setFilter] = useState<ListFilter>('ALL');
   const [title, setTitle] = useState('');
+  const [folded, setFolded] = useState(false);
   const shown = (t: Task) => filter === 'ALL' || t.status === filter;
   const numbered = list.map((t, i) => ({ t, n: i + 1 })).filter(({ t }) => shown(t));
   const pages = 3;
@@ -52,14 +54,16 @@ export default function BacklogNotebook({ monthName, list, counts, sort, onSort,
   const board = sort !== 'LIST' && columns;
 
   return (
-    <DropZone className="panel accent-blue notebook" label="Backlog Tasks List" onDropTask={onDropTask}>
+    <DropZone className={`panel accent-blue notebook ${folded ? 'is-folded' : ''}`} label="Backlog Tasks List" onDropTask={onDropTask}>
       <div className="notebook-head">
         <h2 className="notebook-title">Backlog Tasks List{list.length === 0 && <span className="muted small"> (Not Yet Planned)</span>}</h2>
         <span className="card-count" title="Tasks planned into a week, out of all tasks that are not cancelled">
           {counts.active ? `${counts.planned}/${counts.active} Tasks Planned` : '0 tasks'}
         </span>
-        {list.length > 0 && <StatusKey />}
+        {list.length > 0 && !folded && <StatusKey />}
+        <FoldButton folded={folded} onToggle={() => setFolded(!folded)} what="the Backlog Tasks List" />
       </div>
+      {!folded && <>
       {list.length > 0 && (
         <div className="show-filter" role="group" aria-label="Show and sort tasks">
           <span className="muted small">Show</span>
@@ -113,6 +117,7 @@ export default function BacklogNotebook({ monthName, list, counts, sort, onSort,
         <button type="submit">Add Task</button>
       </form>
       <p className="muted small">Click a status sign to change it. A yellow “Week 3” tag = already in that week; plan weeks on the Week Planning tab.</p>
+      </>}
     </DropZone>
   );
 }

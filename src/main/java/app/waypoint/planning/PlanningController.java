@@ -76,14 +76,17 @@ class PlanningController {
 
     // --- the week and the day ---
 
-    /** The red "not finished" box: {@code CARRY} = carry to this week, {@code LEAVE} = leave in the backlog. */
-    record UnfinishedRequest(WeekCarryService.Action action) {
+    /**
+     * The red "not finished" box: {@code CARRY} = carry to this week, {@code LEAVE} = leave in the backlog.
+     * With a {@code taskId} only that one task moves; without it, all of them do.
+     */
+    record UnfinishedRequest(WeekCarryService.Action action, Long taskId) {
     }
 
     /** {@code POST /api/weeks/2026-W51/unfinished} with {@code {"action":"CARRY"}}; returns the refreshed month. */
     @PostMapping("/weeks/{week}/unfinished")
     MonthPlanView decideUnfinished(@PathVariable String week, @RequestBody UnfinishedRequest r) {
-        weekCarry.decide(week, r.action());
+        weekCarry.decide(week, r.action(), r.taskId());
         return views.monthPlan(Calendar.monthOfWeek(Calendar.validWeek(week)).toString());
     }
 

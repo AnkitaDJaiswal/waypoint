@@ -1,3 +1,4 @@
+import FoldButton from '../../../components/FoldButton';
 import { useState } from 'react';
 import { formatMonthLong, type Task } from '../../../api';
 
@@ -32,8 +33,7 @@ export default function EarlierMonthsBar({ month, tasks, row, onBring, onBringAl
         <span className="spacer" />
         <button type="button" className="chip-button" onClick={onBringAll}
           title={`Bring all ${tasks.length} into ${monthName}'s Backlog Tasks List`}>Bring All {tasks.length} Into {monthName}</button>
-        <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen(!open)}
-          title={open ? 'Hide these tasks' : 'Show these tasks, month by month'}>{open ? 'Hide ▴' : 'Show ▾'}</button>
+        <FoldButton folded={!open} onToggle={() => setOpen(!open)} what="these tasks, month by month" />
       </div>
       {open && (
         <div className={`earlier-cols ${groups.size === 1 ? 'one-month' : ''}`}>

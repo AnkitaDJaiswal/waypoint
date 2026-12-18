@@ -346,7 +346,7 @@ export const api = {
   noteMonth: (month: string, text: string) => call<MonthPlanView>('PUT', `/api/months/${month}/note`, { text }),
   bringUnfinished: (month: string) => call<MonthPlanView>('POST', `/api/months/${month}/bring-unfinished`),
   /** The red box on this week: carry last week's unfinished tasks here, or leave them in the backlog list. */
-  decideUnfinished: (week: string, action: 'CARRY' | 'LEAVE') => call<MonthPlanView>('POST', `/api/weeks/${week}/unfinished`, { action }),
+  decideUnfinished: (week: string, action: 'CARRY' | 'LEAVE', taskId?: number) => call<MonthPlanView>('POST', `/api/weeks/${week}/unfinished`, { action, taskId }),
   placeInWeek: (week: string, taskId: number, section: WeekSection) => call<Placement>('POST', `/api/weeks/${week}/place`, { taskId, section }),
   addNewDayPriority: (date: string, title: string) => call<NewPriority>('POST', `/api/days/${date}/priorities/new`, { title }),
   tagTask: (id: number, lifeAreaId: number | null) => call<Task>('PUT', `/api/tasks/${id}/life-area`, { lifeAreaId }),

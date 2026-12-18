@@ -10,6 +10,7 @@ import { placeAt, useSortable } from '../../../hooks/useSortable';
 import { useTaskContext } from '../../../hooks/useTaskContext';
 import PickFromBacklog from './PickFromBacklog';
 import StatusIcon from '../../../components/StatusIcon';
+import FoldButton from '../../../components/FoldButton';
 
 const BADGE: Record<WeekBox['when'], string> = { THIS: 'This Week', PAST: 'Past Week', NEXT: 'Next Week', LATER: 'Later Week' };
 /** The Days filter. */
@@ -23,14 +24,17 @@ const DAY_FILTERS: { key: DayFilter; label: string; tip: string }[] = [
 /**
  * In plain words: the Week Planning tab: one week at a time (‹ › to step).
  *
- *   ‹ › Dec-Week-3 – Tasks  #W51 14 to 20 Dec  This Week     2 of 7 done ███░░  [☰ Pick From Backlog 17]
- *   [ Week Top 5 Priorities ]  [ Other Important Tasks (If Time Permits) ]   (same size, 5 rows)
- *   [ Mon | Tue | Wed | Thu | Fri | Sat | Sun ]     Days: All Tasks | Week Top 5 | Day's Top 3
+ *   ‹ › Dec-Week-3 – Tasks  #W51 14 to 20 Dec  This Week                      2 of 7 done ███░░
+ *   [ Not Finished in Earlier Weeks: 1. task  → Carry to This Week | Leave in Backlog ... ]   ▴
+ *   [ Week Top 5 Priorities  ☰ Pick ▴ ]  [ Other Important Tasks  ☰ Pick ▴ ]   (same size, 5 rows)
+ *   [ Days ▴  Mon: task  task / Tue: task / ... / Sun ]   Days: All Tasks | Week Top 5 | Day's Top 3
  *
- * The month's list is not shown here: "Pick From Backlog" opens it as a side panel, showing only tasks that are
- * in no week yet. Tick some and send them to the Top 5 or Other Tasks, or drag one onto a day. Tasks are dragged
- * between the boxes and the days. Everything shown (numbers, counts, what each filter holds) comes from the
- * server's WeekPlanView. See docs/specs/2026-12-month-backlog-and-week-planning.md.
+ * Every card has a ▴ button (top right) that minimizes it to its title line. "Pick From Backlog" in a box opens
+ * the month's list as a side panel, showing only tasks that are in no week yet; the ticked ones go into that box.
+ * A task can also be dragged from the panel onto a day. Tasks are dragged between the boxes and the days.
+ * Everything shown (numbers, counts, what each filter holds) comes from the
+ * server's WeekPlanView. See docs/specs/2026-12-month-backlog-and-week-planning.md and
+ * docs/specs/2026-12-week-planning-round-2.md.
  */
 export default function WeekPlanningTab({ week, onWeek, onChanged }: {
   week: string;
@@ -46,12 +50,7 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
   /** Which cards are minimized to a slim title line. */
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const fold = (key: string) => setFolded((f) => ({ ...f, [key]: !f[key] }));
-  const foldButton = (key: string, what: string) => (
-    <button type="button" className="fold-button" onClick={() => fold(key)} aria-expanded={!folded[key]}
-      title={folded[key] ? `Open ${what}` : `Minimize ${what}`} aria-label={folded[key] ? `Open ${what}` : `Minimize ${what}`}>
-      {folded[key] ? '▾' : '▴'}
-    </button>
-  );
+  const foldButton = (key: string, what: string) => <FoldButton folded={!!folded[key]} onToggle={() => fold(key)} what={what} />;
   const pickButton = (section: WeekSection, full = false) => (
     <button type="button" className={`pick-button small ${picking === section ? 'on' : ''}`} disabled={full}
       onClick={() => setPicking(picking === section ? null : section)}
@@ -155,7 +154,7 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
     </div>
   );
   const carry = visible(view.notFinishedEarlier);
-  const decide = (action: 'CARRY' | 'LEAVE') => run(() => api.decideUnfinished(week, action));
+  const decide = (action: 'CARRY' | 'LEAVE', taskId?: number) => run(() => api.decideUnfinished(week, action, taskId));
 
   return (
     <div className="week-planning">
@@ -192,8 +191,8 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
               <StatusIcon status={t.status} />
               <span className="carry-title">{t.title}</span>
               <span className="muted small carry-from">from {weekName(t.plannedWeek!).replace(/ \(.*\)$/, '')}</span>
-              <button type="button" className="chip-button go" onClick={() => run(() => api.moveTask(t.id, { to: 'WEEK', week }))} title="Move this task into this week">→ Carry to This Week</button>
-              <button type="button" className="chip-button" onClick={() => run(() => api.moveTask(t.id, { to: 'MONTH', month: t.planMonth ?? view.month }))} title="Take it out of its week; it stays on the Backlog Tasks List">Leave in Backlog</button>
+              <button type="button" className="chip-button go" onClick={() => decide('CARRY', t.id)} title="Move this task into this week; a Top 5 task stays Top 5 while there is room">→ Carry to This Week</button>
+              <button type="button" className="chip-button" onClick={() => decide('LEAVE', t.id)} title="Take it out of its week; it stays on the Backlog Tasks List">Leave in Backlog</button>
             </div>
           ))}
         </div>
