@@ -127,6 +127,8 @@ Patterns it adds, for any page to reuse:
     **filled blue number circles** (`TaskItem numberStyle="circle"`) and Other Important Tasks (If Time Permits).
     No add box in a week, ever. This week shows a light red **carry box** (`.carry-box`) with "→ Carry to This
     Week" / "Leave in Backlog"; a past week lists "↪ Carried to Dec-Week-3" under a dashed line.
+  - **Compact rows** (17 Dec): little space between tasks, 14px titles, so a whole month's list fits on one
+    screen. Always on, no switch.
   - Every number on the tab (list numbers, filter counts, planned count, done counts) comes from the server.
 - **A week opened big** ("⤢ Open Week" on a week card, or its name): a large window over the Month Planner,
   the same look as Month at a Glance. Spec: `docs/specs/2026-12-backlog-planning-weeks.md`. Top line: ☰, week
@@ -169,7 +171,8 @@ Spec: `docs/specs/2026-12-todays-health-and-activity-checklist.md`.
   **⚙ Change My Targets** opens the targets window (also in Settings).
 - **Day-to-Day Activities** is a notebook list (`.activity-sheet`): every line is an editable activity with its
   number and checkbox, Enter for the next line, Backspace on an empty line removes it, drag by the number.
-  No status pills on this card; the checkbox is the status.
+  No status pills on this card; the checkbox is the status. Compact lines in **two columns** like a notebook page
+  (1, 2, 3 ... down the left, then on down the right), one column on a narrow screen (17 Dec).
 
 ## 6. Behaviour
 
