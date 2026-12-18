@@ -7,7 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
-/** What you type when creating or editing a goal. */
+/**
+ * What you type when creating or editing a goal. {@code progressBy}, {@code source} and {@code sourceRoutineId}
+ * may be left out: the goal then counts from start to target with numbers typed on its page.
+ */
 record GoalDetails(
         @NotNull Long lifeAreaId,
         @Min(2000) @Max(2100) int year,
@@ -16,5 +19,8 @@ record GoalDetails(
         @Size(max = 40) String metricUnit,
         Double startValue,
         Double targetValue,
-        LocalDate deadline) {
+        LocalDate deadline,
+        ProgressBy progressBy,
+        GoalSource source,
+        Long sourceRoutineId) {
 }

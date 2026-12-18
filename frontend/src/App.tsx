@@ -9,6 +9,7 @@ import TodayPage from './pages/planning/TodayPage';
 import MonthPlannerPage from './pages/planning/MonthPlannerPage';
 import BrainDumpPage from './pages/braindump/BrainDumpPage';
 import RoutinesPage from './pages/routines/RoutinesPage';
+import MyHealthPage from './pages/health/my/MyHealthPage';
 import DashboardPage from './pages/insights/DashboardPage';
 import VisionPage from './pages/vision/VisionPage';
 import Toasts from './components/Toast';
@@ -54,6 +55,7 @@ export default function App() {
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/goals/:id" element={<GoalDetailPage />} />
           <Route path="/routines" element={<RoutinesPage />} />
+          <Route path="/health" element={<MyHealthPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/vision" element={<VisionPage />} />
           <Route path="/settings" element={<Settings />} />

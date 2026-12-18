@@ -65,6 +65,7 @@ export default function GoalDetailPage() {
           initial={{
             lifeAreaId: s.lifeAreaId, year: s.year, title: s.title, description: goal.description ?? '',
             metricUnit: s.metricUnit ?? '', startValue: s.startValue, targetValue: s.targetValue, deadline: s.deadline,
+            progressBy: s.progressBy, source: s.source, sourceRoutineId: s.sourceRoutineId,
           }}
           submitLabel="Save changes"
           onCancel={() => setMode('view')}

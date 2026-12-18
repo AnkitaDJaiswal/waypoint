@@ -8,6 +8,7 @@ const DOT: Record<string, string> = {
   '/today': 'var(--amber)',
   '/month': 'var(--todo)',
   '/routines': 'var(--progress)',
+  '/health': 'var(--teal)',
   '/goals': 'var(--violet)',
   '/vision': '#db2777',
   '/braindump': 'var(--teal)',

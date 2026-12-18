@@ -39,6 +39,20 @@ class HealthStore {
         return rows.isEmpty() ? HealthLog.EMPTY : rows.getFirst();
     }
 
+    /** Every logged day between two dates (both included), in date order. Days with no row are left out. */
+    Map<LocalDate, HealthLog> logs(LocalDate from, LocalDate to) {
+        Map<LocalDate, HealthLog> out = new java.util.TreeMap<>();
+        jdbc.query("""
+                select day, water_glasses, wake_time, sleep_time, calories, protein_g, steps, weight_kg
+                from health_day where day between :from and :to order by day""",
+                Map.of("from", from.toString(), "to", to.toString()), rs -> {
+                    out.put(LocalDate.parse(rs.getString("day")), new HealthLog(rs.getInt("water_glasses"),
+                            rs.getString("wake_time"), rs.getString("sleep_time"), integer(rs, "calories"),
+                            integer(rs, "protein_g"), integer(rs, "steps"), decimal(rs, "weight_kg")));
+                });
+        return out;
+    }
+
     /** Saves the whole day (insert or replace). */
     void save(LocalDate day, HealthLog log) {
         jdbc.update("""

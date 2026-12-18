@@ -73,6 +73,16 @@ class GoalsController {
         return goals.goalsForYear(year);
     }
 
+    record OrderRequest(int year, List<Long> ids) {
+    }
+
+    /** New order for some of a year's goals (drag by the number); the other goals keep their places. */
+    @PutMapping("/goals/order")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reorder(@RequestBody OrderRequest r) {
+        goals.reorder(r.year(), r.ids());
+    }
+
     @GetMapping("/goals/years")
     List<Integer> years() {
         return goals.yearsWithGoals();
@@ -120,18 +130,18 @@ class GoalsController {
 
     // --- milestones ---
 
-    record MilestoneRequest(String title, LocalDate targetDate) {
+    record MilestoneRequest(String title, LocalDate targetDate, Double targetValue) {
     }
 
     @PostMapping("/goals/{goalId}/milestones")
     @ResponseStatus(HttpStatus.CREATED)
     MilestoneView addMilestone(@PathVariable long goalId, @RequestBody MilestoneRequest r) {
-        return goals.addMilestone(goalId, r.title(), r.targetDate());
+        return goals.addMilestone(goalId, r.title(), r.targetDate(), r.targetValue());
     }
 
     @PutMapping("/milestones/{id}")
     MilestoneView updateMilestone(@PathVariable long id, @RequestBody MilestoneRequest r) {
-        return goals.updateMilestone(id, r.title(), r.targetDate());
+        return goals.updateMilestone(id, r.title(), r.targetDate(), r.targetValue());
     }
 
     record DoneRequest(boolean done) {

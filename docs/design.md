@@ -127,6 +127,8 @@ Patterns it adds, for any page to reuse:
     **filled blue number circles** (`TaskItem numberStyle="circle"`) and Other Important Tasks (If Time Permits).
     No add box in a week, ever. This week shows a light red **carry box** (`.carry-box`) with "→ Carry to This
     Week" / "Leave in Backlog"; a past week lists "↪ Carried to Dec-Week-3" under a dashed line.
+  - **Compact rows** (17 Dec): little space between tasks, 14px titles, so a whole month's list fits on one
+    screen. Always on, no switch.
   - Every number on the tab (list numbers, filter counts, planned count, done counts) comes from the server.
 - **A week opened big** ("⤢ Open Week" on a week card, or its name): a large window over the Month Planner,
   the same look as Month at a Glance. Spec: `docs/specs/2026-12-backlog-planning-weeks.md`. Top line: ☰, week
@@ -169,7 +171,19 @@ Spec: `docs/specs/2026-12-todays-health-and-activity-checklist.md`.
   **⚙ Change My Targets** opens the targets window (also in Settings).
 - **Day-to-Day Activities** is a notebook list (`.activity-sheet`): every line is an editable activity with its
   number and checkbox, Enter for the next line, Backspace on an empty line removes it, drag by the number.
-  No status pills on this card; the checkbox is the status.
+  No status pills on this card; the checkbox is the status. Compact lines in **two columns** like a notebook page
+  (1, 2, 3 ... down the left, then on down the right), one column on a narrow screen (17 Dec).
+
+## 5e. One theme for the whole app: "calm + wow moments" (agreed 17 Dec 2026)
+
+Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brought to every page.
+
+- **Green `--progress` (`#16a34a`)** = done: habit dots, filled pixels, "On Track", a met milestone.
+- **Teal `--teal` (`#0d9488`)** = progress: rings and bars.
+- **Teal → blue gradient** (`#0d9488 → #3b6fd8`) only for special moments: the monthly review story,
+  "Ahead" status, a finished quarter. Never as a plain card background.
+- Labels on data: blue **"⟵ from Today"** for numbers picked up from other pages; orange **"✏️"** for things typed here.
+- Small, quick animations (count-up, pop, a line that draws itself), always off under `prefers-reduced-motion`.
 
 ## 6. Behaviour
 

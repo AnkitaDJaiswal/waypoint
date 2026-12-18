@@ -19,12 +19,20 @@ final class GoalViews {
             Long id, Long lifeAreaId, int year, String title, String metricUnit,
             double startValue, Double targetValue, double currentValue, Integer percent,
             LocalDate deadline, GoalStatus status, LocalDate statusDate, String abandonReason,
-            int milestonesDone, int milestonesTotal) {
+            int milestonesDone, int milestonesTotal,
+            ProgressBy progressBy, GoalSource source, Long sourceRoutineId, int expectedPercent, Pace pace) {
     }
 
-    record MilestoneView(Long id, String title, LocalDate targetDate, int sortOrder, boolean done, LocalDate doneDate) {
-        static MilestoneView of(Milestone m) {
-            return new MilestoneView(m.getId(), m.getTitle(), m.getTargetDate(), m.getSortOrder(), m.isDone(), m.getDoneDate());
+    /**
+     * A milestone as the screens see it. {@code credit} is 0..1 (part credit, see {@link GoalScore});
+     * {@code met} is true when fully reached (or ticked done, for a milestone with no target number).
+     */
+    record MilestoneView(Long id, String title, LocalDate targetDate, int sortOrder, boolean done, LocalDate doneDate,
+            Double targetValue, double credit, boolean met) {
+        static MilestoneView of(Milestone m, GoalScore.Result score) {
+            return new MilestoneView(m.getId(), m.getTitle(), m.getTargetDate(), m.getSortOrder(), m.isDone(),
+                    m.getDoneDate(), m.getTargetValue(), score.credits().getOrDefault(m.getId(), m.isDone() ? 1.0 : 0.0),
+                    score.met(m));
         }
     }
 
