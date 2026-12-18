@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dayCount, routinesApi, type RoutineMonth } from '../../api';
+import FoldTitle, { useFolded } from '../../components/FoldTitle';
 import ProgressRing from '../../components/ProgressRing';
 
 /**
  * In plain words: today's routines as a short checklist, so morning and evening check-ins stay on one page.
  * A routine resting today (for example a work routine on a Sunday) is folded into one quiet line,
  * "🌙 2 resting today ▸". Open it to tick one you did anyway: it then counts as done, like on the grid.
- * The numbers (x of y done) come from the server; this card never counts on its own.
+ * The numbers (x of y done) come from the server; this card never counts on its own. The ▾ before the title
+ * minimizes the card to that one line.
  */
 export default function TodayRoutines({ date }: { date: string }) {
   const [view, setView] = useState<RoutineMonth | null>(null);
   const [showResting, setShowResting] = useState(false);
+  const [folded, toggleFold] = useFolded('today-routines');
   const month = date.slice(0, 7);
 
   useEffect(() => {
@@ -20,9 +23,11 @@ export default function TodayRoutines({ date }: { date: string }) {
 
   const empty = (text: string) => (
     <div className="panel accent-blue">
-      <h2>Daily Routines</h2>
-      <p className="empty">{text}</p>
-      <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Daily Routines</Link></p>
+      <FoldTitle title="Daily Routines" folded={folded} onToggle={toggleFold} />
+      {!folded && <>
+        <p className="empty">{text}</p>
+        <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Daily Routines</Link></p>
+      </>}
     </div>
   );
   if (!view) return empty('Loading…');
@@ -45,7 +50,9 @@ export default function TodayRoutines({ date }: { date: string }) {
 
   return (
     <div className="panel accent-blue today-routines">
-      <h2 className="card-title">Daily Routines <span className="card-count">{done} of {counted} done{date === view.today ? ' today' : ''}</span></h2>
+      <FoldTitle title="Daily Routines" folded={folded} onToggle={toggleFold}
+        count={<span className="card-count">{done} of {counted} done{date === view.today ? ' today' : ''}</span>} />
+      {!folded && <>
       <div className="routine-ring-row">
         <ProgressRing fraction={counted ? done / counted : 0} label={`${percent}% of routines done`}>
           <text x="35" y="40" textAnchor="middle">{percent}%</text>
@@ -79,6 +86,7 @@ export default function TodayRoutines({ date }: { date: string }) {
         </div>
       )}
       <p className="muted small"><Link to={`/routines?month=${month}`}>See the Whole Month</Link></p>
+      </>}
     </div>
   );
 }
