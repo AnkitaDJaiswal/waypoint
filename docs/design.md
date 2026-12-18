@@ -82,8 +82,9 @@ Status colours are fixed: **To Do = slate, In Progress = green, Done = blue.**
 The full spec is `docs/specs/2026-12-month-planner.md` (earlier: `2026-12-month-backlog-polish.md`).
 Patterns it adds, for any page to reuse:
 
-- **Page tabs** (`.page-tabs`) under the title: "🎯 Goal Setting | 📋 Backlog Planning". The open tab is blue
-  and bold with a 3px blue line under it. The tab is kept in the address (`?tab=plan`).
+- **Page tabs** (`.page-tabs`) under the title: "🎯 Goal Setting | Month Backlog | Week Planning" (18 Dec 2026;
+  the two planning tabs have small SVG icons, `TabIcons.tsx`). The open tab is blue and bold with a 3px blue line
+  under it. The tab is kept in the address (`?tab=backlog`, `?tab=week&week=2026-W51`; old `?tab=plan` still works).
 - **☰ show/hide icon** (`BacklogToggle`, `.backlog-toggle`): an icon with no words, like a chat app's menu
   icon, in front of the row it controls. Light blue while the panel is shown. Hover text says "Hide …" / "Show …".
   When the panel hides, the rest of the page takes the room. The choice is remembered in the browser.
@@ -130,7 +131,20 @@ Patterns it adds, for any page to reuse:
   - **Compact rows** (17 Dec): little space between tasks, 14px titles, so a whole month's list fits on one
     screen. Always on, no switch.
   - Every number on the tab (list numbers, filter counts, planned count, done counts) comes from the server.
-- **A week opened big** ("⤢ Open Week" on a week card, or its name): a large window over the Month Planner,
+- **Month Backlog + Week Planning tabs (18 Dec 2026, spec `docs/specs/2026-12-month-backlog-and-week-planning.md`)**
+  replace the week box, its ☰ toggle and the week opened big:
+  - **Status sign** (`StatusIcon`, `.status-icon`) in front of a task instead of a checkbox, the same on both tabs:
+    ○ grey To Do, ◐ green In Progress, ✓ blue Done, ✕ red Cancelled. Hover shows the word; click moves it on.
+    A small key (`StatusKey`) sits at the top right of the list.
+  - Month Backlog: three notebook pages, light yellow planned rows with a small "Week 3" label (`.row-label`), no
+    hover buttons (edit, tag, delete live in ···). **Sort** switch beside Show: List Order | Status | Week; Status
+    and Week show columns (`.backlog-board`), each with its count. Numbers never change.
+  - Week Planning: header with ‹ › and the week name, then the red carry line, then two **same-size boxes**
+    (`.wp-box`, room for 5 rows): Week Top 5 Priorities (blue circles) and Other Important Tasks (1. 2. 3.). Below,
+    the **days side by side** across the full width (`.wp-days`), today ringed in blue, status signs only, with
+    the filter All Tasks | Week Top 5 | Day's Top 3. **☰ Pick From Backlog** opens a side panel (`.pick-panel`):
+    tick tasks and send them to the Top 5 or Other Tasks, or drag one onto a day.
+- **A week opened big** (replaced 18 Dec 2026 by the Week Planning tab) ("⤢ Open Week" on a week card, or its name): a large window over the Month Planner,
   the same look as Month at a Glance. Spec: `docs/specs/2026-12-backlog-planning-weeks.md`. Top line: ☰, week
   name, dates, badge, ‹ › ✕. Then ONE teal Week Progress bar. Below, side by side: the Backlog Tasks List (☰
   hides it), the Top 5 Priorities (numbered) with a thin dashed "N tasks have no day yet" line only when needed

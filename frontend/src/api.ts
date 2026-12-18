@@ -151,6 +151,33 @@ export type WeekView = {
   /** Other tasks not finished by the end of their own (earlier) week: still pending until moved or done. */
   pendingFromEarlierWeeks: Task[];
 };
+/** A task with the number it carries on a list ("14. Mock interview"). */
+export type NumberedTask = { number: number; task: Task };
+/** How the Month Backlog is cut into columns. */
+export type BacklogSort = 'LIST' | 'STATUS' | 'WEEK';
+/** One column of the Month Backlog: a status, a week, "Not Planned Yet", or the whole list. */
+export type BacklogColumn = { key: string; title: string; subtitle: string; tasks: NumberedTask[] };
+/** The Month Backlog tab's list, cut into columns by the server. Numbers are the tasks' list numbers. */
+export type BacklogBoard = { month: string; sort: BacklogSort; columns: BacklogColumn[] };
+/** One day of the Week Planning tab, with its tasks ready for each choice of the Days filter. */
+export type WeekPlanDay = { date: string; today: boolean; all: Task[]; weekTopFive: Task[]; dayTopThree: Task[] };
+/** The Week Planning tab for one week, worked out by the server. */
+export type WeekPlanView = {
+  box: WeekBox;
+  month: string;
+  topFive: Task[];
+  /** Other Important Tasks, numbered 1, 2, 3 in day order. */
+  others: NumberedTask[];
+  days: WeekPlanDay[];
+  /** Unfinished tasks of the week with no day yet. */
+  noDay: number;
+  /** What "Pick From Backlog" offers: list tasks in no week yet that still need work, with their list numbers. */
+  pickable: NumberedTask[];
+  /** This month's tasks still open in an earlier week (only on this week): the red carry line. */
+  notFinishedEarlier: Task[];
+  unfinishedTopThree: Task[];
+  pendingFromEarlierWeeks: Task[];
+};
 export type DayView = {
   date: string;
   week: string;
@@ -308,6 +335,12 @@ export const api = {
   orderGoalSteps: (id: number, ids: number[]) => call<MonthGoal[]>('PUT', `/api/month-goals/${id}/steps/order`, { ids }),
   openMilestones: (year: number) => call<OpenAnnualGoal[]>('GET', `/api/annual-goals/open-milestones?year=${year}`),
   week: (week: string) => call<WeekView>('GET', `/api/weeks/${week}`),
+  /** The Month Backlog cut into columns: LIST (the notebook), STATUS or WEEK. */
+  monthBacklog: (month: string, sort: BacklogSort) => call<BacklogBoard>('GET', `/api/months/${month}/backlog?sort=${sort}`),
+  /** The Week Planning tab for one week. */
+  weekPlan: (week: string) => call<WeekPlanView>('GET', `/api/weeks/${week}/plan`),
+  /** "Pick From Backlog": several ticked tasks into a week's Top 5 or Other Important Tasks at once. */
+  placeAllInWeek: (week: string, taskIds: number[], section: WeekSection) => call<Placement>('POST', `/api/weeks/${week}/place`, { taskIds, section }),
   day: (date: string) => call<DayView>('GET', `/api/days/${date}`),
   setWeekPriorities: (week: string, taskIds: number[]) => call<WeekView>('PUT', `/api/weeks/${week}/priorities`, { taskIds }),
   setDayOrder: (date: string, taskIds: number[]) => call<DayView>('PUT', `/api/days/${date}/order`, { taskIds }),

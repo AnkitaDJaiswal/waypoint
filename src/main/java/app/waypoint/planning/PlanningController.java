@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,6 +43,12 @@ class PlanningController {
     @GetMapping("/months/{month}")
     MonthPlanView monthPlan(@PathVariable String month) {
         return views.monthPlan(month);
+    }
+
+    /** Month Backlog tab: {@code GET /api/months/2027-01/backlog?sort=STATUS} (LIST, STATUS or WEEK). */
+    @GetMapping("/months/{month}/backlog")
+    BacklogBoard backlog(@PathVariable String month, @RequestParam(required = false) String sort) {
+        return views.backlog(month, sort);
     }
 
     /** Month at a Glance: {@code GET /api/months/2027-01/calendar}. */
@@ -80,6 +87,12 @@ class PlanningController {
         return views.monthPlan(Calendar.monthOfWeek(Calendar.validWeek(week)).toString());
     }
 
+    /** Week Planning tab: {@code GET /api/weeks/2027-W03/plan}. */
+    @GetMapping("/weeks/{week}/plan")
+    WeekPlanView weekPlan(@PathVariable String week) {
+        return views.weekPlan(week);
+    }
+
     /** Week page: {@code GET /api/weeks/2027-W03}. */
     @GetMapping("/weeks/{week}")
     WeekView week(@PathVariable String week) {
@@ -103,13 +116,23 @@ class PlanningController {
         return priorities.setWeekPriorities(week, r.taskIds());
     }
 
-    /** Drop or star a task into a week: {@code {"taskId": 12, "section": "TOP_FIVE"}} or {@code "OTHER"}. */
-    record PlaceRequest(long taskId, PriorityService.Section section) {
+    /**
+     * Drop or star a task into a week: {@code {"taskId": 12, "section": "TOP_FIVE"}} or {@code "OTHER"}.
+     * "Pick From Backlog" sends several at once: {@code {"taskIds": [12, 19], "section": "OTHER"}}.
+     */
+    record PlaceRequest(Long taskId, List<Long> taskIds, PriorityService.Section section) {
     }
 
     @PostMapping("/weeks/{week}/place")
     PriorityService.Placement placeInWeek(@PathVariable String week, @RequestBody PlaceRequest r) {
-        return priorities.placeInWeek(week, r.taskId(), r.section() == null ? PriorityService.Section.TOP_FIVE : r.section());
+        PriorityService.Section section = r.section() == null ? PriorityService.Section.TOP_FIVE : r.section();
+        if (r.taskIds() != null && !r.taskIds().isEmpty()) {
+            return priorities.placeAllInWeek(week, r.taskIds(), section);
+        }
+        if (r.taskId() == null) {
+            throw new IllegalArgumentException("Say which task to place.");
+        }
+        return priorities.placeInWeek(week, r.taskId(), section);
     }
 
     /** Today's "+ Add Priority" with a new title: {@code {"title": "Book flights"}}. */

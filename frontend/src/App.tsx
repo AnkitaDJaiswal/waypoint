@@ -22,13 +22,13 @@ function OldMonthAddress() {
 }
 
 /**
- * The Week Planner page is gone: a week now opens big inside the Month Planner.
- * Old /week links land there, with the same week open (this week when none is given).
+ * The Week Planner page is gone: weeks are planned on the Month Planner's Week Planning tab.
+ * Old /week links land there, on the same week (this week when none is given).
  */
 function OldWeekAddress() {
   const { search } = useLocation();
   const week = new URLSearchParams(search).get('week');
-  const to = week ? `/month?month=${monthOfWeek(week)}&tab=plan&week=${week}` : '/month?tab=plan';
+  const to = week ? `/month?month=${monthOfWeek(week)}&tab=week&week=${week}` : '/month?tab=week';
   return <Navigate to={to} replace />;
 }
 
