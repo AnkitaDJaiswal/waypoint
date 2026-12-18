@@ -250,8 +250,8 @@ export default function TodayPage() {
           <button type="submit">Add</button>
         </form>
         <p className="muted small">
-          Drag tasks to change their order. Double-click a task to edit it. Plan more in the <Link to="/month?tab=plan">Month Planner</Link>.
-          Unfinished top 3 tasks from earlier days wait in <Link to={`/month?month=${monthOfWeek(day.week)}&tab=plan&week=${day.week}`}>this week, opened big</Link>.
+          Drag tasks to change their order. Double-click a task to edit it. Plan more in the <Link to="/month?tab=week">Month Planner</Link>.
+          Unfinished top 3 tasks from earlier days wait in <Link to={`/month?month=${monthOfWeek(day.week)}&tab=week&week=${day.week}`}>this week's Week Planning</Link>.
         </p>
         </>}
       </div>

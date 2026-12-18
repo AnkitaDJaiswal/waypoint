@@ -1,6 +1,6 @@
 # Month Backlog and Week Planning tabs
 
-- **Status:** Agreed
+- **Status:** Built
 - **Date:** 2026-12-18
 - **Mockups:** project files `waypoint/backlog-split-tabs/` (L2, round-3 columns, round-8 Week Planning)
 
@@ -86,5 +86,5 @@ Only **planning** (backend) and the Month Planner screens. All sorting, grouping
 - Screenshots of both tabs (with tasks and empty) in the PR.
 
 ## Open questions
-1. Carry line for unfinished earlier-week tasks: a slim red line above the two boxes on Week Planning (suggested).
-2. Pick From Backlog also lists In Progress tasks that are not in a week (suggested yes).
+None. Agreed 18 Dec 2026: the carry line sits as a slim red line above the two boxes, and Pick From Backlog also
+lists In Progress tasks that are not in a week.

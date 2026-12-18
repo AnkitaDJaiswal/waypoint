@@ -3,6 +3,7 @@ package app.waypoint.planning;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,10 +29,11 @@ class PlanningViewService {
     private final MonthGoalService monthGoals;
     private final WeekCarries carries;
     private final WeekBoxes weekBoxes;
+    private final WeekPlans weekPlans;
     private final Clock clock;
 
     PlanningViewService(TaskRepository tasks, Priorities priorities, DayJournal journal, MonthJournal monthJournal,
-            MonthGoalService monthGoals, WeekCarries carries, WeekBoxes weekBoxes, Clock clock) {
+            MonthGoalService monthGoals, WeekCarries carries, WeekBoxes weekBoxes, WeekPlans weekPlans, Clock clock) {
         this.tasks = tasks;
         this.priorities = priorities;
         this.journal = journal;
@@ -39,6 +41,7 @@ class PlanningViewService {
         this.monthGoals = monthGoals;
         this.carries = carries;
         this.weekBoxes = weekBoxes;
+        this.weekPlans = weekPlans;
         this.clock = clock;
     }
 
@@ -68,6 +71,27 @@ class PlanningViewService {
                 boxes, startWeek, earlier, notFinished, monthCarries,
                 monthJournal.ratingFor(month), monthJournal.noteFor(month), monthGoals.forMonth(month), weekTopFive,
                 MonthProgress.of(month, monthTasks, today()));
+    }
+
+    /**
+     * The Month Backlog tab: the numbered Backlog Tasks List cut into columns by {@code sort} (see
+     * {@link BacklogSort}). Numbers are the tasks' places on the list, so they are the same in every sort.
+     */
+    BacklogBoard backlog(String monthText, String sort) {
+        YearMonth month = Calendar.parseMonth(monthText);
+        List<Task> list = tasks.findMonthList(month.toString());
+        List<NumberedTask> numbered = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            numbered.add(new NumberedTask(i + 1, TaskView.of(list.get(i))));
+        }
+        BacklogSort by = BacklogSort.named(sort);
+        return new BacklogBoard(month.toString(), by, by.columns(numbered, Calendar.weeksOfMonth(month)));
+    }
+
+    /** The Week Planning tab for one week: see {@link WeekPlanView}. */
+    WeekPlanView weekPlan(String weekText) {
+        WeekView week = week(weekText);
+        return weekPlans.build(week.week().week(), week.unfinishedEarlier(), week.pendingFromEarlierWeeks());
     }
 
     /** Month at a Glance: every task planned into one of the month's weeks. */

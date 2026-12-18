@@ -10,22 +10,27 @@
 
 **What it is.** The Month Planner is the page where the owner plans a month the way she does on paper:
 three goals for the month, one long numbered list of tasks (the "Backlog Tasks List"), and one week at a
-time with a Top 5. It lives at `/month` and has two tabs:
+time with a Top 5. It lives at `/month` and has three tabs (since 18 Dec 2026; before that the list and the
+week shared one "Backlog Planning" tab):
 
 | Tab | What it shows | Main code |
 | --- | --- | --- |
 | 🎯 **Goal Setting** | Top 3 Goals This Month (own goals or a milestone of an annual goal, each with its tasks), Month Progress ring, "How was your month?" stars + one-line note, Routines This Month dots | `MonthGoalService`, `MonthGoals`, `MonthJournal`, `ReflectionService`, `MonthProgress` |
-| 📋 **Backlog Planning** | Slim red "still open from earlier months" bar, the numbered notebook list with a status filter, one week box (Top 5 + Other Important Tasks), carry box, ‹ › weeks, ⤢ week opened big | `PlanningViewService`, `WeekBoxes`, `ListCounts`, `PriorityService`, `WeekCarryService`, `TaskMoveService` |
+| **Month Backlog** (numbered-list icon) | Slim red "still open from earlier months" bar, then only the list: numbered notebook pages, a round status sign in front of each task, Show filter, and **Sort: List Order / Status / Week** (columns cut by the server; numbers never change). No planning here | `PlanningViewService.backlog`, `BacklogSort`, `BacklogBoard`, `ListCounts`, `TaskMoveService` |
+| **Week Planning** ("WEEK" calendar icon) | One week at a time (‹ ›): Week Top 5 and Other Important Tasks in two same-size boxes, the seven days side by side with the filter All Tasks / Week Top 5 / Day's Top 3, the red carry line, and **☰ Pick From Backlog** (a side panel of tasks in no week yet) | `PlanningViewService.weekPlan`, `WeekPlans`, `WeekPlanView`, `WeekBoxes`, `PriorityService`, `WeekCarryService` |
 
-![Backlog Planning, this week](../images/month-planner/1-this-week-carry-box.png)
+![Month Backlog](../images/month-planner/20-month-backlog.png)
+![Week Planning](../images/month-planner/21-week-planning.png)
 
-More pictures: [a past week](../images/month-planner/5-past-week-week2.png),
-[week box hidden, three pages](../images/month-planner/7-week-hidden-three-pages.png),
+More pictures: [sorted by status](../images/month-planner/22-month-backlog-sort-status.png),
+[sorted by week](../images/month-planner/23-month-backlog-sort-week.png),
+[Pick From Backlog](../images/month-planner/24-pick-from-backlog.png),
 [a new priority on Today](../images/month-planner/11-today-new-priority-toast.png).
 
 Specs (what was agreed with the owner): `docs/specs/2026-12-month-planner.md` (two tabs, goals),
 `docs/specs/2026-12-backlog-planning-weeks.md` (week window) and
-`docs/specs/2026-12-backlog-planning-notebook.md` (the notebook redesign).
+`docs/specs/2026-12-backlog-planning-notebook.md` (the notebook redesign) and
+`docs/specs/2026-12-month-backlog-and-week-planning.md` (the list and the week split into two tabs).
 
 ---
 
@@ -51,10 +56,10 @@ These are the owner's rules. Most of the design below exists to make them imposs
  ┌──────────────────────────────┐   JSON / HTTP    ┌────────────────────────────────────────────────┐
  │ MonthPlannerPage             │ ───────────────► │ planning module                                │
  │  ├ Goal Setting tab          │                  │   controllers → services → repositories        │
- │  ├ Backlog Planning tab      │ ◄─────────────── │                     │                          │
- │  └ WeekFocus (opened big)    │  MonthPlanView   │   PlanningApi (public door) ◄── other modules  │
- │ TodayPage (+ Add Priority)   │                  │   listens to goals' MilestonesRemoved event    │
- │ api.ts = the only gateway    │                  ├────────────────────────────────────────────────┤
+ │  ├ Month Backlog tab         │ ◄─────────────── │                     │                          │
+ │  └ Week Planning tab         │  MonthPlanView,  │   PlanningApi (public door) ◄── other modules  │
+ │ TodayPage (+ Add Priority)   │  BacklogBoard,   │   listens to goals' MilestonesRemoved event    │
+ │ api.ts = the only gateway    │  WeekPlanView    ├────────────────────────────────────────────────┤
  └──────────────────────────────┘                  │ goals, routines, history (undo), insights ...  │
                                                    └──────────────────────┬─────────────────────────┘
                                                                           │ JPA + JdbcTemplate
@@ -130,7 +135,8 @@ moved, the task row no longer remembers where it was, so each decision is writte
             │   │   │                   │                        │
    read ◄───┘   │   └──► WeekCarryService ──┐                    │
    PlanningViewService   │   PriorityService ┤──► TaskMoveService ─► Task (rich entity)
-     ├ WeekBoxes         │      │            │        │
+     ├ WeekBoxes, WeekPlans │   │            │        │
+     ├ BacklogSort (Strategy)│  │            │        │
      ├ ListCounts.of     │      └──► TaskService (create, list_order)
      ├ MonthProgress.of  │                   │
      └ MonthGoalService.forMonth             └──► WeekCarries (JdbcTemplate, week_carry)
@@ -138,6 +144,7 @@ moved, the task row no longer remembers where it was, so each decision is writte
    Repositories / stores:  TaskRepository (Spring Data JPA)   Priorities (week_priority, day_priority)
                            MonthGoals, MonthJournal, DayJournal (JdbcTemplate)
    Views (records):        MonthPlanView, WeekBox, WeekBox.CarriedAway, ListCounts, MonthProgress,
+                           BacklogBoard, NumberedTask, WeekPlanView,
                            WeekRef, TaskView, DayView, WeekView, CalendarView
 ```
 
@@ -147,6 +154,8 @@ moved, the task row no longer remembers where it was, so each decision is writte
 | `MonthGoalsController` | Same for Top 3 Goals and their tasks |
 | `PlanningViewService` | Gathers and packs the read models (`MonthPlanView`, `DayView`, ...). Reads only |
 | `WeekBoxes` | Builds one `WeekBox`: Top 5 ids, Other ids, done/total, This/Past/Next, where unfinished tasks went |
+| `BacklogSort` | Strategy enum: cuts the numbered list into columns for List Order, Status or Week |
+| `WeekPlans` | Builds one `WeekPlanView`: Top 5, numbered Others, seven days with their three filters, no-day count, what Pick From Backlog offers |
 | `ListCounts` | Counts the list by status, plus planned and active ("17/36 Tasks Planned") |
 | `MonthProgress` | The Goal Setting card's numbers: done, total, %, not planned, days left |
 | `PriorityService` | Week Top 5 and day Top 3 rules: limits, `placeInWeek`, `addNewDayPriority` |
@@ -198,7 +207,7 @@ moved, the task row no longer remembers where it was, so each decision is writte
 | Pattern | Where | Why |
 | --- | --- | --- |
 | **Layered architecture** (Controller → Service → Repository) | the whole module | HTTP, rules and SQL never mix |
-| **Strategy** (enum with behaviour) | `TaskMove`, `WeekCarryService.Action` | one algorithm per choice, picked by the request (`{"action":"CARRY"}`) |
+| **Strategy** (enum with behaviour) | `TaskMove`, `WeekCarryService.Action`, `BacklogSort` | one algorithm per choice, picked by the request (`{"action":"CARRY"}`) |
 | **Repository** | `TaskRepository` (Spring Data JPA), `Priorities`, `MonthGoals`, `MonthJournal`, `WeekCarries` | the only places that know SQL |
 | **Facade** | `PlanningApi`, `GoalsApi` | one small door into a module |
 | **DTO / Read model** | `MonthPlanView`, `DayView`, `WeekBox`, `TaskView` | the page gets exactly what it draws, in one reply |
@@ -225,6 +234,23 @@ MonthPlannerPage ── GET /api/months/2026-12 ──► PlanningViewService.mo
    findNotFinishedInEarlierWeeks (only if this month holds this week) → red carry box
    MonthProgress.of, MonthGoalService.forMonth, MonthJournal → Goal Setting tab
 ◄── one MonthPlanView JSON; the page draws it
+```
+
+**Sort the Month Backlog by status or week**
+```
+"Sort: Status" ─ GET /api/months/2026-12/backlog?sort=STATUS ─► PlanningViewService.backlog
+   list = findMonthList → NumberedTask(1..N)        (the number is the list place, never recomputed)
+   BacklogSort.named("STATUS").columns(list, weeks)  → To Do | In Progress | Done | Cancelled
+◄── BacklogBoard { sort, columns[{key, title, subtitle, tasks}] }  → the page draws the columns
+```
+
+**Open the Week Planning tab and pick from the backlog**
+```
+GET /api/weeks/2026-W51/plan ─► PlanningViewService.weekPlan ─► WeekPlans.build
+   Top 5 (still in the week), Others numbered 1..n, 7 days × {all, weekTopFive, dayTopThree}
+   noDay count, pickable = list tasks in no week and still to do / in progress (with list numbers)
+"→ Other Tasks" ─ POST /api/weeks/2026-W51/place {taskIds: [19, 22], section: OTHER} ─► PriorityService.placeAllInWeek
+   each id goes through placeInWeek (same rules: only list tasks, cancelled refused, 6th Top 5 joins Others)
 ```
 
 **Drag a list task into the week's Top 5**
@@ -270,6 +296,9 @@ POST /api/months/2026-12/goals {milestoneId} ─► MonthGoalService.add
   gets the next number), cancelled tasks keeping their place, every week task being on its month's list,
   carry and leave (with history and Undo), placing into Top 5 / Other (full Top 5, cancelled refused), list
   counts and Month Progress, week boxes knowing This / Past / Next, and new Today priorities getting a list number.
+- `MonthBacklogAndWeekPlanningTests`: the three sorts with unchanged numbers, a bad sort refused, the week plan
+  (Top 5, numbered Others, today's column, the Week Top 5 and Day's Top 3 filters, no-day count, what can be
+  picked) and picking several tasks at once (Top 5 full → the rest join Others, an empty pick refused).
 - **Architecture test** `ModularityTests`: fails the build if a module reaches inside another.
 - **Type check** of the screens: `npx tsc -b`.
 
@@ -301,7 +330,7 @@ POST /api/months/2026-12/goals {milestoneId} ─► MonthGoalService.add
 1. *How do you guarantee a week never holds a task that isn't on the list?* The data model: planning into a
    week sets the month; the only API into a week takes an existing id. Plus a test.
 2. *Why a modular monolith?* One user, local, simple deploy; module borders enforced by a test.
-3. *Where is the Strategy pattern and why an enum?* `TaskMove`, `WeekCarryService.Action`.
+3. *Where is the Strategy pattern and why an enum?* `TaskMove`, `WeekCarryService.Action`, `BacklogSort`.
 4. *How does undo work without undo code?* SQLite triggers write the reverse SQL; one request = one step.
 5. *How do you test time-based rules?* Inject `Clock`, fix it in tests.
 6. *What would you change for 10,000 tasks?* Batch week-box queries, add paging to the list, maybe cache the
