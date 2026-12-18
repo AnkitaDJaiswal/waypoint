@@ -1398,3 +1398,5 @@ button.mh-typed { padding: 0; margin-top: 4px; }
 /* A little air between the Show / Sort filters and the list */
 .notebook .show-filter { margin-bottom: 12px; }
 .notebook.is-folded .notebook-head { margin: 0; }
+/* A little air between the rows of the Backlog Tasks List, so each task is easy to read */
+.notebook .task-item { padding-top: 5px; padding-bottom: 5px; }
