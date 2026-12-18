@@ -1,6 +1,6 @@
 # Month Backlog and Week Planning tabs
 
-- **Status:** Draft
+- **Status:** Agreed
 - **Date:** 2026-12-18
 - **Mockups:** project files `waypoint/backlog-split-tabs/` (L2, round-3 columns, round-8 Week Planning)
 
