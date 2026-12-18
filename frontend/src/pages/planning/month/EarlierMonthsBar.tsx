@@ -36,17 +36,20 @@ export default function EarlierMonthsBar({ month, tasks, row, onBring, onBringAl
           title={open ? 'Hide these tasks' : 'Show these tasks, month by month'}>{open ? 'Hide ▴' : 'Show ▾'}</button>
       </div>
       {open && (
-        <div className="earlier-cols">
+        <div className={`earlier-cols ${groups.size === 1 ? 'one-month' : ''}`}>
           {[...groups].map(([m, list]) => (
             <div key={m}>
               <div className="earlier-month">{formatMonthLong(m)} <span className="muted">{list.length}</span></div>
-              {list.map((t) => (
+              <div className="earlier-list">
+              {list.map((t, i) => (
                 <div key={t.id} className="earlier-task">
+                  <span className="task-number">{i + 1}.</span>
                   {row(t)}
                   <button type="button" className="chip-button go" onClick={() => onBring(t)}
                     title={`Bring into ${monthName}'s Backlog Tasks List`}>→ {monthName}</button>
                 </div>
               ))}
+              </div>
             </div>
           ))}
           <p className="muted small earlier-help">Or drag a task onto the Backlog Tasks List.</p>

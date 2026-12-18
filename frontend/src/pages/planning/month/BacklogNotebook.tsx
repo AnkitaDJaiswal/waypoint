@@ -112,7 +112,7 @@ export default function BacklogNotebook({ monthName, list, counts, sort, onSort,
         <input placeholder={`Add a task to ${monthName}'s list`} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="New task" />
         <button type="submit">Add Task</button>
       </form>
-      <p className="muted small">Click a status sign to change it. Light yellow = already in a week; plan weeks on the Week Planning tab.</p>
+      <p className="muted small">Click a status sign to change it. A yellow “Week 3” tag = already in that week; plan weeks on the Week Planning tab.</p>
     </DropZone>
   );
 }

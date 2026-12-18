@@ -1351,3 +1351,47 @@ button.mh-typed { padding: 0; margin-top: 4px; }
   .mh-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mh-grid { grid-template-columns: 1fr; }
 }
+
+/* ---- Week Planning round 2 (thread #22): minimize buttons, carry list, days as rows ---- */
+.earlier-bar { margin-bottom: 20px; }
+.month-page .task-item.is-planned:not(.status-row-in-progress) { background: none; }
+.month-page .task-item.is-planned:not(.status-row-in-progress) .quick-tools { background: var(--panel); }
+.fold-button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; width: 28px; height: 26px; padding: 0;
+  color: var(--muted); font-size: 13px; line-height: 1; flex: none; }
+.fold-button:hover { color: var(--accent); border-color: var(--accent); }
+.week-planning .card-title { display: flex; align-items: center; gap: 10px; }
+.week-planning .card-title > .spacer { flex: 1; }
+.week-planning .card-title .card-count { margin-left: 8px; font-weight: 500; }
+.pick-button.small { padding: 3px 10px; font-size: 13px; }
+.pick-button:disabled { opacity: .45; cursor: default; }
+.wp-box.is-folded, .wp-days-card.is-folded, .wp-carry.is-folded { height: auto; }
+.wp-box.is-folded .card-title, .wp-days-card.is-folded .card-title, .wp-carry.is-folded .card-title { margin: 0; }
+.wp-boxes { align-items: start; }
+.wp-carry { padding-top: 12px; padding-bottom: 10px; }
+.wp-carry .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.carry-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.carry-row:last-child { border-bottom: 0; }
+.carry-row .task-number { font-weight: 700; color: var(--text); }
+.carry-title { flex: 1; min-width: 0; }
+.carry-from { white-space: nowrap; margin-right: 6px; }
+.carry-row .chip-button { white-space: nowrap; }
+/* Days as rows: Mon, then Tue, then Wed ... each day's tasks run across */
+.wp-days.rows { display: flex; flex-direction: column; }
+.wp-days.rows .wp-day { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; min-height: 0; border-right: 0;
+  border-bottom: 1px solid var(--line); padding: 6px 8px; gap: 12px; }
+.wp-days.rows .wp-day:last-child { border-bottom: 0; }
+.wp-days.rows .wp-day-name { border-bottom: 0; padding: 4px 0; margin: 0; }
+.wp-day-tasks { display: flex; flex-wrap: wrap; gap: 4px 28px; min-height: 30px; align-items: center; }
+.wp-day-tasks > .sortable { min-width: 0; }
+.wp-days.rows .wp-day .task-item .task-title { font-size: 14px; }
+.wp-day-tasks .empty { margin: 0; }
+.wp-carry.panel { background: var(--panel); }
+.week-planning .card-title > span:first-child, .pick-button.small { white-space: nowrap; }
+.week-planning .card-title small { font-size: 13px; font-weight: 500; }
+.wp-box .card-title small.muted { display: block; margin-top: 1px; }
+.wp-box .card-title > span:first-child { line-height: 1.2; }
+.earlier-task .task-number { font-weight: 700; color: var(--text); }
+/* Only one earlier month: its tasks use the whole width, three columns like the list below */
+.earlier-cols.one-month { grid-template-columns: minmax(0, 1fr); }
+.earlier-cols.one-month .earlier-list { columns: 3; column-gap: 24px; }
+.earlier-cols.one-month .earlier-task { break-inside: avoid; }
