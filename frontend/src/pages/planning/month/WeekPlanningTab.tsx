@@ -48,7 +48,7 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
   const [filter, setFilter] = useState<DayFilter>('all');
   const [picking, setPicking] = useState<WeekSection | null>(null);
   /** Which cards are minimized to a slim title line. */
-  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const [folded, setFolded] = useState<Record<string, boolean>>({ carry: true });
   const fold = (key: string) => setFolded((f) => ({ ...f, [key]: !f[key] }));
   const foldButton = (key: string, what: string) => <FoldButton folded={!!folded[key]} onToggle={() => fold(key)} what={what} />;
   const pickButton = (section: WeekSection, full = false) => (
@@ -146,11 +146,14 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
           : list === 'other' ? { on: false, label: 'Make it a Top 5 priority', toggle: () => place([t.id], 'TOP_FIVE') } : undefined} />
     </div>
   );
-  const leftovers = (title: string, list: Task[], note: (t: Task) => string, help: string) => list.length > 0 && (
-    <div className="panel accent-red week-leftovers">
-      <h2 className="card-title"><span>{title}</span><span className="card-count">{list.length}</span></h2>
-      <p className="muted small">{help}</p>
-      {list.map((t, i) => row(t, 'leftover', i, list.length, undefined, note(t)))}
+  const leftovers = (key: string, title: string, list: Task[], note: (t: Task) => string, help: string) => list.length > 0 && (
+    <div className={`panel accent-red week-leftovers ${folded[key] ? 'is-folded' : ''}`}>
+      <h2 className="card-title"><span>{title} <span className="card-count">{list.length}</span></span>
+        <span className="spacer" />{foldButton(key, 'this list')}</h2>
+      {!folded[key] && <>
+        <p className="muted small">{help}</p>
+        {list.map((t, i) => row(t, 'leftover', i, list.length, { number: i + 1 }, note(t)))}
+      </>}
     </div>
   );
   const carry = visible(view.notFinishedEarlier);
@@ -259,10 +262,10 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
         )}</>}
       </div>
 
-      {leftovers('Top 3 Not Finished on Earlier Days', visible(view.unfinishedTopThree),
+      {leftovers('topThree', 'Top 3 Not Finished on Earlier Days', visible(view.unfinishedTopThree),
         (t) => `was top 3 on ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`,
         'These stay where they are until you decide. Drag one onto a day or into the Top 5.')}
-      {leftovers('Other Tasks Still Pending', visible(view.pendingFromEarlierWeeks),
+      {leftovers('pending', 'Other Tasks Still Pending', visible(view.pendingFromEarlierWeeks),
         (t) => `from ${weekdayShort(t.plannedDate!)} ${formatDate(t.plannedDate)}`,
         'Not finished in the week they were planned for. They stay until you decide: drag one onto a day, or use its menu.')}
 
