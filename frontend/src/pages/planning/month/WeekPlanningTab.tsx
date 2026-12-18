@@ -9,6 +9,8 @@ import { deleteTasks, useVisibleTasks } from '../../../hooks/taskActions';
 import { placeAt, useSortable } from '../../../hooks/useSortable';
 import { useTaskContext } from '../../../hooks/useTaskContext';
 import PickFromBacklog from './PickFromBacklog';
+import StatusIcon from '../../../components/StatusIcon';
+import FoldButton from '../../../components/FoldButton';
 
 const BADGE: Record<WeekBox['when'], string> = { THIS: 'This Week', PAST: 'Past Week', NEXT: 'Next Week', LATER: 'Later Week' };
 /** The Days filter. */
@@ -22,14 +24,17 @@ const DAY_FILTERS: { key: DayFilter; label: string; tip: string }[] = [
 /**
  * In plain words: the Week Planning tab: one week at a time (‹ › to step).
  *
- *   ‹ › Dec-Week-3 – Tasks  #W51 14 to 20 Dec  This Week     2 of 7 done ███░░  [☰ Pick From Backlog 17]
- *   [ Week Top 5 Priorities ]  [ Other Important Tasks (If Time Permits) ]   (same size, 5 rows)
- *   [ Mon | Tue | Wed | Thu | Fri | Sat | Sun ]     Days: All Tasks | Week Top 5 | Day's Top 3
+ *   ‹ › Dec-Week-3 – Tasks  #W51 14 to 20 Dec  This Week                      2 of 7 done ███░░
+ *   [ Not Finished in Earlier Weeks: 1. task  → Carry to This Week | Leave in Backlog ... ]   ▴
+ *   [ Week Top 5 Priorities  ☰ Pick ▴ ]  [ Other Important Tasks  ☰ Pick ▴ ]   (same size, 5 rows)
+ *   [ Days ▴  Mon: task  task / Tue: task / ... / Sun ]   Days: All Tasks | Week Top 5 | Day's Top 3
  *
- * The month's list is not shown here: "Pick From Backlog" opens it as a side panel, showing only tasks that are
- * in no week yet. Tick some and send them to the Top 5 or Other Tasks, or drag one onto a day. Tasks are dragged
- * between the boxes and the days. Everything shown (numbers, counts, what each filter holds) comes from the
- * server's WeekPlanView. See docs/specs/2026-12-month-backlog-and-week-planning.md.
+ * Every card has a ▴ button (top right) that minimizes it to its title line. "Pick From Backlog" in a box opens
+ * the month's list as a side panel, showing only tasks that are in no week yet; the ticked ones go into that box.
+ * A task can also be dragged from the panel onto a day. Tasks are dragged between the boxes and the days.
+ * Everything shown (numbers, counts, what each filter holds) comes from the
+ * server's WeekPlanView. See docs/specs/2026-12-month-backlog-and-week-planning.md and
+ * docs/specs/2026-12-week-planning-round-2.md.
  */
 export default function WeekPlanningTab({ week, onWeek, onChanged }: {
   week: string;
@@ -41,7 +46,18 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
   const [view, setView] = useState<WeekPlanView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<DayFilter>('all');
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<WeekSection | null>(null);
+  /** Which cards are minimized to a slim title line. */
+  const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const fold = (key: string) => setFolded((f) => ({ ...f, [key]: !f[key] }));
+  const foldButton = (key: string, what: string) => <FoldButton folded={!!folded[key]} onToggle={() => fold(key)} what={what} />;
+  const pickButton = (section: WeekSection, full = false) => (
+    <button type="button" className={`pick-button small ${picking === section ? 'on' : ''}`} disabled={full}
+      onClick={() => setPicking(picking === section ? null : section)}
+      title={full ? 'The Top 5 is full' : `Pick backlog tasks (not in any week yet) for ${section === 'TOP_FIVE' ? 'the Week Top 5' : 'Other Important Tasks'}`}>
+      ☰ Pick From Backlog
+    </button>
+  );
   const visible = useVisibleTasks();
   const dropTask = useRef<(id: number, list: string, index: number) => void>(() => undefined);
   const sort = useSortable<string>((id, list, index) => dropTask.current(id, list, index));
@@ -138,7 +154,7 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
     </div>
   );
   const carry = visible(view.notFinishedEarlier);
-  const decide = (action: 'CARRY' | 'LEAVE') => run(() => api.decideUnfinished(week, action));
+  const decide = (action: 'CARRY' | 'LEAVE', taskId?: number) => run(() => api.decideUnfinished(week, action, taskId));
 
   return (
     <div className="week-planning">
@@ -154,35 +170,48 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
         <div className="mini-bar wp-bar" role="progressbar" aria-valuemin={0} aria-valuemax={box.total} aria-valuenow={box.done} aria-label={`${box.done} of ${box.total} done`}>
           <i style={{ width: `${box.total ? (100 * box.done) / box.total : 0}%` }} />
         </div>
-        <button type="button" className={`pick-button ${picking ? 'on' : ''}`} onClick={() => setPicking(!picking)}
-          title="Open the backlog tasks that are not in any week yet, and pick some for this week">
-          ☰ Pick From Backlog <b>{view.pickable.length}</b>
-        </button>
       </div>
 
       {error && <div className="card error">{error}</div>}
 
       {carry.length > 0 && (
-        <div className="panel accent-red carry-line">
-          <span><b>{carry.length} {carry.length === 1 ? 'task' : 'tasks'} not finished in earlier weeks:</b>{' '}
-            <span className="muted">{carry.map((t) => t.title).join(' · ')}</span></span>
-          <button type="button" className="primary" onClick={() => decide('CARRY')} title="Move them into this week; Top 5 ones stay Top 5 while there is room">→ Carry to This Week</button>
-          <button type="button" onClick={() => decide('LEAVE')} title="Take them out of their week; they stay on the Backlog Tasks List">Leave in Backlog</button>
+        <div className={`panel accent-red wp-carry ${folded.carry ? 'is-folded' : ''}`}>
+          <div className="card-title">
+            <span>Not Finished in Earlier Weeks <span className="card-count">{carry.length}</span></span>
+            <span className="spacer" />
+            {!folded.carry && <>
+              <button type="button" className="chip-button go" onClick={() => decide('CARRY')} title="Move all of them into this week; Top 5 ones stay Top 5 while there is room">→ Carry All to This Week</button>
+              <button type="button" className="chip-button" onClick={() => decide('LEAVE')} title="Take all of them out of their week; they stay on the Backlog Tasks List">Leave All in Backlog</button>
+            </>}
+            {foldButton('carry', 'this list')}
+          </div>
+          {!folded.carry && carry.map((t, i) => (
+            <div key={t.id} className="carry-row">
+              <span className="task-number">{i + 1}.</span>
+              <StatusIcon status={t.status} />
+              <span className="carry-title">{t.title}</span>
+              <span className="muted small carry-from">from {weekName(t.plannedWeek!).replace(/ \(.*\)$/, '')}</span>
+              <button type="button" className="chip-button go" onClick={() => decide('CARRY', t.id)} title="Move this task into this week; a Top 5 task stays Top 5 while there is room">→ Carry to This Week</button>
+              <button type="button" className="chip-button" onClick={() => decide('LEAVE', t.id)} title="Take it out of its week; it stays on the Backlog Tasks List">Leave in Backlog</button>
+            </div>
+          ))}
         </div>
       )}
 
       <div className="wp-boxes">
-        <div className={`panel accent-blue wp-box drop-list ${sort.isOver('top5') ? 'over' : ''}`} {...sort.area('top5', top.length)} aria-label="Week Top 5 Priorities">
-          <h2 className="card-title"><span>Week Top 5 Priorities</span><span className="card-count">{top.length} of 5 set</span></h2>
-          {top.map((t, i) => row(t, 'top5', i, top.length, { number: i + 1, circle: true }))}
+        <div className={`panel accent-blue wp-box drop-list ${folded.top5 ? 'is-folded' : ''} ${sort.isOver('top5') ? 'over' : ''}`} {...sort.area('top5', top.length)} aria-label="Week Top 5 Priorities">
+          <h2 className="card-title"><span>Week Top 5 Priorities <span className="card-count">{top.length} of 5 set</span></span>
+            <span className="spacer" />{pickButton('TOP_FIVE', top.length >= 5)}{foldButton('top5', 'Week Top 5 Priorities')}</h2>
+          {!folded.top5 && <>{top.map((t, i) => row(t, 'top5', i, top.length, { number: i + 1, circle: true }))}
           {Array.from({ length: Math.max(0, 5 - top.length) }, (_, i) => (
             <div key={`empty-${i}`} className="wp-empty-slot"><span className="rank-circle is-empty">{top.length + i + 1}</span>Empty: pick a task from the backlog</div>
-          ))}
+          ))}</>}
         </div>
-        <div className={`panel accent-blue wp-box drop-list ${sort.isOver('other') ? 'over' : ''}`} {...sort.area('other', others.length)} aria-label="Other Important Tasks">
-          <h2 className="card-title"><span>Other Important Tasks (If Time Permits)</span><span className="card-count">{others.length} {others.length === 1 ? 'task' : 'tasks'}</span></h2>
-          {others.length === 0 && <p className="empty small">No other tasks yet: use “Pick From Backlog”.</p>}
-          {others.map((n, i) => row(n.task, 'other', i, others.length, { number: n.number }))}
+        <div className={`panel accent-blue wp-box drop-list ${folded.other ? 'is-folded' : ''} ${sort.isOver('other') ? 'over' : ''}`} {...sort.area('other', others.length)} aria-label="Other Important Tasks">
+          <h2 className="card-title"><span>Other Important Tasks <span className="card-count">{others.length} {others.length === 1 ? 'task' : 'tasks'}</span><small className="muted">If Time Permits</small></span>
+            <span className="spacer" />{pickButton('OTHER')}{foldButton('other', 'Other Important Tasks')}</h2>
+          {!folded.other && <>{others.length === 0 && <p className="empty small">No other tasks yet: use “Pick From Backlog”.</p>}
+          {others.map((n, i) => row(n.task, 'other', i, others.length, { number: n.number }))}</>}
         </div>
       </div>
 
@@ -198,16 +227,18 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
         </div>
       )}
 
-      <div className="panel accent-blue wp-days-card">
+      <div className={`panel accent-blue wp-days-card ${folded.days ? 'is-folded' : ''}`}>
         <div className="card-title">
           <span>Days <small className="muted">Monday to Sunday</small></span>
-          <div className="filter-switch" role="group" aria-label="Show on the days">
+          <span className="spacer" />
+          {!folded.days && <div className="filter-switch" role="group" aria-label="Show on the days">
             {DAY_FILTERS.map((f) => (
               <button key={f.key} type="button" className={filter === f.key ? 'on' : ''} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} title={f.tip}>{f.label}</button>
             ))}
-          </div>
+          </div>}
+          {foldButton('days', 'the days')}
         </div>
-        <div className="wp-days">
+        {!folded.days && <><div className="wp-days rows">
           {view.days.map((d) => {
             const tasks = visible(d[filter]);
             return (
@@ -216,14 +247,16 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
                 <Link to={d.today ? '/today' : `/today?date=${d.date}`} className="wp-day-name" title="Open this day on the Today page">
                   <b>{weekdayShort(d.date)}</b> <span>{formatDate(d.date).replace(/ \d{4}$/, '')}</span>
                 </Link>
-                {tasks.length === 0 ? <p className="empty small">Nothing planned</p> : tasks.map((t, i) => row(t, d.date, i, tasks.length))}
+                <div className="wp-day-tasks">
+                  {tasks.length === 0 ? <p className="empty small">Nothing planned</p> : tasks.map((t, i) => row(t, d.date, i, tasks.length))}
+                </div>
               </div>
             );
           })}
         </div>
         {view.noDay > 0 && (
           <p className="no-day-line small">{view.noDay} {view.noDay === 1 ? 'task' : 'tasks'} of this week {view.noDay === 1 ? 'has' : 'have'} no day yet: drag {view.noDay === 1 ? 'it' : 'them'} onto a day.</p>
-        )}
+        )}</>}
       </div>
 
       {leftovers('Top 3 Not Finished on Earlier Days', visible(view.unfinishedTopThree),
@@ -234,8 +267,8 @@ export default function WeekPlanningTab({ week, onWeek, onChanged }: {
         'Not finished in the week they were planned for. They stay until you decide: drag one onto a day, or use its menu.')}
 
       {picking && (
-        <PickFromBacklog tasks={view.pickable.filter((n) => visible([n.task]).length > 0)}
-          onClose={() => setPicking(false)}
+        <PickFromBacklog section={picking} tasks={view.pickable.filter((n) => visible([n.task]).length > 0)}
+          onClose={() => setPicking(null)}
           onSend={(ids, section) => place(ids, section)}
           dragProps={(t) => ({ onDragStart: () => sort.startDrag(t.id), onDragEnd: sort.endDrag })} />
       )}

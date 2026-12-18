@@ -282,6 +282,33 @@ class MonthPlannerApiTests {
     }
 
     @Test
+    void oneUnfinishedTaskCanBeCarriedOrLeftOnItsOwn() throws Exception {
+        // "Today" is Tuesday 19 January 2027, in 2027-W03
+        long top = task("{\"title\":\"Study HLD\",\"planMonth\":\"2027-01\"}");
+        long other = task("{\"title\":\"Register for Stepathon\",\"planMonth\":\"2027-01\"}");
+        long third = task("{\"title\":\"Order muslin cloth\",\"planMonth\":\"2027-01\"}");
+        for (long t : List.of(top, other, third)) {
+            send(post("/api/tasks/" + t + "/schedule"), "{\"to\":\"WEEK\",\"week\":\"2027-W02\"}").andExpect(status().isOk());
+        }
+        send(put("/api/weeks/2027-W02/priorities"), "{\"taskIds\":[" + top + "]}").andExpect(status().isOk());
+
+        // Carry only the Top 5 one: it stays Top 5, the others keep waiting in the red list
+        send(post("/api/weeks/2027-W03/unfinished"), "{\"action\":\"CARRY\",\"taskId\":" + top + "}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks", hasSize(2)))
+                .andExpect(jsonPath("$.weekTopFive['2027-W03'][?(@ == " + top + ")]").exists())
+                .andExpect(jsonPath("$.carries[?(@.taskId == " + top + ")].toWeek").value(org.hamcrest.Matchers.contains("2027-W03")));
+
+        // Leave only one in the backlog: it leaves its week, the last one still waits
+        send(post("/api/weeks/2027-W03/unfinished"), "{\"action\":\"LEAVE\",\"taskId\":" + other + "}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks", hasSize(1)))
+                .andExpect(jsonPath("$.notFinishedEarlierWeeks[0].id").value((int) third))
+                .andExpect(jsonPath("$.list[?(@.id == " + other + ")].plannedWeek").value(org.hamcrest.Matchers.contains((Object) null)));
+
+        // A task that is not waiting in the list is refused
+        send(post("/api/weeks/2027-W03/unfinished"), "{\"action\":\"CARRY\",\"taskId\":" + top + "}").andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void onlyTasksFromTheBacklogListCanBePlacedInAWeekTopFiveOrOthers() throws Exception {
         String week = "2027-W32";
         List<Long> ids = new java.util.ArrayList<>();
