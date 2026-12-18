@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Task, TaskStatus } from '../api';
 import type { TaskContext } from '../hooks/useTaskContext';
+import StatusIcon from './StatusIcon';
 
 export type TaskAction = { label: string; run: () => void; danger?: boolean };
 /** A small button shown on hover, such as "→ This Week". {@code tip} is its hover text. */
@@ -37,6 +38,13 @@ type Props = {
   number?: number;
   /** "circle" draws the number in a filled blue circle without a dot, as for a week's Top 5. */
   numberStyle?: 'plain' | 'circle';
+  /**
+   * Show the round status sign (○ ◐ ✓ ✕) in front of the title instead of the checkbox, as on the Month Backlog and
+   * Week Planning tabs. Clicking it calls onStatus with the next status.
+   */
+  statusIcon?: boolean;
+  /** A small label after the title, such as "Week 3" on a planned task of the Month Backlog. */
+  label?: string;
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = { OPEN: 'To Do', IN_PROGRESS: 'In Progress', DONE: 'Done', DROPPED: 'Cancelled' };
@@ -61,7 +69,7 @@ export function StatusPill({ status, onChange }: { status: TaskStatus; onChange?
 /** One task row: checkbox, title, where it comes from, status, and a small menu of moves. */
 export default function TaskItem({
   task, context, onToggle, actions = [], onPickDay, star, draggable, note, onRename, onStatus, dragProps, className = '',
-  onNextDay, onDelete, quick = [], tip, hideArea = false, number, numberStyle = 'plain',
+  onNextDay, onDelete, quick = [], tip, hideArea = false, number, numberStyle = 'plain', statusIcon = false, label,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -98,7 +106,9 @@ export default function TaskItem({
         ? <span className="task-number rank-circle" aria-label={`Priority ${number}`}>{number}</span>
         : <span className="task-number" data-drag-handle>{number}.</span>)}
       {!hideArea && <span className="area-bar" style={{ background: color ?? 'var(--line)' }} aria-hidden />}
-      {task.status === 'DROPPED'
+      {statusIcon
+        ? <StatusIcon status={task.status} onChange={onStatus ?? ((st) => onToggle(st === 'DONE'))} />
+        : task.status === 'DROPPED'
         // A cancelled task keeps its place in the list, like a crossed-out line in a notebook, but can't be ticked
         ? <span className="cancelled-mark" title="Cancelled. Use ⋯ → Bring Back to make it a to do again." aria-label="Cancelled">✕</span>
         : <input type="checkbox" checked={done} onChange={(e) => onToggle(e.target.checked)} aria-label={`Done: ${task.title}`} />}
@@ -133,6 +143,7 @@ export default function TaskItem({
           </span>
         )}
       </div>
+      {label && !editing && <span className="row-label">{label}</span>}
       {!editing && (onRename || onNextDay || onDelete || quick.length > 0) && (
         <span className="quick-tools">
           {quick.map((q) => (
@@ -143,7 +154,7 @@ export default function TaskItem({
           {onDelete && <button title="Delete" aria-label={`Delete ${task.title}`} className="danger" onClick={onDelete}>🗑</button>}
         </span>
       )}
-      {onStatus && <StatusPill status={task.status} onChange={onStatus} />}
+      {onStatus && !statusIcon && <StatusPill status={task.status} onChange={onStatus} />}
       {star && (
         <button className={`star ${star.on ? 'on' : ''}`} onClick={star.toggle} aria-pressed={star.on} title={star.label} aria-label={star.label}>
           {star.on ? '★' : '☆'}

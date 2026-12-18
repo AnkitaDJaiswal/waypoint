@@ -79,6 +79,23 @@ class PriorityService {
     }
 
     /**
+     * "Pick From Backlog": puts several ticked tasks into a week at once, in the order given, with the same rules as
+     * {@link #placeInWeek}. When the Top 5 fills up, the rest join the Other Important Tasks.
+     */
+    Placement placeAllInWeek(String weekText, List<Long> taskIds, Section section) {
+        if (taskIds == null || taskIds.isEmpty()) {
+            throw new IllegalArgumentException("Tick at least one task first.");
+        }
+        boolean full = false;
+        Placement last = null;
+        for (Long id : unique(taskIds)) {
+            last = placeInWeek(weekText, id, section);
+            full |= last.topFiveWasFull();
+        }
+        return new Placement(full, last.month());
+    }
+
+    /**
      * What "+ Add Priority" on the Today page did with a new task.
      *
      * @param task       the new task
