@@ -30,6 +30,11 @@ class Goal {
     private LocalDate statusDate;
     private String abandonReason;
     private int sortOrder;
+    @Enumerated(EnumType.STRING)
+    private ProgressBy progressBy = ProgressBy.VALUE;
+    @Enumerated(EnumType.STRING)
+    private GoalSource source = GoalSource.ENTRIES;
+    private Long sourceRoutineId;
 
     protected Goal() {
     }
@@ -47,7 +52,15 @@ class Goal {
         this.startValue = d.startValue() == null ? 0 : d.startValue();
         this.targetValue = d.targetValue();
         this.deadline = d.deadline();
+        this.progressBy = d.progressBy() == null ? ProgressBy.VALUE : d.progressBy();
+        this.source = d.source() == null ? GoalSource.ENTRIES : d.source();
+        this.sourceRoutineId = this.source == GoalSource.ROUTINE ? d.sourceRoutineId() : null;
+        if (this.source == GoalSource.ROUTINE && this.sourceRoutineId == null) {
+            throw new IllegalArgumentException("Pick the routine whose ticks fill this goal");
+        }
     }
+
+    void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
 
     void complete(LocalDate on) {
         status = GoalStatus.DONE;
@@ -84,4 +97,7 @@ class Goal {
     LocalDate getStatusDate() { return statusDate; }
     String getAbandonReason() { return abandonReason; }
     int getSortOrder() { return sortOrder; }
+    ProgressBy getProgressBy() { return progressBy; }
+    GoalSource getSource() { return source; }
+    Long getSourceRoutineId() { return sourceRoutineId; }
 }

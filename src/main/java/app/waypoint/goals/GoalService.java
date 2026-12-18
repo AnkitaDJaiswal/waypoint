@@ -4,17 +4,26 @@ import app.waypoint.goals.GoalViews.GoalDetail;
 import app.waypoint.goals.GoalViews.GoalSummary;
 import app.waypoint.goals.GoalViews.MilestoneView;
 import app.waypoint.goals.GoalViews.ProgressView;
+import app.waypoint.routines.RoutinesApi;
 import app.waypoint.system.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * In plain words: the rules for yearly goals and their milestones: create, change, finish, log progress, and
+ * work out each goal's report card ({@link GoalScore}). A goal fed by a routine asks Routines for its tick count.
+ */
 @Service
 @Transactional
 class GoalService {
@@ -24,15 +33,17 @@ class GoalService {
     private final ProgressEntryRepository progress;
     private final LifeAreaRepository areas;
     private final ApplicationEventPublisher events;
+    private final RoutinesApi routines;
     private final Clock clock;
 
     GoalService(GoalRepository goals, MilestoneRepository milestones, ProgressEntryRepository progress,
-            LifeAreaRepository areas, ApplicationEventPublisher events, Clock clock) {
+            LifeAreaRepository areas, ApplicationEventPublisher events, RoutinesApi routines, Clock clock) {
         this.goals = goals;
         this.milestones = milestones;
         this.progress = progress;
         this.areas = areas;
         this.events = events;
+        this.routines = routines;
         this.clock = clock;
     }
 
@@ -44,9 +55,10 @@ class GoalService {
                 .collect(Collectors.groupingBy(Milestone::getGoalId));
         Map<Long, List<ProgressEntry>> ps = progress.findByGoalIdInOrderByEntryDateAscIdAsc(ids).stream()
                 .collect(Collectors.groupingBy(ProgressEntry::getGoalId));
-        return list.stream()
-                .map(g -> summarize(g, ms.getOrDefault(g.getId(), List.of()), ps.getOrDefault(g.getId(), List.of())))
-                .toList();
+        return list.stream().map(g -> {
+            List<Milestone> gm = sorted(ms.getOrDefault(g.getId(), List.of()));
+            return summarize(g, gm, score(g, gm, ps.getOrDefault(g.getId(), List.of())));
+        }).toList();
     }
 
     @Transactional(readOnly = true)
@@ -65,8 +77,9 @@ class GoalService {
             running = e.getKind() == ProgressKind.SET ? e.getAmount() : running + e.getAmount();
             history.add(new ProgressView(e.getId(), e.getEntryDate(), e.getKind(), e.getAmount(), e.getNote(), running));
         }
-        return new GoalDetail(summarize(g, ms, ps), g.getDescription(),
-                ms.stream().map(MilestoneView::of).toList(), history);
+        GoalScore.Result score = score(g, ms, ps);
+        return new GoalDetail(summarize(g, ms, score), g.getDescription(),
+                ms.stream().map(m -> MilestoneView.of(m, score)).toList(), history);
     }
 
     GoalDetail create(GoalDetails details) {
@@ -113,22 +126,25 @@ class GoalService {
 
     // --- milestones ---
 
-    MilestoneView addMilestone(long goalId, String title, LocalDate targetDate) {
+    MilestoneView addMilestone(long goalId, String title, LocalDate targetDate, Double targetValue) {
         find(goalId);
         int next = milestones.findByGoalIdOrderBySortOrderAscIdAsc(goalId).size();
-        return MilestoneView.of(milestones.save(new Milestone(goalId, requireText(title), targetDate, next)));
+        Milestone m = new Milestone(goalId, requireText(title), targetDate, next);
+        m.setTargetValue(targetValue);
+        return view(milestones.save(m));
     }
 
-    MilestoneView updateMilestone(long id, String title, LocalDate targetDate) {
+    MilestoneView updateMilestone(long id, String title, LocalDate targetDate, Double targetValue) {
         Milestone m = findMilestone(id);
         m.update(requireText(title), targetDate);
-        return MilestoneView.of(m);
+        m.setTargetValue(targetValue);
+        return view(m);
     }
 
     MilestoneView setMilestoneDone(long id, boolean done) {
         Milestone m = findMilestone(id);
         m.markDone(done, today());
-        return MilestoneView.of(m);
+        return view(m);
     }
 
     void moveMilestone(long id, int direction) {
@@ -177,15 +193,82 @@ class GoalService {
         return detail(e.getGoalId());
     }
 
+    /**
+     * Saves a new order for some goals of a year (e.g. only the Health ones): the places these goals had in the
+     * year's full list are filled again in the new order, so the others don't move.
+     */
+    void reorder(int year, List<Long> goalIds) {
+        List<Goal> full = goals.findByYearOrderBySortOrderAscIdAsc(year);
+        List<Long> fullIds = full.stream().map(Goal::getId).toList();
+        if (new HashSet<>(goalIds).size() != goalIds.size() || !fullIds.containsAll(goalIds)) {
+            throw new IllegalArgumentException("The new order must list goals of this year once each");
+        }
+        Map<Long, Goal> byId = full.stream().collect(Collectors.toMap(Goal::getId, g -> g));
+        int next = 0;
+        for (int i = 0; i < full.size(); i++) {
+            Goal place = full.get(i);
+            Goal g = goalIds.contains(place.getId()) ? byId.get(goalIds.get(next++)) : place;
+            g.setSortOrder(i);
+        }
+    }
+
+    /**
+     * Writes a number another page measured (a check-in weight, a saved review). An earlier entry from the same
+     * page on the same day ({@code note} names it) is replaced, so saving twice never counts twice.
+     */
+    void record(long goalId, LocalDate date, ProgressKind kind, double amount, String note) {
+        find(goalId);
+        progress.findByGoalIdOrderByEntryDateAscIdAsc(goalId).stream()
+                .filter(e -> e.getEntryDate().equals(date) && Objects.equals(e.getNote(), note))
+                .forEach(progress::delete);
+        progress.save(new ProgressEntry(goalId, date, kind, amount, note));
+    }
+
     // --- helpers ---
 
-    private GoalSummary summarize(Goal g, List<Milestone> ms, List<ProgressEntry> ps) {
-        double current = GoalProgress.currentValue(g.getStartValue(), ps);
-        int done = (int) ms.stream().filter(Milestone::isDone).count();
+    /** The report card of one goal (its milestones in screen order). */
+    GoalScore.Result score(Goal g, List<Milestone> ms, List<ProgressEntry> ps) {
+        return score(g, ms, ps, today());
+    }
+
+    /** The report card as it stood on a day (for "how much did this goal move in January?"). */
+    GoalScore.Result score(Goal g, List<Milestone> ms, List<ProgressEntry> ps, LocalDate asOf) {
+        return GoalScore.of(g, sorted(ms), valueAt(g, ps), asOf);
+    }
+
+    /**
+     * How to read a goal's number on any day. A routine-fed goal counts that routine's ticks from 1 January of
+     * the goal's year; every other goal replays its entries up to that day.
+     */
+    private Function<LocalDate, Double> valueAt(Goal g, List<ProgressEntry> ps) {
+        if (g.getSource() == GoalSource.ROUTINE && g.getSourceRoutineId() != null) {
+            LocalDate jan1 = LocalDate.of(g.getYear(), 1, 1);
+            return day -> g.getStartValue() + routines.ticksBetween(g.getSourceRoutineId(), jan1, day);
+        }
+        // Today (or the year's end) counts every entry, even one dated ahead; earlier days replay up to that day.
+        LocalDate today = today();
+        LocalDate yearEnd = LocalDate.of(g.getYear(), 12, 31);
+        return day -> GoalProgress.currentValue(g.getStartValue(), !day.isBefore(today) || !day.isBefore(yearEnd) ? ps
+                : ps.stream().filter(e -> !e.getEntryDate().isAfter(day)).toList());
+    }
+
+    private GoalSummary summarize(Goal g, List<Milestone> ms, GoalScore.Result score) {
+        int met = (int) ms.stream().filter(score::met).count();
         return new GoalSummary(g.getId(), g.getLifeAreaId(), g.getYear(), g.getTitle(), g.getMetricUnit(),
-                g.getStartValue(), g.getTargetValue(), current,
-                GoalProgress.percent(g.getStartValue(), g.getTargetValue(), current),
-                g.getDeadline(), g.getStatus(), g.getStatusDate(), g.getAbandonReason(), done, ms.size());
+                g.getStartValue(), g.getTargetValue(), score.current(), score.percent(),
+                g.getDeadline(), g.getStatus(), g.getStatusDate(), g.getAbandonReason(), met, ms.size(),
+                g.getProgressBy(), g.getSource(), g.getSourceRoutineId(), score.expected(),
+                g.getStatus() == GoalStatus.ACTIVE ? score.pace() : null);
+    }
+
+    private MilestoneView view(Milestone m) {
+        Goal g = find(m.getGoalId());
+        List<Milestone> ms = milestones.findByGoalIdOrderBySortOrderAscIdAsc(g.getId());
+        return MilestoneView.of(m, score(g, ms, progress.findByGoalIdOrderByEntryDateAscIdAsc(g.getId())));
+    }
+
+    private static List<Milestone> sorted(List<Milestone> ms) {
+        return ms.stream().sorted(Comparator.comparingInt(Milestone::getSortOrder).thenComparing(Milestone::getId)).toList();
     }
 
     private Goal find(long id) {

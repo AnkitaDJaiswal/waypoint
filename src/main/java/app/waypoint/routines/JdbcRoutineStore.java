@@ -235,4 +235,23 @@ class JdbcRoutineStore implements RoutineStore {
             named.update("update routine set streak_pick = 1 where id in (:ids)", Map.of("ids", routineIds));
         }
     }
+
+    // --- health habits ---
+
+    @Override
+    public Map<Long, HabitSetting> habitSettings() {
+        Map<Long, HabitSetting> out = new HashMap<>();
+        jdbc.query("select id, on_health, per_period, times from routine where on_health = 1 or per_period <> 'DAY'",
+                rs -> {
+                    out.put(rs.getLong(1), new HabitSetting(rs.getInt(2) == 1,
+                            HabitPeriod.valueOf(rs.getString(3)), rs.getInt(4)));
+                });
+        return out;
+    }
+
+    @Override
+    public void saveHabit(long routineId, HabitSetting s) {
+        jdbc.update("update routine set on_health = ?, per_period = ?, times = ? where id = ?",
+                s.onHealth() ? 1 : 0, s.per().name(), s.times(), routineId);
+    }
 }

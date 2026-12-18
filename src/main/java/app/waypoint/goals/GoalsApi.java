@@ -19,12 +19,15 @@ public class GoalsApi {
     private final MilestoneRepository milestones;
     private final ProgressEntryRepository progress;
     private final LifeAreaRepository areas;
+    private final GoalService service;
 
-    GoalsApi(GoalRepository goals, MilestoneRepository milestones, ProgressEntryRepository progress, LifeAreaRepository areas) {
+    GoalsApi(GoalRepository goals, MilestoneRepository milestones, ProgressEntryRepository progress,
+            LifeAreaRepository areas, GoalService service) {
         this.goals = goals;
         this.milestones = milestones;
         this.progress = progress;
         this.areas = areas;
+        this.service = service;
     }
 
     /** A milestone together with the annual goal it belongs to (for monthly goals linked to it). */
@@ -105,5 +108,71 @@ public class GoalsApi {
                     g.getTargetValue(), values, percents));
         }
         return out;
+    }
+
+    // --- My Health page ---
+
+    /** A goal with its report card, as the My Health page shows it (read only). */
+    public record GoalCard(long id, String title, String unit, double start, Double target, double current,
+            Integer percent, int expectedPercent, Pace pace, String status, ProgressBy progressBy, GoalSource source,
+            List<MilestoneCard> milestones) {
+    }
+
+    /** A milestone with its part credit (0..1) and whether it is fully met. */
+    public record MilestoneCard(long id, String title, LocalDate targetDate, Double targetValue, double credit,
+            boolean met) {
+    }
+
+    /** The year's goals in one life area (by name, e.g. "Health"), in the Annual Goals order, with report cards. */
+    public List<GoalCard> goalsInArea(int year, String areaName) {
+        return goalsInArea(year, areaName, null);
+    }
+
+    /** The same, with each report card as it stood on {@code asOf} (null = today). */
+    public List<GoalCard> goalsInArea(int year, String areaName, LocalDate asOf) {
+        List<Long> areaIds = areas.findAllByOrderBySortOrderAscIdAsc().stream()
+                .filter(a -> a.getName().equalsIgnoreCase(areaName)).map(LifeArea::getId).toList();
+        List<Goal> list = goals.findByYearOrderBySortOrderAscIdAsc(year).stream()
+                .filter(g -> areaIds.contains(g.getLifeAreaId())).toList();
+        List<Long> ids = list.stream().map(Goal::getId).toList();
+        Map<Long, List<Milestone>> ms = milestones.findByGoalIdIn(ids).stream()
+                .collect(Collectors.groupingBy(Milestone::getGoalId));
+        Map<Long, List<ProgressEntry>> ps = progress.findByGoalIdInOrderByEntryDateAscIdAsc(ids).stream()
+                .collect(Collectors.groupingBy(ProgressEntry::getGoalId));
+        return list.stream().map(g -> {
+            List<Milestone> gm = ms.getOrDefault(g.getId(), List.of()).stream()
+                    .sorted(Comparator.comparingInt(Milestone::getSortOrder).thenComparing(Milestone::getId)).toList();
+            List<ProgressEntry> gp = ps.getOrDefault(g.getId(), List.of());
+            GoalScore.Result r = asOf == null ? service.score(g, gm, gp) : service.score(g, gm, gp, asOf);
+            return new GoalCard(g.getId(), g.getTitle(), g.getMetricUnit(), g.getStartValue(), g.getTargetValue(),
+                    r.current(), r.percent(), r.expected(), g.getStatus() == GoalStatus.ACTIVE ? r.pace() : null,
+                    g.getStatus().name(), g.getProgressBy(), g.getSource(),
+                    gm.stream().map(m -> new MilestoneCard(m.getId(), m.getTitle(), m.getTargetDate(), m.getTargetValue(),
+                            r.credits().getOrDefault(m.getId(), 0.0), r.met(m))).toList());
+        }).toList();
+    }
+
+    /** New order for some goals of a year; the other goals keep their places. */
+    @Transactional
+    public void reorder(int year, List<Long> goalIds) {
+        service.reorder(year, goalIds);
+    }
+
+    /** The year's active goals whose number comes from this source (e.g. WEIGHT goals fed by the check-in). */
+    public List<Long> goalsFedBy(int year, GoalSource source) {
+        return goals.findByYearOrderBySortOrderAscIdAsc(year).stream()
+                .filter(g -> g.getStatus() == GoalStatus.ACTIVE && g.getSource() == source).map(Goal::getId).toList();
+    }
+
+    /** Sets a goal's number on a day (a check-in weight). Saving again for the same day and note replaces it. */
+    @Transactional
+    public void setValue(long goalId, LocalDate day, double value, String note) {
+        service.record(goalId, day, ProgressKind.SET, value, note);
+    }
+
+    /** Adds one to a goal on a day (a saved review). Saving again for the same day and note doesn't add twice. */
+    @Transactional
+    public void countOnce(long goalId, LocalDate day, String note) {
+        service.record(goalId, day, ProgressKind.ADD, 1, note);
     }
 }
