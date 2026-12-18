@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { aiApi, formatDate, type GoalInput, type LifeArea, type SmartGoalDraft } from '../../api';
+import { useEffect, useState } from 'react';
+import { aiApi, formatDate, routinesApi, todayIso, type GoalInput, type GoalSource, type LifeArea, type ProgressBy, type SmartGoalDraft } from '../../api';
 import AiButton from '../../components/AiButton';
 import { useAiReady } from '../../hooks/useAi';
 
@@ -22,7 +22,15 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
     startValue: initial.startValue?.toString() ?? '0',
     targetValue: initial.targetValue?.toString() ?? '',
     deadline: initial.deadline ?? '',
+    progressBy: initial.progressBy ?? 'VALUE',
+    source: initial.source ?? 'ENTRIES',
+    sourceRoutineId: initial.sourceRoutineId ?? null,
   });
+  const [routines, setRoutines] = useState<{ id: number; name: string }[]>([]);
+  useEffect(() => {
+    if (form.source !== 'ROUTINE' || routines.length > 0) return;
+    routinesApi.month(todayIso().slice(0, 7)).then((m) => setRoutines(m.routines.map((r) => ({ id: r.id, name: r.name })))).catch(() => undefined);
+  }, [form.source, routines.length]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const aiReady = useAiReady();
@@ -44,7 +52,7 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
       deadline: d.deadline,
     }));
   };
-  const set = (key: string, value: string | number) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: string, value: string | number | null) => setForm((f) => ({ ...f, [key]: value }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,6 +72,9 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
         startValue: toNumber(form.startValue),
         targetValue: toNumber(form.targetValue),
         deadline: form.deadline || null,
+        progressBy: form.progressBy,
+        source: form.source,
+        sourceRoutineId: form.source === 'ROUTINE' ? form.sourceRoutineId : null,
       }, draft && addMilestones ? draft.milestones : []);
     } catch (err) {
       setError((err as Error).message);
@@ -144,6 +155,39 @@ export default function GoalForm({ areas, initial, submitLabel, onSubmit, onCanc
       </div>
       <span className="hint">
         <b>Measurable</b> and <b>Time-bound:</b> a number to reach and a date. Leave the target empty for a yes/no goal.
+      </span>
+
+      <div className="row">
+        <label>
+          Count progress by
+          <select value={form.progressBy} onChange={(e) => set('progressBy', e.target.value as ProgressBy)}>
+            <option value="VALUE">Start to target</option>
+            <option value="MILESTONES">Milestones (each an equal share)</option>
+          </select>
+        </label>
+        <label>
+          The number comes from
+          <select value={form.source} onChange={(e) => set('source', e.target.value as GoalSource)}>
+            <option value="ENTRIES">Numbers I type here</option>
+            <option value="ROUTINE">A routine's ticks this year</option>
+            <option value="WEIGHT">My Health check-in: weight</option>
+            <option value="WAIST">My Health check-in: waist</option>
+            <option value="REVIEWS">My Health monthly reviews</option>
+          </select>
+        </label>
+        {form.source === 'ROUTINE' && (
+          <label>
+            Routine
+            <select value={form.sourceRoutineId ?? ''} onChange={(e) => set('sourceRoutineId', e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Pick a routine</option>
+              {routines.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <span className="hint">
+        With <b>Milestones</b>, 4 quarterly milestones are worth 25% each; give each one a target number and a missed one
+        still counts the part you did.
       </span>
 
       <label>

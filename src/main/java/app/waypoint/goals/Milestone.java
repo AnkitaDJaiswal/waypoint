@@ -21,6 +21,7 @@ class Milestone {
     private int sortOrder;
     private boolean done;
     private LocalDate doneDate;
+    private Double targetValue;
 
     protected Milestone() {
     }
@@ -36,6 +37,9 @@ class Milestone {
         this.targetDate = targetDate;
     }
 
+    /** The number to reach by the target date, counted from the start of the year; null = ticked by hand. */
+    void setTargetValue(Double targetValue) { this.targetValue = targetValue; }
+
     void markDone(boolean done, LocalDate on) {
         this.done = done;
         this.doneDate = done ? on : null;
@@ -50,4 +54,5 @@ class Milestone {
     int getSortOrder() { return sortOrder; }
     boolean isDone() { return done; }
     LocalDate getDoneDate() { return doneDate; }
+    Double getTargetValue() { return targetValue; }
 }

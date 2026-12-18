@@ -79,4 +79,11 @@ interface RoutineStore {
 
     /** Replaces the "My Streaks" choice with these routines (an empty list clears it). */
     void saveStreakPicks(Collection<Long> routineIds);
+
+    // --- health habits (My Health page) ---
+
+    /** Every routine's health-habit settings, by routine id (routines never set up are left out). */
+    Map<Long, HabitSetting> habitSettings();
+
+    void saveHabit(long routineId, HabitSetting setting);
 }

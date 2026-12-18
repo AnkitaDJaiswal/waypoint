@@ -20,9 +20,28 @@ export type GoalSummary = {
   abandonReason: string | null;
   milestonesDone: number;
   milestonesTotal: number;
+  progressBy: ProgressBy;
+  source: GoalSource;
+  sourceRoutineId: number | null;
+  /** How far through the goal's year today is (0..100). */
+  expectedPercent: number;
+  pace: Pace | null;
 };
 
-export type Milestone = { id: number; title: string; targetDate: string | null; sortOrder: number; done: boolean; doneDate: string | null };
+/** VALUE = start to target; MILESTONES = each milestone an equal share, with part credit. */
+export type ProgressBy = 'VALUE' | 'MILESTONES';
+/** Where the goal's number comes from. */
+export type GoalSource = 'ENTRIES' | 'ROUTINE' | 'WEIGHT' | 'WAIST' | 'REVIEWS';
+export type Pace = 'AHEAD' | 'ON_TRACK' | 'BEHIND';
+
+export type Milestone = {
+  id: number; title: string; targetDate: string | null; sortOrder: number; done: boolean; doneDate: string | null;
+  /** The number to reach by the date (from the start of the year); null = ticked by hand. */
+  targetValue: number | null;
+  /** 0..1, part credit. */
+  credit: number;
+  met: boolean;
+};
 
 export type ProgressEntry = { id: number; date: string; kind: 'ADD' | 'SET'; amount: number; note: string | null; totalAfter: number };
 
@@ -37,6 +56,9 @@ export type GoalInput = {
   startValue: number | null;
   targetValue: number | null;
   deadline: string | null;
+  progressBy?: ProgressBy;
+  source?: GoalSource;
+  sourceRoutineId?: number | null;
 };
 
 export type TaskStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'DROPPED';
@@ -291,14 +313,15 @@ export const api = {
   reopenGoal: (id: number) => call<GoalDetail>('POST', `/api/goals/${id}/reopen`),
   deleteGoal: (id: number) => call<void>('DELETE', `/api/goals/${id}`),
 
-  addMilestone: (goalId: number, title: string, targetDate: string | null) =>
-    call<Milestone>('POST', `/api/goals/${goalId}/milestones`, { title, targetDate }),
-  updateMilestone: (id: number, title: string, targetDate: string | null) =>
-    call<Milestone>('PUT', `/api/milestones/${id}`, { title, targetDate }),
+  addMilestone: (goalId: number, title: string, targetDate: string | null, targetValue: number | null = null) =>
+    call<Milestone>('POST', `/api/goals/${goalId}/milestones`, { title, targetDate, targetValue }),
+  /** Pass the milestone's targetValue too, or it is cleared. */
+  updateMilestone: (id: number, title: string, targetDate: string | null, targetValue: number | null) =>
+    call<Milestone>('PUT', `/api/milestones/${id}`, { title, targetDate, targetValue }),
   setMilestoneDone: (id: number, done: boolean) => call<Milestone>('POST', `/api/milestones/${id}/done`, { done }),
   moveMilestone: (id: number, direction: number) => call<void>('POST', `/api/milestones/${id}/move?direction=${direction}`),
   deleteMilestone: (id: number) => call<void>('DELETE', `/api/milestones/${id}`),
-  addMilestones: async (goalId: number, list: { title: string; targetDate: string | null }[]) => {
+  addMilestones: async (goalId: number, list: { title: string; targetDate: string | null; targetValue?: number | null }[]) => {
     for (const m of list) await call<Milestone>('POST', `/api/goals/${goalId}/milestones`, m);
   },
 
@@ -695,4 +718,99 @@ export const aiApi = {
   top3: (date: string) => call<Top3Suggestion>('POST', `/api/ai/top3/${date}`),
   vision: (year: number) => call<VisionDesign>('POST', `/api/ai/vision/${year}`),
   explain: (period: PeriodKind) => call<{ period: string; text: string }>('POST', `/api/ai/explain?period=${period}`),
+};
+
+// --- My Health page (docs/specs/2026-12-my-health-page.md). Every count arrives worked out by the server. ---
+
+export type HabitPeriod = 'DAY' | 'WEEK' | 'MONTH';
+export type DayState = 'DONE' | 'MISSED' | 'REST' | 'FUTURE';
+
+/** One health habit's month. `days` has one state per day from `from` (a Monday) to the Sunday after month end. */
+export type Habit = {
+  routineId: number; name: string; per: HabitPeriod; times: number; from: string; days: DayState[];
+  weeks: { monday: string; done: number; target: number; met: boolean }[];
+  monthDone: number; monthTarget: number; soFarTarget: number; streak: number; streakUnit: string;
+};
+export type HabitChoice = { routineId: number; name: string; onHealth: boolean; per: HabitPeriod; times: number };
+
+export type Measure = { value: number; change: number | null; day: string };
+export type TestResult = { id: number | null; day: string; name: string; value: number; unit: string | null; note: string | null };
+export type ComingUpKind = 'CHECKIN' | 'REVIEW' | 'TEST' | 'OTHER';
+export type Repeat = 'NONE' | 'DAYS' | 'MONTH_DAY' | 'MONTH_END' | 'YEARS';
+export type ComingUp = {
+  id: number; title: string; dueDay: string; daysLeft: number; when: string; repeatText: string;
+  repeat: Repeat; repeatN: number; kind: ComingUpKind; lastDone: string | null;
+};
+export type BodyCheckin = {
+  day: string; weightKg: number | null; waistCm: number | null; hipsCm: number | null; armsCm: number | null;
+  thighsCm: number | null; note: string | null;
+};
+export type DailyNumbers = { day: string; water: number | null; sleepHours: number | null; calories: number | null; protein: number | null; steps: number | null };
+export type Averages = Omit<DailyNumbers, 'day'>;
+export type Point = { day: string; value: number };
+
+export type HealthMonthPage = {
+  month: string; today: string;
+  summary: { habitsDone: number; habitsTarget: number; habitsPercent: number | null; weight: Measure | null; waist: Measure | null; latestTest: TestResult | null };
+  habits: Habit[]; comingUp: ComingUp[];
+  weight: { actual: Point[]; plan: Point[] };
+  steps: Point[]; stepsTarget: number; checkins: BodyCheckin[];
+  daily: DailyNumbers[]; averages: Averages; targets: HealthTargets;
+  review: { month: string; saved: boolean } | null;
+};
+
+export type GoalCard = {
+  id: number; title: string; unit: string | null; start: number; target: number | null; current: number;
+  percent: number | null; expectedPercent: number; pace: Pace | null; status: GoalStatus; progressBy: ProgressBy; source: GoalSource;
+  milestones: { id: number; title: string; targetDate: string | null; targetValue: number | null; credit: number; met: boolean }[];
+};
+export type HealthGoalsTab = {
+  year: number; percent: number | null; expectedPercent: number; onTrack: number; withPace: number;
+  milestonesMet: number; milestonesTotal: number; next: { goalTitle: string; title: string; targetDate: string } | null;
+  goals: GoalCard[];
+};
+
+export type Pixel = { day: string; done: number[]; count: number; level: number; future: boolean };
+export type HealthPixels = {
+  year: number; habits: { id: number; name: string }[]; days: Pixel[];
+  activeDays: number; perfectDays: number; bestRun: number; currentRun: number;
+};
+
+export type HealthReview = {
+  month: string;
+  habits: { percent: number | null; lastMonthPercent: number | null; best: HabitScore | null; habits: HabitScore[] };
+  numbers: { weight: Change | null; waist: Change | null; averages: Averages; daysLogged: number };
+  goals: { title: string; from: number | null; to: number | null; moved: number }[];
+  bestStreak: { habit: string; length: number; unit: string } | null;
+  milestonesMet: { goalTitle: string; title: string }[];
+  saved: boolean; notes: string | null; nextTargets: string | null;
+};
+export type HabitScore = { name: string; done: number; target: number; percent: number | null };
+export type Change = { from: number | null; to: number | null; change: number | null };
+
+export type ComingUpInput = { title: string; dueDay: string; repeat: Repeat; repeatN: number; kind: ComingUpKind };
+
+export const myHealthApi = {
+  month: (month: string) => call<HealthMonthPage>('GET', `/api/health/month/${month}`),
+  goals: (year: number) => call<HealthGoalsTab>('GET', `/api/health/goals/${year}`),
+  pixels: (year: number) => call<HealthPixels>('GET', `/api/health/pixels/${year}`),
+  orderGoals: (year: number, ids: number[]) => call<void>('PUT', '/api/health/goals/order', { year, ids }),
+
+  saveCheckin: (day: string, c: Omit<BodyCheckin, 'day'>) => call<void>('PUT', `/api/health/checkins/${day}`, c),
+  deleteCheckin: (day: string) => call<void>('DELETE', `/api/health/checkins/${day}`),
+  addTest: (t: Omit<TestResult, 'id'>) => call<void>('POST', '/api/health/tests', t),
+
+  addItem: (i: ComingUpInput) => call<void>('POST', '/api/health/coming-up', i),
+  updateItem: (id: number, i: ComingUpInput) => call<void>('PUT', `/api/health/coming-up/${id}`, i),
+  itemDone: (id: number) => call<void>('POST', `/api/health/coming-up/${id}/done`),
+  deleteItem: (id: number) => call<void>('DELETE', `/api/health/coming-up/${id}`),
+
+  review: (month: string) => call<HealthReview>('GET', `/api/health/review/${month}`),
+  saveReview: (month: string, notes: string, nextTargets: string) =>
+    call<void>('PUT', `/api/health/review/${month}`, { notes, nextTargets }),
+
+  habitChoices: (month: string) => call<HabitChoice[]>('GET', `/api/health/habits/choices/${month}`),
+  saveHabit: (routineId: number, onHealth: boolean, per: HabitPeriod, times: number) =>
+    call<void>('PUT', `/api/health/habits/${routineId}`, { onHealth, per, times }),
+  orderHabits: (month: string, ids: number[]) => call<void>('PUT', '/api/health/habits/order', { month, ids }),
 };
