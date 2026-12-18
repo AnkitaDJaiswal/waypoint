@@ -1400,3 +1400,7 @@ button.mh-typed { padding: 0; margin-top: 4px; }
 .notebook.is-folded .notebook-head { margin: 0; }
 /* A little air between the rows of the Backlog Tasks List, so each task is easy to read */
 .notebook .task-item { padding-top: 5px; padding-bottom: 5px; }
+
+/* ---- Week Planning round 3 (thread #22): inside each day row, tasks one below the other ---- */
+.wp-days.rows .wp-day-tasks { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.week-leftovers.is-folded .card-title { margin: 0; }
