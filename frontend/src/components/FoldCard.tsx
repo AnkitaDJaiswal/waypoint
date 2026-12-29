@@ -1,5 +1,5 @@
 import type { FormHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
-import { foldCard, openCard, useCardOpen } from '../hooks/useOpenCards';
+import { foldAll, openCard, useOpenCard } from '../hooks/useOpenCard';
 import { isTouch } from '../hooks/useTouchGrid';
 
 type Props = HTMLAttributes<HTMLElement> & {
@@ -19,10 +19,10 @@ type Props = HTMLAttributes<HTMLElement> & {
 
 /**
  * In plain words: a card of the Today page. On the Mac it is an ordinary, always open card. On the iPhone it is folded
- * to one line, its title and count (▸); a tap opens it (▾). Folding only hides the content, so half-typed text stays.
+ * to one line, its title and count (▸); a tap opens it (▾) and folds the others. Folding only hides the content, so half-typed text stays.
  */
 export default function FoldCard({ id, title, shortTitle, count, emptyCount, ownTitle = false, onSubmit, className = '', children, ...rest }: Props) {
-  const open = useCardOpen(id);
+  const open = useOpenCard() === id;
   const Card = (onSubmit ? 'form' : 'div') as 'div';
   const card = { ...rest, className: `panel accent-blue ${className}`, onSubmit: onSubmit as never };
 
@@ -37,7 +37,7 @@ export default function FoldCard({ id, title, shortTitle, count, emptyCount, own
   return (
     <Card {...card} id={`card-${id}`}>
       <h2 className="fold-title">
-        <button type="button" aria-expanded={open} title={`${open ? 'Fold' : 'Open'} ${title}`} onClick={() => (open ? foldCard(id) : openCard(id))}>
+        <button type="button" aria-expanded={open} title={`${open ? 'Fold' : 'Open'} ${title}`} onClick={() => (open ? foldAll() : openCard(id))}>
           <span>{open ? title : shortTitle ?? title}</span>
           <span className="card-count">{count || emptyCount}</span>
           <span className="fold-arrow" aria-hidden>{open ? '▾' : '▸'}</span>

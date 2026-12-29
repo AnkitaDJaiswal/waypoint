@@ -175,8 +175,8 @@ export default function TodayPage() {
       <div className="today-cols">
       <TodayRoutines date={date} />
       <div className="today-right">
-      <div id="card-top" className="panel accent-blue" {...sort.area('top', top.length)}>
-        <h2 className="card-title">{topTitle} {top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>}</h2>
+      <FoldCard id="top" title={topTitle} emptyCount="None yet"
+        count={top.length > 0 && `${doneCount(top)} of ${top.length} done`} {...sort.area('top', top.length)}>
         {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. {isTouch ? 'Add one here, choose ⋯ → Add to Top 3 on a task below,' : 'Drag one here, star a task below,'} or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ranked ${sort.marker('top', i, top.length)}`}>
@@ -211,7 +211,7 @@ export default function TodayPage() {
             <button type="submit" title="Add as a Top 3 priority and to the month's Backlog Tasks List">+ Add Priority</button>
           </form>
         )}
-      </div>
+      </FoldCard>
       <FoldCard id="other" title="Other Important Tasks (Flexible - If Time Permits)" shortTitle="Other Important Tasks" emptyCount="None yet"
         count={others.length > 0 && `${doneCount(others)} of ${others.length} done`} {...sort.area('other', others.length)}>
         {others.length === 0 && <p className="empty">No other tasks for this day.</p>}

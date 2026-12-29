@@ -59,7 +59,7 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .streak-picker-list input { width: 24px; height: 24px; }
 .phone-page .add-row { margin-top: 12px; }
 
-/* The Today page: Today's Top 3 Priorities open at the top, then the other cards folded to one line each */
+/* The Today page: one card open at a time (first Today's Top 3 Priorities), the others folded to one line each */
 .phone-capture { margin-left: auto; padding: 5px 12px; font-size: 14px; white-space: nowrap; }
 .phone-top .sample-chip { margin: 0; white-space: nowrap; }
 /* Today, the date switcher beside it when there is room, and the date line below */
