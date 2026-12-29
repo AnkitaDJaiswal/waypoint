@@ -10,7 +10,11 @@ import { SCHEMA } from './migrations';
  */
 
 /** Synced tables, parents before the tables that point to them (the same list as SyncTable.java). */
-const TABLES = ['routine', 'routine_month', 'routine_check', 'routine_rest_day', 'routine_month_plan'];
+const TABLES = ['life_area', 'routine', 'routine_month', 'routine_check', 'routine_rest_day', 'routine_month_plan',
+  'goal', 'milestone', 'task', 'week_priority', 'day_priority', 'day_rating', 'day_note',
+  'health_day', 'health_targets', 'brain_dump_entry', 'activity_day'];
+/** Every new database starts with these rows, so they don't mean that the owner has put something in. */
+const STARTS_FILLED = ['life_area'];
 
 export type SyncTables = Record<string, {
   rows: { at: string; values: Row }[];
@@ -86,6 +90,11 @@ export class Sync {
     return this.db.value<number>('select count(*) from sync_stamp where at > ?', moment)!;
   }
 
+  /** True while the owner has put nothing in yet. */
+  isEmpty(): boolean {
+    return TABLES.filter((t) => !STARTS_FILLED.includes(t)).every((t) => this.db.value(`select 1 from ${t} limit 1`) === null);
+  }
+
   // --- the file ---
 
   export(): SyncTables {
@@ -131,6 +140,7 @@ export class Sync {
       const parentsExist = t.parents.every((p) => values[p.column] === null
         || this.db.value<number>(`select count(*) from ${p.table} where ${p.target} = ?`, values[p.column])! > 0);
       if (!parentsExist || (mine && t.columns.every((c) => mine[c] === values[c]))) continue;
+      if (t.name === 'life_area') this.makeRoomForName(values);
       const all = t.columns.map((c) => values[c]);
       if (mine) {
         this.db.run(`update ${t.name} set ${t.columns.map((c) => `${c} = ?`).join(', ')} where ${whereKey(t)}`, ...all, ...t.key.map((k) => values[k]));
@@ -140,6 +150,11 @@ export class Sync {
       changed++;
     }
     return changed;
+  }
+
+  /** Two life areas can't have the same name: a different one that has it here becomes "Fitness (5)". */
+  private makeRoomForName({ id, name }: Row) {
+    this.db.run("update life_area set name = name || ' (' || id || ')' where name = ? and id <> ?", name, id);
   }
 
   private bringInDeleted(t: Table, deleted: SyncTables[string]['deleted']): number {

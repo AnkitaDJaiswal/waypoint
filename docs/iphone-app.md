@@ -5,7 +5,7 @@
 
 # Waypoint on the iPhone
 
-Now: Daily Routines and Sync. The other pages follow (see the [spec](specs/2026-12-iphone-app.md)).
+Now: Today, Daily Routines and Sync. The other pages follow (see the [spec](specs/2026-12-iphone-app.md)).
 
 ## How it fits together
 
@@ -35,15 +35,18 @@ After that: tap **Send to Mac** on the phone now and then. The Mac picks the fil
 
 1. Show the Mac's own page component in `frontend/src/phone/screens/PhoneApp.tsx`. Same features and names, nothing extra.
 2. Lay it out for the phone in `frontend/src/phone/phone.css`. Mouse-only actions need a finger twin (`hooks/useTouchGrid.ts`).
-3. Write the page's rules in `frontend/src/phone/engine/` and add its requests to `PhoneServer`.
+3. Write the page's rules in `frontend/src/phone/engine/` and add its requests to `orders.ts`.
 4. Add its tables to `SyncTable.java` and `sync.ts`, and shared cases to `shared-tests/`.
+
+When a page brings new tables into the sync file, add a migration too: both devices then ask for the same version instead
+of quietly leaving rows out. Life areas and goals already sync, because Today shows where a task comes from.
 
 ## Changing a rule
 
 1. Change it in Java, and in its TypeScript twin in `frontend/src/phone/engine/`.
-2. Add a step to `shared-tests/routines.json` (or a case to `sync.json`) that shows the new behaviour.
+2. Add a step to `shared-tests/routines.json` or `today.json` (or a case to `sync.json`) that shows the new behaviour.
 3. Refill the answers from Java, and read the difference before committing it:
-   `./mvnw -Dskip.frontend=true test -Dtest=SharedRoutineCasesTests -DargLine=-Dshared.record=true`
+   `./mvnw -Dskip.frontend=true test -Dtest=SharedCasesTests -DargLine=-Dshared.record=true`
 4. `cd frontend && npm test` checks that the phone gives the same answers.
 
 | Java | TypeScript |
@@ -51,6 +54,13 @@ After that: tap **Send to Mac** on the phone now and then. The Mac picks the fil
 | `ListedRoutine`, `Tally`, `Streaks` | `routineRules.ts` |
 | `RoutineMonthReader`, `RoutineMonthSetup`, `RoutineCommands` | `routines.ts` |
 | `JdbcRoutineStore` | `routineStore.ts` |
+| `Calendar` | `calendar.ts` |
+| `Task`, `TaskService`, `TaskMoveService` | `tasks.ts` |
+| `TaskRepository`, `Priorities` | `taskStore.ts`, `priorities.ts` |
+| `PlanningViewService.day`, `PriorityService` (the day), `ReflectionService` | `days.ts` |
+| `HealthService`, `HealthLog`, `HealthTargets`, `GoalCheck` | `health.ts` |
+| `BrainDumpService`, `ActivityStreak` | `brainDump.ts`, `activityStreak.ts` |
+| The controllers, `UndoRecordingFilter` (names on Undo) | `orders.ts` |
 | `phonesync` module | `sync.ts` |
 
 ## In an interview

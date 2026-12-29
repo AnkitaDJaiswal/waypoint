@@ -1,11 +1,11 @@
 import type { SqlJsStatic } from 'sql.js';
 import type { HistoryState } from '../../api';
+import { ActivityStreak } from './activityStreak';
 import { Database } from './database';
-import { phoneToday, type Day, type WeekdayName } from './dates';
+import { phoneNow, type Moment } from './dates';
 import { RuleError } from './errors';
 import { migrate, SCHEMA } from './migrations';
-import { Routines } from './routines';
-import { RoutineStore } from './routineStore';
+import { labelOf, ordersFor, type Body, type Order } from './orders';
 import { readSyncFile, Sync, type SyncFile } from './sync';
 
 /** Where the phone keeps the database file between visits. */
@@ -14,24 +14,12 @@ export interface Shelf {
   save(bytes: Uint8Array): Promise<void>;
 }
 
-type Body = Record<string, unknown>;
-type Handler = (params: string[], body: Body) => unknown;
-
 const KEEP_UNDO = 100; // as on the Mac
 
 /** One change that can be undone or redone: its name, and the database file on the other side of it. */
 interface Step {
   label: string;
   file: Uint8Array;
-}
-
-/** The change's name on Undo, in the same words as the Mac (UndoRecordingFilter.java). */
-function labelOf(method: string, url: string): string {
-  if (url.includes('/order')) return 'Reorder';
-  if (url.includes('/checks')) return 'Tick routine';
-  if (url.includes('/rest-')) return 'Change rest days';
-  if (url.includes('/streak-picks')) return 'Choose streaks';
-  return `${{ POST: 'Add', DELETE: 'Delete' }[method] ?? 'Change'} routine`;
 }
 
 /**
@@ -42,7 +30,8 @@ function labelOf(method: string, url: string): string {
 export class PhoneServer {
   private db!: Database;
   private sync!: Sync;
-  private routines!: Routines;
+  private streak!: ActivityStreak;
+  private orders!: Order[];
   /** Earlier versions of the database file, newest last, for Undo; and the ones undone, for Redo. */
   private readonly earlier: Step[] = [];
   private readonly later: Step[] = [];
@@ -50,13 +39,13 @@ export class PhoneServer {
   /** One order at a time, so two quick taps can't mix. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  private constructor(private readonly sql: SqlJsStatic, private readonly shelf: Shelf, saved: Uint8Array | null, private readonly today: () => Day) {
+  private constructor(private readonly sql: SqlJsStatic, private readonly shelf: Shelf, saved: Uint8Array | null, private readonly now: () => Moment) {
     this.open(saved);
     this.saved = this.db.bytes();
   }
 
-  static async start(sql: SqlJsStatic, shelf: Shelf, today: () => Day = phoneToday): Promise<PhoneServer> {
-    const server = new PhoneServer(sql, shelf, await shelf.load(), today);
+  static async start(sql: SqlJsStatic, shelf: Shelf, now: () => Moment = phoneNow): Promise<PhoneServer> {
+    const server = new PhoneServer(sql, shelf, await shelf.load(), now);
     await shelf.save(server.saved);
     return server;
   }
@@ -65,31 +54,32 @@ export class PhoneServer {
     this.db = new Database(this.sql, file);
     migrate(this.db);
     this.sync = new Sync(this.db);
-    this.routines = new Routines(new RoutineStore(this.db), this.today, (change) => this.sync.inMode('auto', change));
+    this.streak = new ActivityStreak(this.db, () => this.now().slice(0, 10));
+    this.orders = [
+      ['GET', /^\/api\/history$/, () => this.history()],
+      ['GET', /^\/api\/system\/streak$/, () => this.streak.streak()],
+      ...ordersFor(this.db, this.now, (change) => this.sync.inMode('auto', change)),
+    ];
   }
 
   // --- orders from the screens ---
 
-  private readonly routes: [string, RegExp, Handler][] = [
-    ['GET', /^\/api\/history$/, () => this.history()],
-    ['GET', /^\/api\/routines\/([^/]+)$/, ([m]) => this.routines.month(month(m))],
-    ['POST', /^\/api\/routines\/([^/]+)$/, ([m], b) => this.routines.add(month(m), b.name as string)],
-    ['PATCH', /^\/api\/routines\/item\/(-?\d+)$/, ([id], b) => this.routines.rename(Number(id), b.name as string)],
-    ['DELETE', /^\/api\/routines\/([^/]+)\/(-?\d+)$/, ([m, id]) => this.routines.remove(month(m), Number(id))],
-    ['PUT', /^\/api\/routines\/([^/]+)\/order$/, ([m], b) => this.routines.reorder(month(m), b.routineIds as number[])],
-    ['PUT', /^\/api\/routines\/([^/]+)\/streak-picks$/, ([m], b) => this.routines.chooseStreaks(month(m), b.routineIds as number[])],
-    ['PUT', /^\/api\/routines\/item\/(-?\d+)\/checks\/([\d-]+)$/, ([id, day], b) => this.routines.check(Number(id), day, b.done as boolean)],
-    ['PUT', /^\/api\/routines\/([^/]+)\/(-?\d+)\/rest-weekdays$/, ([m, id], b) => this.routines.setRestWeekdays(month(m), Number(id), b.weekdays as WeekdayName[])],
-    ['PUT', /^\/api\/routines\/item\/(-?\d+)\/rest-days\/([\d-]+)$/, ([id, day], b) => this.routines.setRestDay(Number(id), day, b.rest as boolean)],
-  ];
-
   handle<T>(method: string, url: string, body?: unknown): Promise<T> {
     if (method === 'POST' && url === '/api/history/undo') return this.step(this.earlier, this.later) as Promise<T>;
     if (method === 'POST' && url === '/api/history/redo') return this.step(this.later, this.earlier) as Promise<T>;
-    const order = this.routes.find(([m, path]) => m === method && path.test(url));
+    const order = this.orders.find(([m, path]) => m === method && path.test(url));
     if (!order) return Promise.reject(new RuleError('This is not on the iPhone yet.', 404));
     const [, path, handler] = order;
-    return this.change(method === 'GET' ? null : labelOf(method, url), () => handler(path.exec(url)!.slice(1), (body ?? {}) as Body) as T);
+    const work = () => handler(path.exec(url)!.slice(1), (body ?? {}) as Body) as T;
+    return method === 'GET' ? this.change(null, work) : this.change(labelOf(method, url), () => this.countingToday(work));
+  }
+
+  /** A day on which the owner changed something counts for "days in a row". */
+  private countingToday<T>(work: () => T): T {
+    const changes = this.totalChanges();
+    const result = work();
+    if (this.totalChanges() !== changes) this.streak.recordToday();
+    return result;
   }
 
   /** Does the work, then writes the database file when something changed. With a label it can be undone. */
@@ -138,6 +128,10 @@ export class PhoneServer {
         await this.keep(target.file);
         this.db.close();
         this.open(target.file);
+        // Undoing is using the app too, so today stays counted
+        const changes = this.totalChanges();
+        this.streak.recordToday();
+        if (this.totalChanges() !== changes) await this.keep(this.db.bytes());
       }
       return this.history();
     });
@@ -163,7 +157,7 @@ export class PhoneServer {
   status(): { sample: boolean; empty: boolean; lastSent: string | null; lastReceived: string | null; unsent: number } {
     return {
       sample: this.get('sample') === 'true',
-      empty: this.db.value<number>('select count(*) from routine') === 0,
+      empty: this.sync.isEmpty(),
       lastSent: this.get('last_sent'),
       lastReceived: this.get('last_received'),
       unsent: this.sync.changesSince(this.get('sent_up_to') ?? ''),
@@ -212,18 +206,13 @@ export class PhoneServer {
     await this.keep(this.db.bytes());
   }
 
-  /** Fills an empty phone with made-up routines, to try things out. */
+  /** Fills an empty phone with made-up days, to try things out. */
   async loadSample(): Promise<void> {
     await this.eraseAll();
     const { fillWithSample } = await import('./sample');
     await this.change(null, () => {
       this.put('sample', 'true');
-      fillWithSample(this.routines, this.today());
+      fillWithSample(this.db, this.now());
     });
   }
-}
-
-function month(text: string): string {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(text)) throw new RuleError('Month must look like 2027-01');
-  return text;
 }

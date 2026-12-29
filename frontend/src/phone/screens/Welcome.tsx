@@ -14,7 +14,7 @@ export default function Welcome({ server, onReady }: { server: PhoneServer; onRe
       {error && <div className="card error">{error}</div>}
       <div className="panel accent-blue">
         <h2>Just Trying It?</h2>
-        <p className="muted small">Fills the app with made-up routines. They are never mixed with your real data.</p>
+        <p className="muted small">Fills the app with made-up days. They are never mixed with your real data.</p>
         <button type="button" className="big primary" onClick={trySample}>Try with Sample Data</button>
       </div>
       <div className="panel accent-blue">

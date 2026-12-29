@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { addDays, api, formatDate, formatLongDate, formatMonthLong, isActive, monthOfWeek, todayIso, weekdayShort, type DayView, type Task } from '../../api';
+import FoldCard from '../../components/FoldCard';
+import JumpBar from '../../components/JumpBar';
 import StatusProgress from '../../components/StatusProgress';
 import { toast } from '../../components/Toast';
 import { useSortable } from '../../hooks/useSortable';
+import { isTouch } from '../../hooks/useTouchGrid';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
 import QuickBrainDump from './QuickBrainDump';
 import TodayRoutines from './TodayRoutines';
 import DateJump from './DateJump';
-import DayRating from './DayRating';
+import DayRating, { ratingQuestion, ratingWord } from './DayRating';
 import DayNote from './DayNote';
 import AppStreak from './AppStreak';
 import DayActivities from './DayActivities';
-import HealthLine from '../health/HealthLine';
+import HealthLine, { healthTitle } from '../health/HealthLine';
 
 const doneCount = (tasks: Task[]) => tasks.filter((t) => t.status === 'DONE').length;
 
@@ -117,8 +120,21 @@ export default function TodayPage() {
     { label: 'Cancel This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
+  const started = date <= todayIso();
+  const ratingTitle = started ? ratingQuestion(day.today) : 'How will this day go?';
+  /** The iPhone's cards from top to bottom. phone.css puts them in this order. */
+  const cards = [
+    { id: 'top', name: 'Top 3 Priorities' },
+    { id: 'other', name: 'Other Important Tasks' },
+    { id: 'activities', name: 'Day-to-Day Activities' },
+    { id: 'routines', name: 'Daily Routines' },
+    { id: 'health', name: healthTitle(date) },
+    { id: 'rating', name: ratingTitle },
+    { id: 'dump', name: 'My Brain Dump' },
+  ];
+
   return (
-    <section className="wide">
+    <section className="wide today-page">
       <header className="page-head">
         <div>
           <h1>{day.today ? 'Today' : formatLongDate(date)}</h1>
@@ -135,14 +151,15 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="card error">{error}</div>}
-      <div className="panel accent-blue day-strip">
-        {date <= todayIso() ? (
+      {isTouch && <JumpBar cards={cards} />}
+      <FoldCard id="rating" title={ratingTitle} ownTitle count={started && ratingWord(day.rating)} className="day-strip">
+        {started ? (
           <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
             <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
           </DayRating>
         ) : (
           <div className="day-rating">
-            <h2 className="day-rating-question">How will this day go?</h2>
+            <h2 className="day-rating-question">{ratingTitle}</h2>
             <span className="muted small">You can rate this day once it has started.</span>
           </div>
         )}
@@ -153,17 +170,17 @@ export default function TodayPage() {
             <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />
           )}
         </div>
-      </div>
+      </FoldCard>
       <HealthLine date={date} />
       <div className="today-cols">
       <TodayRoutines date={date} />
       <div className="today-right">
-      <div className="panel accent-blue" {...sort.area('top', top.length)}>
+      <div id="card-top" className="panel accent-blue" {...sort.area('top', top.length)}>
         <h2 className="card-title">{topTitle} {top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>}</h2>
-        {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. Drag one here, star a task below, or choose from this week's top 5.</p>}
+        {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. {isTouch ? 'Add one here, choose ⋯ → Add to Top 3 on a task below,' : 'Drag one here, star a task below,'} or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ranked ${sort.marker('top', i, top.length)}`}>
-          <span className="rank" aria-label={`Priority ${i + 1}`}>{i + 1}</span>
+          <span className="rank" data-drag-handle aria-label={`Priority ${i + 1}`}>{i + 1}</span>
           <TaskItem
             task={t}
             context={context}
@@ -195,8 +212,8 @@ export default function TodayPage() {
           </form>
         )}
       </div>
-      <div className="panel accent-blue" {...sort.area('other', others.length)}>
-        <h2 className="card-title">Other Important Tasks (Flexible - If Time Permits) {others.length > 0 && <span className="card-count">{doneCount(others)} of {others.length} done</span>}</h2>
+      <FoldCard id="other" title="Other Important Tasks (Flexible - If Time Permits)" shortTitle="Other Important Tasks" emptyCount="None yet"
+        count={others.length > 0 && `${doneCount(others)} of ${others.length} done`} {...sort.area('other', others.length)}>
         {others.length === 0 && <p className="empty">No other tasks for this day.</p>}
         {carryForward.length > 0 && (
           <div className="suggest">
@@ -241,10 +258,10 @@ export default function TodayPage() {
           <button type="submit">Add</button>
         </form>
         <p className="muted small">
-          Drag tasks to change their order. Double-click a task to edit it. Plan more in the <Link to="/month?tab=week">Month Planner</Link>.
+          {isTouch ? 'Drag a task by its number to change its order. Its ⋯ menu has the rest.' : 'Drag tasks to change their order. Double-click a task to edit it.'} Plan more in the <Link to="/month?tab=week">Month Planner</Link>.
           Unfinished top 3 tasks from earlier days wait in <Link to={`/month?month=${monthOfWeek(day.week)}&tab=week&week=${day.week}`}>this week's Week Planning</Link>.
         </p>
-      </div>
+      </FoldCard>
       <DayActivities date={date} isToday={day.today} activities={activities} context={context} run={run} reload={load} />
       <QuickBrainDump date={date} isToday={day.today} />
       </div>

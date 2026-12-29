@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Task, TaskStatus } from '../api';
+import { useCloseOutside } from '../hooks/useCloseOutside';
+import { isTouch } from '../hooks/useTouchGrid';
 import type { TaskContext } from '../hooks/useTaskContext';
 import StatusIcon from './StatusIcon';
 
@@ -72,12 +74,19 @@ export default function TaskItem({
   onNextDay, onDelete, quick = [], tip, hideArea = false, number, numberStyle = 'plain', statusIcon = false, label,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const menu = useCloseOutside<HTMLDivElement>(open, () => setOpen(false));
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
   const input = useRef<HTMLInputElement>(null);
   const goal = context.goalTitle(task);
   const color = context.areaColor(task);
   const done = task.status === 'DONE';
+  // A phone has no room for small buttons on the row, so there they are lines in the ⋯ menu
+  const menuActions: TaskAction[] = !isTouch ? actions : [
+    ...(star ? [{ label: star.label, run: star.toggle }] : []),
+    ...quick.map((q) => ({ label: q.tip, run: q.run })),
+    ...actions,
+  ];
 
   useEffect(() => setTitle(task.title), [task.title]);
   useEffect(() => {
@@ -94,7 +103,7 @@ export default function TaskItem({
   return (
     <div
       className={`task-item status-row-${task.status.toLowerCase().replace('_', '-')} ${done ? 'is-done' : ''} ${className}`}
-      draggable={draggable && !editing}
+      draggable={draggable && !editing && !isTouch}
       {...dragProps}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/task-id', String(task.id));
@@ -130,7 +139,7 @@ export default function TaskItem({
           <span
             className="task-title"
             onDoubleClick={onRename ? () => setEditing(true) : undefined}
-            title={[tip, onRename ? 'Double-click to edit' : null].filter(Boolean).join(' · ') || undefined}
+            title={[tip, onRename ? (isTouch ? 'Choose ⋯ → Edit Title to edit' : 'Double-click to edit') : null].filter(Boolean).join(' · ') || undefined}
           >
             {task.title}
           </span>
@@ -144,7 +153,7 @@ export default function TaskItem({
         )}
       </div>
       {label && !editing && <span className="row-label">{label}</span>}
-      {!editing && (onRename || onNextDay || onDelete || quick.length > 0) && (
+      {!isTouch && !editing && (onRename || onNextDay || onDelete || quick.length > 0) && (
         <span className="quick-tools">
           {quick.map((q) => (
             <button key={q.tip} type="button" className={q.className} title={q.tip} aria-label={q.tip} onClick={q.run}>{q.label}</button>
@@ -155,18 +164,18 @@ export default function TaskItem({
         </span>
       )}
       {onStatus && !statusIcon && <StatusPill status={task.status} onChange={onStatus} />}
-      {star && (
+      {star && !isTouch && (
         <button className={`star ${star.on ? 'on' : ''}`} onClick={star.toggle} aria-pressed={star.on} title={star.label} aria-label={star.label}>
           {star.on ? '★' : '☆'}
         </button>
       )}
-      {(actions.length > 0 || onPickDay || onRename || onDelete) && (
-        <div className="menu">
+      {(menuActions.length > 0 || onPickDay || onRename || onDelete) && (
+        <div className="menu" ref={menu}>
           <button className="menu-button" aria-haspopup="menu" aria-expanded={open} aria-label="Move or change task" onClick={() => setOpen(!open)}>⋯</button>
           {open && (
             <div className="menu-list" role="menu" onMouseLeave={() => setOpen(false)}>
               {onRename && <button role="menuitem" onClick={() => { setOpen(false); setEditing(true); }}>Edit Title</button>}
-              {actions.map((a) => (
+              {menuActions.map((a) => (
                 <button key={a.label} role="menuitem" className={a.danger ? 'danger-link' : ''} onClick={() => { setOpen(false); a.run(); }}>
                   {a.label}
                 </button>

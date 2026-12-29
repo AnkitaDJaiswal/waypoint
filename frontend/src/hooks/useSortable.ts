@@ -1,9 +1,12 @@
 import { useRef, useState } from 'react';
+import { isTouch } from './useTouchGrid';
 
 type Spot<L extends string> = { list: L; index: number };
+type DragProps<E> = React.HTMLAttributes<E> & { [data: `data-${string}`]: string | number };
 
 /**
- * Drag to reorder, within one list or between lists (native HTML5 drag and drop).
+ * Drag to reorder, within one list or between lists (native HTML5 drag and drop). With a finger, drag the row by the
+ * part marked `data-drag-handle` (its number), so that a swipe anywhere else still scrolls the page.
  * Refs hold the latest values, because a drop can arrive before React re-renders after the last dragover.
  */
 export function useSortable<L extends string>(onDrop: (taskId: number, list: L, index: number) => void) {
@@ -23,8 +26,35 @@ export function useSortable<L extends string>(onDrop: (taskId: number, list: L, 
     if (id !== null && at) callback.current(id, at.list, at.index);
   };
 
+  /** The same drag with a finger: the browser reports no "dragover" there, so we look up what is under the finger. */
+  const finger = (taskId: number): React.HTMLAttributes<HTMLDivElement> => ({
+    onPointerDown: (e) => {
+      if (!(e.target as HTMLElement).closest('[data-drag-handle]')) return;
+      e.currentTarget.setPointerCapture(e.pointerId); // the finger may leave the row while dragging
+      setDrag(taskId);
+    },
+    onPointerMove: (e) => {
+      if (dragRef.current === null) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-sort-list]');
+      if (!under) return;
+      const list = under.dataset.sortList as L;
+      if (under.dataset.sortIndex === undefined) { // on the card itself, past its rows
+        if (spotRef.current?.list !== list) setSpot({ list, index: Number(under.dataset.sortLength) });
+        return;
+      }
+      const { top, height } = under.getBoundingClientRect();
+      setSpot({ list, index: Number(under.dataset.sortIndex) + (e.clientY > top + height / 2 ? 1 : 0) });
+      under.scrollIntoView({ block: 'nearest' }); // a long list follows the finger
+    },
+    onPointerUp: finish,
+    onPointerCancel: end,
+  });
+
   /** Props for the wrapper around one task row. */
-  const item = (taskId: number, list: L, index: number): React.HTMLAttributes<HTMLDivElement> => ({
+  const item = (taskId: number, list: L, index: number): DragProps<HTMLDivElement> => ({
+    ...(isTouch ? finger(taskId) : {}),
+    'data-sort-list': list,
+    'data-sort-index': index,
     onDragStart: () => setDrag(taskId),
     onDragOver: (e) => {
       if (dragRef.current === null) return;
@@ -44,7 +74,9 @@ export function useSortable<L extends string>(onDrop: (taskId: number, list: L, 
   });
 
   /** Props for the whole list area: dropping on empty space adds to the end. */
-  const area = (list: L, length: number): React.HTMLAttributes<HTMLElement> => ({
+  const area = (list: L, length: number): DragProps<HTMLElement> => ({
+    'data-sort-list': list,
+    'data-sort-length': length,
     onDragOver: (e) => {
       if (dragRef.current === null) return;
       e.preventDefault();

@@ -1,7 +1,8 @@
 import initSqlJs from 'sql.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { HistoryState, RoutineMonth } from '../../api';
+import type { DayView, HistoryState, RoutineMonth, Streak, Task } from '../../api';
 import routineFile from '../../../../shared-tests/routines.json';
+import todayFile from '../../../../shared-tests/today.json';
 import syncFile from '../../../../shared-tests/sync.json';
 import { Database } from '../engine/database';
 import { RuleError } from '../engine/errors';
@@ -9,7 +10,7 @@ import { migrate, SCHEMA } from '../engine/migrations';
 import { PhoneServer, type Shelf } from '../engine/phoneServer';
 import { Sync, type SyncFile, type SyncTables } from '../engine/sync';
 
-// In plain words: the iPhone's rules play the same files as the Java tests (SharedRoutineCasesTests and
+// In plain words: the iPhone's rules play the same files as the Java tests (SharedCasesTests and
 // PhoneSyncTests) and must give the same answers. The rest checks what only the phone does: keep, undo, send.
 
 let sql: Awaited<ReturnType<typeof initSqlJs>>;
@@ -20,27 +21,58 @@ class MemoryShelf implements Shelf {
   async load() { return this.file; }
   async save(bytes: Uint8Array) { this.file = bytes; }
 }
-const TODAY = () => '2027-02-10';
-const phone = (shelf: Shelf = new MemoryShelf()) => PhoneServer.start(sql, shelf, TODAY);
+const NOW = () => '2027-02-10T07:30:00';
+const phone = (shelf: Shelf = new MemoryShelf()) => PhoneServer.start(sql, shelf, NOW);
 const month = (p: PhoneServer, m = '2027-02') => p.handle<RoutineMonth>('GET', `/api/routines/${m}`);
 const history = (p: PhoneServer) => p.handle<HistoryState>('GET', '/api/history');
 const names = async (p: PhoneServer) => (await month(p)).routines.map((r) => r.name);
 
 type Step = { do: string; body?: unknown; answer: { status: number; body?: unknown } };
+type Case = { name: string; given?: string[]; steps: Step[] };
+type Json = null | boolean | number | string | Json[] | { [field: string]: Json };
 
-describe('routines: the same answers as Java', () => {
-  for (const c of routineFile.cases as unknown as { name: string; steps: Step[] }[]) {
+/** Remembers every "id" that comes with a name, a title or a text. */
+function learnIds(node: Json, ids: Map<string, number>) {
+  if (!node || typeof node !== 'object') return;
+  if (!Array.isArray(node) && 'id' in node) {
+    for (const field of ['name', 'title', 'text']) if (field in node) ids.set(node[field] as string, node.id as number);
+  }
+  Object.values(node).forEach((child) => learnIds(child, ids));
+}
+
+/** Ids differ between the Mac and the iPhone, so answers are compared by name. */
+function withNames(node: Json, names: Map<number, string>, field = ''): Json {
+  if (Array.isArray(node)) return node.map((child) => withNames(child, names, ['restingIds', 'priorities'].includes(field) ? 'id' : ''));
+  if (node && typeof node === 'object') {
+    return Object.fromEntries(Object.entries(node).map(([key, value]) =>
+      [field === 'listNumbers' ? names.get(Number(key)) : key, withNames(value, names, key)]));
+  }
+  return field === 'id' ? names.get(node as number) ?? null : node;
+}
+
+/** A phone that already holds these rows. */
+async function phoneWith(given: string[]) {
+  const shelf = new MemoryShelf();
+  const db = new Database(sql, null);
+  migrate(db);
+  given.forEach((row) => db.run(row));
+  shelf.file = db.bytes();
+  return phone(shelf);
+}
+
+describe('the same answers as Java', () => {
+  for (const c of [...routineFile.cases, ...todayFile.cases] as unknown as Case[]) {
     it(c.name, async () => {
-      const server = await phone();
+      const server = await phoneWith(c.given ?? []);
       const ids = new Map<string, number>();
       const withIds = (text: string) => [...ids].reduce((t, [name, id]) =>
         t.replaceAll(`"{${name}}"`, String(id)).replaceAll(`{${name}}`, String(id)), text);
       for (const step of c.steps) {
         const [method, url] = withIds(step.do).split(/ (.*)/);
         const body = step.body === undefined ? undefined : JSON.parse(withIds(JSON.stringify(step.body)));
-        let answer: unknown;
+        let answer: Json;
         try {
-          answer = await server.handle(method, url, body);
+          answer = await server.handle<Json>(method, url, body);
         } catch (e) {
           if (!(e instanceof RuleError)) throw e;
           expect(e.status, step.do).toBe(step.answer.status);
@@ -48,17 +80,8 @@ describe('routines: the same answers as Java', () => {
           continue;
         }
         expect(step.answer.status, step.do).toBeLessThan(300);
-        if (answer && typeof answer === 'object') {
-          const view = answer as RoutineMonth;
-          const byId = new Map(view.routines.map((r) => [r.id, r.name]));
-          view.routines.forEach((r) => ids.set(r.name, r.id));
-          answer = {
-            ...view,
-            routines: view.routines.map((r) => ({ ...r, id: r.name })),
-            dayCounts: view.dayCounts.map((d) => ({ ...d, restingIds: d.restingIds.map((id) => byId.get(id)) })),
-          };
-        }
-        expect(answer, step.do).toEqual(step.answer.body);
+        learnIds(answer, ids);
+        expect(withNames(answer, new Map([...ids].map(([name, id]) => [id, name]))), step.do).toEqual(step.answer.body);
       }
     });
   }
@@ -69,6 +92,7 @@ describe('sync: the same outcome as Java', () => {
     it(c.name, () => {
       const db = new Database(sql, null);
       migrate(db);
+      db.run('delete from life_area'); // the four every new database starts with
       const sync = new Sync(db);
       db.transaction(() => sync.bringIn(c.here));
       expect(db.transaction(() => sync.bringIn(c.file))).toBe(c.changes);
@@ -92,6 +116,30 @@ describe('sync: the same outcome as Java', () => {
 });
 
 describe('the phone on its own', () => {
+  it('names every change on Undo as the Mac does, and keeps today counted', async () => {
+    const p = await phone();
+    const day = '/api/days/2027-02-10';
+    const undoLabel = async () => (await history(p)).undoLabel;
+    const task = await p.handle<Task>('POST', '/api/tasks', { title: 'Report', plannedDate: '2027-02-10' });
+    expect(await undoLabel()).toBe('Add task');
+    await p.handle('PUT', `${day}/priorities`, { taskIds: [task.id] });
+    expect(await undoLabel()).toBe('Change priorities');
+    await p.handle('PUT', `${day}/rating`, { stars: 4 });
+    expect(await undoLabel()).toBe('Rate the day');
+    await p.handle('POST', `/api/tasks/${task.id}/schedule`, { to: 'BACKLOG' });
+    expect(await undoLabel()).toBe('Move task');
+    for (let i = 0; i < 4; i++) await p.handle('POST', '/api/history/undo');
+    expect((await p.handle<DayView>('GET', day)).tasks).toEqual([]);
+    expect((await p.handle<Streak>('GET', '/api/system/streak')).current).toBe(1);
+  });
+
+  it('a new phone counts as empty, although it starts with four life areas', async () => {
+    const p = await phone();
+    expect(p.status().empty).toBe(true);
+    await p.handle('POST', '/api/braindump', { text: 'An idea' });
+    expect(p.status().empty).toBe(false);
+  });
+
   it('keeps every change after closing the app, and gives new routines their own numbers', async () => {
     const shelf = new MemoryShelf();
     let p = await phone(shelf);

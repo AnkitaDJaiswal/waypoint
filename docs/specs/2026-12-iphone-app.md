@@ -53,7 +53,7 @@ New bookkeeping tables for changes sent and received, on the undo `SKIP` list.
 ## Build order (one or more pull requests each)
 1. **Small first slice, end to end:** Daily Routines on the iPhone with the icon, offline use, Send to Mac and Get from
    Mac, using sample data. This proves the approach on the real iPhone.
-2. Today, My Health and Brain Dump.
+2. Today (done 29 Dec 2026), My Health and Brain Dump.
 3. Month Planner and Annual Goals.
 4. Dashboard and Vision Board.
 Each page gets phone mockups (normal and empty) before it is built.

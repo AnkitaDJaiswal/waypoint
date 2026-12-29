@@ -49,7 +49,7 @@ Run the backend tests before every commit. `ModularityTests` fails if a module r
 5. **Every change can be undone.** `UndoHistory` adds undo triggers to every table by itself. A new
    table that is *not* user data (a log, a cache) must be added to its `SKIP` list. See `docs/adr/0007-*.md`.
 
-6. **Routine rules live twice.** The iPhone can't run Java, so `frontend/src/phone/engine/` holds TypeScript twins. Change both,
+6. **Rules the iPhone uses live twice** (routines, tasks, the day, health, brain dump). The iPhone can't run Java, so `frontend/src/phone/engine/` holds TypeScript twins. Change both,
    then refill and re-run the shared cases in `shared-tests/` (`docs/iphone-app.md` says how).
 
 ## Code style

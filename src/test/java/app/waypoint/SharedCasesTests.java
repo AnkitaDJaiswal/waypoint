@@ -9,9 +9,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,15 +34,20 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * In plain words: plays the orders in {@code shared-tests/routines.json} against the Java rules and compares every
- * answer. The iPhone's TypeScript rules play the very same file ({@code frontend/src/phone/tests}), so the two can
+ * In plain words: plays the orders in {@code shared-tests/routines.json} and {@code today.json} against the Java rules and compares every
+ * answer. The iPhone's TypeScript rules play the very same files ({@code frontend/src/phone/tests}), so the two can
  * never quietly start to differ. After changing a rule on purpose, refill the answers with -Dshared.record=true.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-class SharedRoutineCasesTests {
+class SharedCasesTests {
 
-    private static final Path FILE = Path.of("shared-tests/routines.json");
+    private static final List<Path> FILES = List.of(Path.of("shared-tests/routines.json"), Path.of("shared-tests/today.json"));
+    /** Emptied before every case. Rows that belong to these (a day's top 3, a routine's ticks) go with them. */
+    private static final List<String> TABLES = List.of("routine_month_plan", "routine", "goal", "task", "day_rating", "day_note",
+            "health_day", "health_targets", "brain_dump_entry", "activity_day", "sync_stamp");
+    /** Lists of ids in an answer. */
+    private static final Set<String> ID_LISTS = Set.of("restingIds", "priorities");
 
     /** The same "today" as in the file. */
     @TestConfiguration
@@ -70,20 +77,23 @@ class SharedRoutineCasesTests {
     @TestFactory
     List<DynamicTest> everyCase() throws Exception {
         boolean record = Boolean.getBoolean("shared.record");
-        JsonNode file = json.readTree(Files.readString(FILE));
         List<DynamicTest> tests = new ArrayList<>();
-        for (JsonNode c : file.get("cases")) {
-            tests.add(DynamicTest.dynamicTest(c.get("name").asString(), () -> play(c, record)));
-        }
-        if (record) {
-            tests.add(DynamicTest.dynamicTest("write the answers down", () -> Files.writeString(FILE, text(file))));
+        for (Path path : FILES) {
+            JsonNode file = json.readTree(Files.readString(path));
+            for (JsonNode c : file.get("cases")) {
+                tests.add(DynamicTest.dynamicTest(c.get("name").asString(), () -> play(c, record)));
+            }
+            if (record) {
+                tests.add(DynamicTest.dynamicTest("write down " + path, () -> Files.writeString(path, text(file))));
+            }
         }
         return tests;
     }
 
     private void play(JsonNode c, boolean record) throws Exception {
-        for (String table : List.of("routine_month_plan", "routine", "sync_stamp")) {
-            jdbc.update("delete from " + table);
+        TABLES.forEach(table -> jdbc.update("delete from " + table));
+        if (c.has("given")) { // rows no order on the iPhone can make yet, such as goals
+            c.get("given").forEach(sql -> jdbc.update(sql.asString()));
         }
         Map<String, Long> ids = new LinkedHashMap<>();
         for (JsonNode step : c.get("steps")) {
@@ -94,9 +104,7 @@ class SharedRoutineCasesTests {
             }
             var res = mvc.perform(req).andReturn().getResponse();
             JsonNode body = res.getContentAsString().isEmpty() ? null : json.readTree(res.getContentAsString());
-            if (body != null && body.has("routines")) {
-                body.get("routines").forEach(r -> ids.put(r.get("name").asString(), r.get("id").asLong()));
-            }
+            learnIds(body, ids);
             ObjectNode answer = json.createObjectNode().put("status", res.getStatus());
             // A 404 is Spring's own page; only its status is part of the promise
             if (body != null && res.getStatus() != 404) {
@@ -118,20 +126,41 @@ class SharedRoutineCasesTests {
         return text;
     }
 
+    /** Remembers every "id" that comes with a name, a title or a text. */
+    private static void learnIds(JsonNode node, Map<String, Long> ids) {
+        if (node == null) {
+            return;
+        }
+        if (node.isObject() && node.has("id")) {
+            for (String field : List.of("name", "title", "text")) {
+                if (node.has(field)) {
+                    ids.put(node.get(field).asString(), node.get("id").asLong());
+                }
+            }
+        }
+        node.forEach(child -> learnIds(child, ids));
+    }
+
     /** Ids differ between the Mac and the iPhone, so answers are compared by name. */
-    private JsonNode withNames(JsonNode body, Map<String, Long> ids) {
-        if (!body.has("routines")) {
-            return body;
+    private JsonNode withNames(JsonNode node, Map<String, Long> ids) {
+        Map<Long, String> names = new HashMap<>();
+        ids.forEach((name, id) -> names.put(id, name));
+        return named(node, "", names);
+    }
+
+    private JsonNode named(JsonNode node, String field, Map<Long, String> names) {
+        if (node.isObject()) {
+            ObjectNode out = json.createObjectNode();
+            node.propertyStream().forEach(e -> out.set(
+                    field.equals("listNumbers") ? names.get(Long.valueOf(e.getKey())) : e.getKey(), named(e.getValue(), e.getKey(), names)));
+            return out;
         }
-        Map<Long, String> names = new LinkedHashMap<>();
-        body.get("routines").forEach(r -> names.put(r.get("id").asLong(), r.get("name").asString()));
-        body.get("routines").forEach(r -> ((ObjectNode) r).put("id", names.get(r.get("id").asLong())));
-        for (JsonNode day : body.get("dayCounts")) {
-            var resting = json.createArrayNode();
-            day.get("restingIds").forEach(id -> resting.add(names.get(id.asLong())));
-            ((ObjectNode) day).set("restingIds", resting);
+        if (node.isArray()) {
+            var out = json.createArrayNode();
+            node.forEach(child -> out.add(named(child, ID_LISTS.contains(field) ? "id" : "", names)));
+            return out;
         }
-        return json.readTree(json.writeValueAsString(body));
+        return field.equals("id") ? json.valueToTree(names.get(node.asLong())) : node;
     }
 
     /** One line per step, so a changed answer shows as one changed line. */
@@ -140,7 +169,8 @@ class SharedRoutineCasesTests {
         for (JsonNode c : file.get("cases")) {
             List<String> steps = new ArrayList<>();
             c.get("steps").forEach(s -> steps.add("      " + json.writeValueAsString(s)));
-            cases.add("    { \"name\": " + json.writeValueAsString(c.get("name")) + ", \"steps\": [\n" + String.join(",\n", steps) + "\n    ] }");
+            String given = c.has("given") ? "\"given\": " + json.writeValueAsString(c.get("given")) + ", " : "";
+            cases.add("    { \"name\": " + json.writeValueAsString(c.get("name")) + ", " + given + "\"steps\": [\n" + String.join(",\n", steps) + "\n    ] }");
         }
         return "{\n  \"about\": " + json.writeValueAsString(file.get("about")) + ",\n  \"today\": " + json.writeValueAsString(file.get("today"))
                 + ",\n  \"cases\": [\n" + String.join(",\n", cases) + "\n  ]\n}\n";

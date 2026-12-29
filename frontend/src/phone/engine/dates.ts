@@ -3,6 +3,8 @@
 
 export type Day = string;
 export type Month = string;
+/** A day and time without a zone, such as "2027-01-31T08:12:05". */
+export type Moment = string;
 
 export const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 export type WeekdayName = (typeof WEEKDAYS)[number];
@@ -32,9 +34,9 @@ export function daysBetween(from: Day, to: Day): Day[] {
   return days;
 }
 
-/** Today on this phone's own clock and time zone. */
-export function phoneToday(): Day {
+/** The present moment on this phone's own clock and time zone. */
+export function phoneNow(): Moment {
   const now = new Date();
   const two = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}T${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
 }

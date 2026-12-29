@@ -16,7 +16,9 @@ record SyncTable(String name, List<String> columns, List<String> key, List<Paren
      * tables here and in {@code frontend/src/phone/sync.ts}.
      */
     static final List<String> NAMES =
-            List.of("routine", "routine_month", "routine_check", "routine_rest_day", "routine_month_plan");
+            List.of("life_area", "routine", "routine_month", "routine_check", "routine_rest_day", "routine_month_plan",
+                    "goal", "milestone", "task", "week_priority", "day_priority", "day_rating", "day_note",
+                    "health_day", "health_targets", "brain_dump_entry", "activity_day");
 
     /** "This column holds the id of a row in that table." */
     record Parent(String column, String table, String target) {
