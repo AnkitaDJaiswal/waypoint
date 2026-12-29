@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import LifeAreasSettings from './LifeAreasSettings';
 import BackupSettings from './BackupSettings';
 import AiSettings from './AiSettings';
+import PhoneSyncSettings from './PhoneSyncSettings';
 import HealthSettings from './health/HealthSettings';
 
 type SystemInfo = { name: string; version: string; dataDir: string; schemaVersion: number };
@@ -31,10 +32,11 @@ export default function Settings() {
           <dd>v{info.schemaVersion}</dd>
         </dl>
       )}
-      <p className="muted">Everything you write stays in this folder on this computer.</p>
+      <p className="muted">Everything you write stays in this folder on this computer, unless you switch on iPhone Sync below.</p>
       <LifeAreasSettings />
       <HealthSettings />
       <AiSettings />
+      <PhoneSyncSettings />
       <BackupSettings />
     </section>
   );

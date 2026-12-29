@@ -29,7 +29,7 @@ class UndoHistory implements SmartInitializingSingleton {
 
     /** Tables that are bookkeeping, not your data. */
     private static final Set<String> SKIP = Set.of("flyway_schema_history", "undo_step", "undo_log", "undo_state",
-            "activity_day");
+            "activity_day", "sync_stamp", "sync_state");
 
     private static final Logger log = LoggerFactory.getLogger(UndoHistory.class);
 

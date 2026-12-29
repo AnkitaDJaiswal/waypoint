@@ -240,7 +240,23 @@ export type BrainDumpEntry = {
   resolvedOn: string | null;
 };
 
+/** Answers the screens' orders. On the Mac that is the Java server; in the iPhone app it is the phone itself. */
+type Server = <T>(method: string, url: string, body?: unknown) => Promise<T>;
+let server: Server = askMac;
+
+/** In plain words: tells every screen to ask someone else than the Mac (used once, when the iPhone app starts). */
+export function answerWith(other: Server) {
+  server = other;
+}
+
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const answer = await server<T>(method, url, body);
+  // Any successful change counts towards the "days in a row" streak
+  if (method !== 'GET' && !url.startsWith('/api/phone-sync')) window.dispatchEvent(new Event('app-activity'));
+  return answer;
+}
+
+async function askMac<T>(method: string, url: string, body?: unknown): Promise<T> {
   const res = await fetch(url, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -256,8 +272,6 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
     }
     throw new Error(message);
   }
-  // Any successful change counts towards the "days in a row" streak
-  if (method !== 'GET') window.dispatchEvent(new Event('app-activity'));
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
@@ -492,6 +506,16 @@ export const routinesApi = {
 export const insightsApi = {
   board: (month: string) => call<MonthBoard>('GET', `/api/insights/board/${month}`),
   trends: (period: PeriodKind, count: number) => call<Trends>('GET', `/api/insights/trends?period=${period}&count=${count}`),
+};
+
+/** iPhone Sync on the Mac (Settings). `changes` = rows the last check changed; `message` = a note in plain words. */
+export type PhoneSyncStatus = {
+  on: boolean; folder: string; lastReceived: string | null; lastSent: string | null; changes: number; message: string | null;
+};
+export const phoneSyncApi = {
+  status: () => call<PhoneSyncStatus>('GET', '/api/phone-sync'),
+  turn: (on: boolean) => call<PhoneSyncStatus>('PUT', '/api/phone-sync', { on }),
+  check: () => call<PhoneSyncStatus>('POST', '/api/phone-sync/check'),
 };
 
 export const backupApi = {

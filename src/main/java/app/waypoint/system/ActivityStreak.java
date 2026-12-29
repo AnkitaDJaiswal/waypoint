@@ -32,7 +32,8 @@ class ActivityStreak extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return READS.contains(request.getMethod()) || !request.getRequestURI().startsWith("/api/");
+        return READS.contains(request.getMethod()) || !request.getRequestURI().startsWith("/api/")
+                || request.getRequestURI().startsWith("/api/phone-sync"); // syncing runs by itself
     }
 
     @Override

@@ -58,6 +58,7 @@ class UndoRecordingFilter extends OncePerRequestFilter {
 
     static String label(String method, String uri) {
         String noun = NOUNS.getOrDefault(section(uri), "change");
+        if (uri.startsWith("/api/phone-sync")) return "Bring in iPhone changes";
         if (uri.contains("/schedule")) return "Move " + noun;
         if (uri.contains("/priorities")) return "Change priorities";
         if (uri.contains("/order") || uri.contains("/move")) return "Reorder";

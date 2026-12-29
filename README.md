@@ -8,7 +8,7 @@
 
 **A private, local-only life planner.** Waypoint connects yearly SMART goals to milestones, a Month Planner (monthly goals and backlog), weekly priorities and a daily page of checkboxes. It tracks monthly routines and shows, week by week, whether you are improving. About five minutes in the morning and five in the evening.
 
-Everything runs on your own computer: no accounts, no cloud sync, no telemetry. The optional AI helpers use a small model running locally through [Ollama](https://ollama.com), so nothing you write leaves your machine.
+Everything runs on your own computer: no accounts, no telemetry. An optional [iPhone app](docs/iphone-app.md) syncs through your own iCloud Drive; it is off until you switch it on. The optional AI helpers use a small model running locally through [Ollama](https://ollama.com), so what you write is not sent to anyone else's service unless you choose a cloud AI.
 
 <p align="center">
   <img src="docs/images/waypoint-tour.gif" alt="A short tour: ticking routines and tasks on Today, then the Week, Dashboard and Vision Board pages" width="880">
@@ -58,7 +58,7 @@ Screenshots use made-up demo data.
 
 ## Architecture at a glance
 
-One Spring Boot application, split into eleven modules that only talk through small public APIs and events. [Spring Modulith](https://spring.io/projects/spring-modulith) checks those boundaries in a test, so breaking them fails the build.
+One Spring Boot application, split into twelve modules that only talk through small public APIs and events. [Spring Modulith](https://spring.io/projects/spring-modulith) checks those boundaries in a test, so breaking them fails the build.
 
 ```mermaid
 flowchart LR

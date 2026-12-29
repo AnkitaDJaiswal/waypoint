@@ -1404,3 +1404,7 @@ button.mh-typed { padding: 0; margin-top: 4px; }
 /* ---- Week Planning round 3 (thread #22): inside each day row, tasks one below the other ---- */
 .wp-days.rows .wp-day-tasks { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .week-leftovers.is-folded .card-title { margin: 0; }
+
+/* --- iPhone Sync (Settings) --- */
+.phone-sync-switch { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-weight: 600; }
+.phone-sync-now { margin: 12px 0; }

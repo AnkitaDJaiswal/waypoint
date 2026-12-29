@@ -18,7 +18,7 @@ The reasons behind each major choice are in the [architecture decision records](
 
 | Need | What it means for the design |
 | --- | --- |
-| Private by default | Runs only on `127.0.0.1`. No accounts, no cloud, no telemetry. AI must be on the same computer ([ADR 0005](adr/0005-local-only-ai-with-ollama.md)). |
+| Private by default | Runs only on `127.0.0.1`. No accounts, no telemetry. Optional iPhone Sync, off by default, uses files in the owner's own iCloud Drive ([ADR 0010](adr/0010-iphone-app-with-its-own-rules-and-icloud-file-sync.md)). AI must be on the same computer ([ADR 0005](adr/0005-local-only-ai-with-ollama.md)). |
 | One command to run | One process and one file to ship; Java is the only install ([ADR 0006](adr/0006-single-jar-with-react.md)). |
 | Personal data never in the repo | Data folder lives outside the code (`~/Waypoint/data`); every clone starts empty ([ADR 0004](adr/0004-sqlite-and-flyway.md)). |
 | Keeps growing, phase by phase | Clear modules with enforced boundaries, so new areas (e.g. Finance) slot in ([ADR 0002](adr/0002-modular-monolith.md)). |
@@ -72,7 +72,7 @@ flowchart LR
 
 ## 3. Modules and their boundaries
 
-Waypoint is a **modular monolith**: one application, eleven modules, one package each under `app.waypoint`. Arrows mean "uses". [Spring Modulith](https://spring.io/projects/spring-modulith) checks this graph in `ModularityTests`, so a module that reaches into another module's internals, or creates a cycle, fails the build.
+Waypoint is a **modular monolith**: one application, twelve modules, one package each under `app.waypoint`. Arrows mean "uses". [Spring Modulith](https://spring.io/projects/spring-modulith) checks this graph in `ModularityTests`, so a module that reaches into another module's internals, or creates a cycle, fails the build.
 
 ```mermaid
 flowchart TD
@@ -87,6 +87,7 @@ flowchart TD
     system["System"]
     history["History"]
     health["Health"]
+    phonesync["Phone sync"]
 
     ai --> insights
     ai --> planning
@@ -105,6 +106,8 @@ flowchart TD
     vision --> system
     planning --> system
     routines --> system
+    routines --> phonesync
+    phonesync --> system
     goals --> system
 ```
 
@@ -122,6 +125,7 @@ The dotted line is an **event**, not a dependency: Goals publishes `MilestonesRe
 | AI helpers | `ai` | SMART goal help, brain dump sorting, suggested top 3, trend summaries, vision ideas | settings only |
 | Backup | `backup` | Export a zip, restore it safely on the next start | none |
 | History | `history` | Undo and redo for any change | `undo_step`, `undo_log`, `undo_state` |
+| Phone sync | `phonesync` | Files to and from the iPhone app through iCloud Drive, "later change wins" ([how it works](iphone-app.md)) | `sync_stamp`, `sync_state` |
 | System | `system` | Data folder, settings, clock, error replies, app streak, serving the React app | `app_setting`, `activity_day` |
 
 Each module exposes only what others need: a small public API class (`GoalsApi`, `PlanningApi`) that returns plain records, and public event records. Everything else (entities, repositories, services, controllers) is package-private.
