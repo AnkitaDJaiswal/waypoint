@@ -35,7 +35,6 @@ export default function SyncScreen({ server, status, onChanged, onReplaced }: {
   return (
     <>
       <header className="phone-head"><div><h1>Sync with Mac</h1><span className="muted">Through your own iCloud Drive</span></div></header>
-      {error && <div className="card error">{error}</div>}
       {status.sample && (
         <div className="panel accent-amber">
           <h2>You Are Using Sample Data</h2>
@@ -54,13 +53,13 @@ export default function SyncScreen({ server, status, onChanged, onReplaced }: {
           The file is your backup too.
         </p>
         <button type="button" className="big primary" onClick={send}>Send to Mac</button>
+        {error && <p className="error-text" role="alert">{error}</p>}
         <p className="muted small">Tap <b>Save to Files</b>, choose <b>iCloud Drive → Waypoint</b>, then <b>Save</b>. If it asks, tap <b>Replace</b>.</p>
       </div>
       <div className="panel accent-blue">
         <h2 className="card-title">Get from Mac <span className="card-count">{when(status.lastReceived, 'Never')}</span></h2>
         <p className="muted small">Brings in what you changed on the Mac. If you changed the same thing on both, the later change stays.</p>
-        <FileFromMac server={server} onDone={onReplaced} onError={setError} className="big">Get from Mac</FileFromMac>
-        <p className="muted small">Pick <b>waypoint-from-mac.json</b> in <b>iCloud Drive → Waypoint</b>.</p>
+        <FileFromMac server={server} onDone={onReplaced} />
       </div>
       <p className="muted small phone-note">Deleting the Waypoint icon can delete the data on this iPhone. Send to Mac first.</p>
     </>

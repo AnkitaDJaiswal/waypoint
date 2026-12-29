@@ -19,8 +19,7 @@ export default function Welcome({ server, onReady }: { server: PhoneServer; onRe
       </div>
       <div className="panel accent-blue">
         <h2>Use Your Own Data</h2>
-        <p className="muted small">On the Mac, switch on Settings → iPhone Sync first. Then pick <b>waypoint-from-mac.json</b> in iCloud Drive → Waypoint.</p>
-        <FileFromMac server={server} onDone={onReady} onError={setError} className="big">Get from Mac</FileFromMac>
+        <FileFromMac server={server} onDone={onReady} />
         <button type="button" className="big quiet" onClick={onReady}>Start with an Empty List</button>
       </div>
     </main>
