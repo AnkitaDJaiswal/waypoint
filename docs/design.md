@@ -227,7 +227,8 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
   Capture. There is no bar at the bottom.
 - Everything you tap is at least 44px high.
 - Mouse actions get a finger twin: hover → tap the name, right-click → press and hold, drag → drag the row's number.
-- A wide table scrolls inside its own card, with its first column, header and totals kept in view. It opens on today.
+- **No sideways scrolling.** Daily Routines comes first, its four summary cards below. Upright it shows seven days (they end
+  today; ‹ › change them, always within the month); turned sideways it shows the whole month, as on the Mac. Always check it with 30+ routines.
 - Today shows **one open card at a time**; the others are folded to one line with their count ("1 of 3 done"). The app opens on
   Today's Top 3 Priorities. Opening a card folds the one before it; tapping the open card's title folds it. Order: Top 3, Other
   Important Tasks, Day-to-Day Activities, Daily Routines, Today's Health, How was your day?, My Brain Dump.

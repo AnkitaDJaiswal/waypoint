@@ -46,29 +46,54 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .summary-big { font-size: 17px; }
 .phone-page .summary-ring { gap: 10px; }
 .phone-page .streaks-choose { position: static; display: block; min-height: 30px; margin: -8px 0 0; padding: 0; }
-.phone-page .routine-grid .done-dot { display: none; }
 
-/* Its own scroll box: names, day numbers and Done stay in view while the days slide sideways */
-.phone-page .routine-scroll { overflow: auto; max-height: calc(100dvh - 210px); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.phone-page .routine-grid { width: calc(132px + 31 * 38px + 58px + 62px); }
-.phone-page .routine-grid .name-col { position: sticky; left: 0; z-index: 2; width: 132px !important; padding: 0 6px 0 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
-.phone-page .routine-grid thead .name-col { z-index: 4; }
-.phone-page .routine-grid .done-col { position: sticky; right: 0; z-index: 2; width: 58px; padding-right: 6px; border-left: 1px solid var(--line); white-space: normal; }
-.phone-page .routine-grid thead .done-col { z-index: 4; }
-.phone-page .routine-grid .streak-col { width: 62px; }
-.phone-page .routine-grid tbody .name-col { height: 46px; }
-.phone-page .routine-grid .name-wrap { flex-wrap: wrap; gap: 2px; padding: 4px 0; }
-.phone-page .routine-number { min-width: 24px; line-height: 38px; touch-action: none; }
-.phone-page .col-grip { display: none; }
-.phone-page .routine-grid input[type='checkbox'], .phone-page .rest-box { width: 26px; height: 26px; min-height: 0; border-radius: 7px; }
+/* The routines come first, then the four summary cards. The grid needs no scrolling sideways: upright it shows seven days,
+   turned sideways the whole month. The row with the dates stays under the title while the page scrolls. */
+.phone-page .routines-page { display: flex; flex-direction: column; }
+.phone-page .routine-summary { order: 1; }
+.phone-page .routines-card { padding: 14px 10px; }
+.phone-page .routine-scroll { border: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.day-window { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.day-window button { width: 44px; padding: 0; font-size: 18px; }
+.day-window button:disabled { opacity: 0.35; }
+.phone-page .routine-grid thead th { top: calc(env(safe-area-inset-top) + 56px); }
+.phone-page .routine-grid tbody tr { position: relative; scroll-margin: 160px 0 40px; }
+.phone-page .routine-grid .name-col { padding: 0 4px 0 0; border-right: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.phone-page .routine-grid .name-wrap { gap: 3px; overflow: visible; }
+.phone-page .routine-number { min-width: 19px; line-height: 38px; text-align: right; touch-action: none; }
+.phone-page .routine-name { flex: 1; }
+.phone-page .routine-grid .streak { flex: none; margin: 0; padding: 0; background: none; font-size: 11px; letter-spacing: -0.02em; }
+.phone-page .col-grip, .phone-page .routine-grid .done-dot { display: none; }
+.phone-page .routine-grid input[type='checkbox'], .phone-page .rest-box { width: 25px; height: 25px; min-height: 0; border-radius: 7px; }
+/* Upright */
+.phone-page .one-week .name-col { width: auto !important; }
+.phone-page .one-week tbody .name-col { height: 42px; }
+.phone-page .one-week th:not(.name-col, .done-col) { width: 30px; }
+.phone-page .one-week .done-col { width: 40px; padding: 0; white-space: normal; font-size: 12px; line-height: 1.2; text-align: center; }
+.phone-page .one-week .done-col b { display: block; }
+/* Turned sideways: 31 narrow days. Tapping anywhere in a day's cell is as good as hitting its small box */
+@media (orientation: landscape) {
+  .phone-page { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .phone-page:has(.routines-page) { max-width: none; }
+  .phone-page .routine-grid { font-size: 11.5px; }
+  .phone-page .routine-grid .name-col { width: 132px !important; }
+  .phone-page .routine-grid tbody .name-col { height: 34px; }
+  .phone-page .routine-grid td { position: relative; }
+  .phone-page .routine-grid input[type='checkbox'], .phone-page .rest-box { width: 16px; height: 16px; border-radius: 4px; }
+  .phone-page .routine-grid td input::before, .phone-page .rest-box::before { content: ''; position: absolute; inset: 0; }
+  .phone-page .routine-grid .done-col { width: 40px; padding: 0; text-align: center; white-space: normal; line-height: 1.15; }
+  .phone-page .routine-grid .done-col b { display: block; }
+  .phone-page .routine-grid .streak-col { width: 38px; }
+}
 /* The box of a day still to come lets the press through, so it can be made a rest day */
 .phone-page .routine-grid td :disabled { pointer-events: none; }
+/* A tapped name opens ✎ ⬛ 🗑 over the row's boxes; renaming takes the whole row */
 .phone-page .routine-grid tr:hover .row-tools { display: none; }
-.phone-page .routine-grid tr.tools-open .row-tools { display: flex; width: 100%; gap: 4px; }
-.phone-page .routine-grid .row-tools button { flex: 1; padding: 0; min-height: 40px; font-size: 16px; }
-.phone-page .routine-editor { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
-.phone-page .routine-editor input { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
-.phone-page .routine-editor button { flex: 1; }
+.phone-page .routine-grid tr.tools-open .row-tools { position: absolute; inset: 0 0 1px auto; z-index: 1; width: 250px; display: flex; align-items: center; gap: 6px; padding-left: 8px; background: var(--panel); }
+.phone-page .routine-grid .row-tools button { flex: 1; padding: 0; min-height: 38px; font-size: 16px; }
+.phone-page .routine-editor { position: absolute; inset: 0; z-index: 1; align-items: center; background: var(--panel); }
+.phone-page .routine-editor input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 40px; }
+.phone-page .routine-editor button { min-height: 40px; }
 /* The small windows open at the bottom, as wide as the screen */
 .phone-page .rest-menu, .phone-page .streak-picker { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); width: auto; z-index: 200; font-size: 15px; }
 .phone-page .rest-weekdays { gap: 4px; }
