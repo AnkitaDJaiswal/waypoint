@@ -323,6 +323,8 @@ textarea { width: 100%; resize: vertical; }
 .routine-grid tbody tr:hover > * { background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel)); }
 .routine-grid tr.drop-before > * { box-shadow: inset 0 2px 0 var(--accent); }
 .routine-grid tr.drop-after > * { box-shadow: inset 0 -2px 0 var(--accent); }
+/* The shared line for lists would become an extra table cell here and push the row sideways */
+.routine-grid tr.drop-before::before, .routine-grid tr.drop-after::after { content: none; }
 .routine-grid .done-col { width: 92px; text-align: right; padding-right: 10px; white-space: nowrap; }
 .routine-grid .streak-col { width: 56px; }
 .routine-grid .streak-col .streak { margin: 0; }

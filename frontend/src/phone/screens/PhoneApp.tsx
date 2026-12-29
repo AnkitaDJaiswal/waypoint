@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import Toasts from '../../components/Toast';
+import UndoRedo from '../../components/UndoRedo';
+import RoutinesPage from '../../pages/routines/RoutinesPage';
 import type { PhoneServer } from '../engine/phoneServer';
 import InstallHelp, { needsInstalling } from './InstallHelp';
-import RoutinesScreen from './RoutinesScreen';
 import SyncScreen from './SyncScreen';
 import Welcome from './Welcome';
 
@@ -10,7 +12,7 @@ type Tab = 'routines' | 'sync';
 
 /**
  * In plain words: the frame of the iPhone app: the open page, and the bar at the bottom. More pages join the bar
- * as they are built. In Safari itself it only explains how to add Waypoint to the Home Screen, because Safari and
+ * as they are built. The pages themselves are the Mac's own pages, laid out for this screen by phone.css. In Safari itself it only explains how to add Waypoint to the Home Screen, because Safari and
  * the Home Screen app keep separate storage, and data typed in the wrong one would seem lost.
  */
 export default function PhoneApp({ server }: { server: PhoneServer }) {
@@ -26,6 +28,10 @@ export default function PhoneApp({ server }: { server: PhoneServer }) {
     window.addEventListener('app-activity', refresh);
     return () => window.removeEventListener('app-activity', refresh);
   }, [refresh]);
+  useEffect(() => {
+    window.addEventListener('history-changed', replaced);
+    return () => window.removeEventListener('history-changed', replaced);
+  }, [replaced]);
   // Coming back to the app the next morning must show the new day
   useEffect(() => {
     let day = new Date().toDateString();
@@ -43,9 +49,16 @@ export default function PhoneApp({ server }: { server: PhoneServer }) {
     return <><Welcome server={server} onReady={() => { setWelcomed(true); replaced(); }} /><Toasts /></>;
   }
   return (
+    <MemoryRouter>
     <div className="phone">
       <main className="phone-page" key={`${tab}-${version}`}>
-        {tab === 'routines' && <RoutinesScreen server={server} status={status} onUndo={replaced} onSync={() => setTab('sync')} />}
+        {tab !== 'sync' && (
+          <div className="phone-top"><UndoRedo />{status.sample && <span className="sample-chip">Sample data</span>}</div>
+        )}
+        {tab !== 'sync' && remindToSend(status) && (
+          <button type="button" className="send-reminder" onClick={() => setTab('sync')}>It has been a while since you sent your changes to the Mac. <b>Send now ›</b></button>
+        )}
+        {tab === 'routines' && <RoutinesPage />}
         {tab === 'sync' && <SyncScreen server={server} status={status} onChanged={refresh} onReplaced={replaced} />}
       </main>
       <nav className="phone-tabs" aria-label="Main">
@@ -59,7 +72,14 @@ export default function PhoneApp({ server }: { server: PhoneServer }) {
       </nav>
       <Toasts />
     </div>
+    </MemoryRouter>
   );
+}
+
+/** Changes waiting, and nothing sent for three days: then a small line offers to send. */
+function remindToSend(status: ReturnType<PhoneServer['status']>): boolean {
+  if (status.sample || status.unsent === 0 || !status.lastSent) return false;
+  return Date.now() - new Date(status.lastSent).getTime() > 3 * 24 * 60 * 60 * 1000;
 }
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={d} /></svg>;

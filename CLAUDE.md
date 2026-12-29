@@ -62,6 +62,8 @@ Run the backend tests before every commit. `ModularityTests` fails if a module r
 
 ## UI work
 
+- **iPhone = Mac.** Every feature and name on the Mac's pages is on the iPhone too, and nothing extra. Reuse the Mac's page
+  component; adapt only the layout, in `frontend/src/phone/phone.css` (docs/design.md, "iPhone app").
 - Follow [docs/design.md](docs/design.md) for colours, spacing, wording and layout.
 - **Show a picture first.** Before building a UI change, make a mockup screenshot (a normal
   day and an empty day) and wait for the owner to pick.

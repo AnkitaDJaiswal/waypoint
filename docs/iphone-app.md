@@ -31,6 +31,13 @@ Now: Daily Routines and Sync. The other pages follow (see the [spec](specs/2026-
 
 After that: tap **Send to Mac** on the phone now and then. The Mac picks the file up while Waypoint is open there.
 
+## Adding a page
+
+1. Show the Mac's own page component in `frontend/src/phone/screens/PhoneApp.tsx`. Same features and names, nothing extra.
+2. Lay it out for the phone in `frontend/src/phone/phone.css`. Mouse-only actions need a finger twin (`hooks/useTouchGrid.ts`).
+3. Write the page's rules in `frontend/src/phone/engine/` and add its requests to `PhoneServer`.
+4. Add its tables to `SyncTable.java` and `sync.ts`, and shared cases to `shared-tests/`.
+
 ## Changing a rule
 
 1. Change it in Java, and in its TypeScript twin in `frontend/src/phone/engine/`.

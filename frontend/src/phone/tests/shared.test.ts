@@ -1,6 +1,6 @@
 import initSqlJs from 'sql.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { RoutineMonth } from '../../api';
+import type { HistoryState, RoutineMonth } from '../../api';
 import routineFile from '../../../../shared-tests/routines.json';
 import syncFile from '../../../../shared-tests/sync.json';
 import { Database } from '../engine/database';
@@ -23,6 +23,7 @@ class MemoryShelf implements Shelf {
 const TODAY = () => '2027-02-10';
 const phone = (shelf: Shelf = new MemoryShelf()) => PhoneServer.start(sql, shelf, TODAY);
 const month = (p: PhoneServer, m = '2027-02') => p.handle<RoutineMonth>('GET', `/api/routines/${m}`);
+const history = (p: PhoneServer) => p.handle<HistoryState>('GET', '/api/history');
 const names = async (p: PhoneServer) => (await month(p)).routines.map((r) => r.name);
 
 type Step = { do: string; body?: unknown; answer: { status: number; body?: unknown } };
@@ -105,18 +106,24 @@ describe('the phone on its own', () => {
     const p = await phone();
     await month(p);
     await expect(p.handle('POST', '/api/routines/2027-02', { name: ' ' })).rejects.toThrow('Name is required');
-    expect(p.canUndo).toBe(false);
+    expect((await history(p)).canUndo).toBe(false);
     expect(await names(p)).toEqual([]);
   });
 
-  it('undoes the last changes one by one', async () => {
+  it('undoes and redoes the last changes one by one', async () => {
     const p = await phone();
     for (const name of ['Walk', 'Read']) await p.handle('POST', '/api/routines/2027-02', { name });
-    await p.undo();
+    expect(await history(p)).toEqual({ canUndo: true, undoLabel: 'Add routine', canRedo: false, redoLabel: null });
+    await p.handle('POST', '/api/history/undo');
     expect(await names(p)).toEqual(['Walk']);
-    await p.undo();
+    await p.handle('POST', '/api/history/undo');
     expect(await names(p)).toEqual([]);
-    expect(p.canUndo).toBe(false);
+    await p.handle('POST', '/api/history/redo');
+    expect(await names(p)).toEqual(['Walk']);
+    // A new change closes the way forward, as on the Mac
+    await p.handle('POST', '/api/routines/2027-02', { name: 'Stretch' });
+    expect((await history(p)).canRedo).toBe(false);
+    expect(await names(p)).toEqual(['Walk', 'Stretch']);
   });
 
   it('knows whether something still has to be sent', async () => {
@@ -127,7 +134,7 @@ describe('the phone on its own', () => {
     const file = p.fileForMac();
     await p.sent(file);
     expect(p.status().unsent).toBe(0);
-    expect(p.canUndo).toBe(false);
+    expect((await history(p)).canUndo).toBe(false);
     await expect(p.getFromMac(JSON.stringify(file))).rejects.toThrow('made by this iPhone');
   });
 

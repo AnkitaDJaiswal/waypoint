@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Weekday } from '../../api';
+import { isTouch } from '../../hooks/useTouchGrid';
 
 const WEEK: { day: Weekday; short: string }[] = [
   { day: 'MONDAY', short: 'Mon' }, { day: 'TUESDAY', short: 'Tue' }, { day: 'WEDNESDAY', short: 'Wed' },
@@ -25,9 +26,9 @@ export default function RestDaysMenu({ name, chosen, anchor, onSave, onClose }: 
   useEffect(() => {
     const outside = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) onClose(); };
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('mousedown', outside);
+    document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape); };
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [onClose]);
 
   const flip = (d: Weekday) => setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]));
@@ -44,7 +45,9 @@ export default function RestDaysMenu({ name, chosen, anchor, onSave, onClose }: 
           </button>
         ))}
       </div>
-      <p className="muted small">Single days (like a holiday): right-click that box in the grid. Right-click again to bring it back.</p>
+      <p className="muted small">
+        Single days (like a holiday): {isTouch ? 'press and hold that box in the grid. Press and hold again' : 'right-click that box in the grid. Right-click again'} to bring it back.
+      </p>
       <div className="actions">
         <button type="button" onClick={onClose}>Cancel</button>
         <button type="button" className="primary" onClick={() => onSave(days)}>Save</button>

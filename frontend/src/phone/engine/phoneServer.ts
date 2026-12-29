@@ -1,4 +1,5 @@
 import type { SqlJsStatic } from 'sql.js';
+import type { HistoryState } from '../../api';
 import { Database } from './database';
 import { phoneToday, type Day, type WeekdayName } from './dates';
 import { RuleError } from './errors';
@@ -16,7 +17,22 @@ export interface Shelf {
 type Body = Record<string, unknown>;
 type Handler = (params: string[], body: Body) => unknown;
 
-const KEEP_UNDO = 10;
+const KEEP_UNDO = 100; // as on the Mac
+
+/** One change that can be undone or redone: its name, and the database file on the other side of it. */
+interface Step {
+  label: string;
+  file: Uint8Array;
+}
+
+/** The change's name on Undo, in the same words as the Mac (UndoRecordingFilter.java). */
+function labelOf(method: string, url: string): string {
+  if (url.includes('/order')) return 'Reorder';
+  if (url.includes('/checks')) return 'Tick routine';
+  if (url.includes('/rest-')) return 'Change rest days';
+  if (url.includes('/streak-picks')) return 'Choose streaks';
+  return `${{ POST: 'Add', DELETE: 'Delete' }[method] ?? 'Change'} routine`;
+}
 
 /**
  * In plain words: the small kitchen inside the phone. The screens send it the same orders they send the Mac's
@@ -27,8 +43,9 @@ export class PhoneServer {
   private db!: Database;
   private sync!: Sync;
   private routines!: Routines;
-  /** Earlier versions of the database file, newest last, for Undo. */
-  private readonly earlier: Uint8Array[] = [];
+  /** Earlier versions of the database file, newest last, for Undo; and the ones undone, for Redo. */
+  private readonly earlier: Step[] = [];
+  private readonly later: Step[] = [];
   private saved: Uint8Array;
   /** One order at a time, so two quick taps can't mix. */
   private queue: Promise<unknown> = Promise.resolve();
@@ -54,6 +71,7 @@ export class PhoneServer {
   // --- orders from the screens ---
 
   private readonly routes: [string, RegExp, Handler][] = [
+    ['GET', /^\/api\/history$/, () => this.history()],
     ['GET', /^\/api\/routines\/([^/]+)$/, ([m]) => this.routines.month(month(m))],
     ['POST', /^\/api\/routines\/([^/]+)$/, ([m], b) => this.routines.add(month(m), b.name as string)],
     ['PATCH', /^\/api\/routines\/item\/(-?\d+)$/, ([id], b) => this.routines.rename(Number(id), b.name as string)],
@@ -66,22 +84,25 @@ export class PhoneServer {
   ];
 
   handle<T>(method: string, url: string, body?: unknown): Promise<T> {
+    if (method === 'POST' && url === '/api/history/undo') return this.step(this.earlier, this.later) as Promise<T>;
+    if (method === 'POST' && url === '/api/history/redo') return this.step(this.later, this.earlier) as Promise<T>;
     const order = this.routes.find(([m, path]) => m === method && path.test(url));
     if (!order) return Promise.reject(new RuleError('This is not on the iPhone yet.', 404));
     const [, path, handler] = order;
-    return this.change(method !== 'GET', () => handler(path.exec(url)!.slice(1), (body ?? {}) as Body) as T);
+    return this.change(method === 'GET' ? null : labelOf(method, url), () => handler(path.exec(url)!.slice(1), (body ?? {}) as Body) as T);
   }
 
-  /** Does the work, then writes the database file when something changed. `undoable` keeps the version before it. */
-  private change<T>(undoable: boolean, work: () => T): Promise<T> {
+  /** Does the work, then writes the database file when something changed. With a label it can be undone. */
+  private change<T>(label: string | null, work: () => T): Promise<T> {
     const next = this.queue.then(async () => {
       const before = this.saved;
       const changes = this.totalChanges();
       const result = this.db.transaction(work);
       if (this.totalChanges() !== changes) {
         await this.keep(this.db.bytes());
-        if (undoable) {
-          this.earlier.push(before);
+        if (label) {
+          this.earlier.push({ label, file: before });
+          this.later.length = 0;
           if (this.earlier.length > KEEP_UNDO) this.earlier.shift();
         }
       }
@@ -100,22 +121,33 @@ export class PhoneServer {
     this.saved = file;
   }
 
-  // --- undo ---
+  // --- undo and redo ---
 
-  get canUndo() {
-    return this.earlier.length > 0;
+  private history(): HistoryState {
+    const undo = this.earlier.at(-1);
+    const redo = this.later.at(-1);
+    return { canUndo: !!undo, undoLabel: undo?.label ?? null, canRedo: !!redo, redoLabel: redo?.label ?? null };
   }
 
-  undo(): Promise<void> {
+  /** Goes back to the version on top of one pile, and puts the present one on the other pile. */
+  private step(from: Step[], to: Step[]): Promise<HistoryState> {
     const next = this.queue.then(async () => {
-      const file = this.earlier.pop();
-      if (!file) return;
-      await this.keep(file);
-      this.db.close();
-      this.open(file);
+      const target = from.pop();
+      if (target) {
+        to.push({ label: target.label, file: this.saved });
+        await this.keep(target.file);
+        this.db.close();
+        this.open(target.file);
+      }
+      return this.history();
     });
     this.queue = next.catch(() => undefined);
     return next;
+  }
+
+  private forgetSteps() {
+    this.earlier.length = 0;
+    this.later.length = 0;
   }
 
   // --- syncing ---
@@ -149,8 +181,8 @@ export class PhoneServer {
   sent(file: SyncFile): Promise<void> {
     const newest = Object.values(file.tables).flatMap((t) => [...t.rows, ...t.deleted]).reduce((a, r) => (r.at > a ? r.at : a), '');
     // What was sent can't be un-sent: undoing past this point would only be overruled by the Mac later
-    this.earlier.length = 0;
-    return this.change(false, () => {
+    this.forgetSteps();
+    return this.change(null, () => {
       this.put('last_sent', file.exportedAt);
       this.put('sent_up_to', newest);
     });
@@ -162,7 +194,7 @@ export class PhoneServer {
     if (file.from !== 'mac') throw new RuleError('That file was made by this iPhone. Pick "waypoint-from-mac.json".');
     if (this.status().sample) await this.eraseAll();
     const unsentBefore = this.status().unsent;
-    return this.change(true, () => {
+    return this.change('Bring in Mac changes', () => {
       const changed = this.sync.bringIn(file.tables);
       this.put('last_received', file.exportedAt);
       // With nothing of our own waiting, what just came from the Mac doesn't need sending back
@@ -174,7 +206,7 @@ export class PhoneServer {
   /** Starts again with an empty database (for leaving the sample). */
   async eraseAll(): Promise<void> {
     await this.queue;
-    this.earlier.length = 0;
+    this.forgetSteps();
     this.db.close();
     this.open(null);
     await this.keep(this.db.bytes());
@@ -184,7 +216,7 @@ export class PhoneServer {
   async loadSample(): Promise<void> {
     await this.eraseAll();
     const { fillWithSample } = await import('./sample');
-    await this.change(false, () => {
+    await this.change(null, () => {
       this.put('sample', 'true');
       fillWithSample(this.routines, this.today());
     });
