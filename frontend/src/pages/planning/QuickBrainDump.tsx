@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type BrainDumpEntry } from '../../api';
+import FoldCard from '../../components/FoldCard';
 
 /**
  * A small box to get a thought out of your head without leaving the page, with everything written
@@ -19,8 +20,12 @@ export default function QuickBrainDump({ date, isToday }: { date: string; isToda
   }, [load]);
 
   return (
-    <form
-      className="panel accent-blue quick-dump"
+    <FoldCard
+      id="dump"
+      title="My Brain Dump"
+      count={entries.length > 0 && `${entries.length} saved ${isToday ? 'today' : 'this day'}`}
+      emptyCount="Nothing yet"
+      className="quick-dump"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!text.trim()) return;
@@ -34,7 +39,6 @@ export default function QuickBrainDump({ date, isToday }: { date: string; isToda
         }
       }}
     >
-      <h2 className="card-title">My Brain Dump {entries.length > 0 && <span className="card-count">{entries.length} saved {isToday ? 'today' : 'this day'}</span>}</h2>
       {isToday && (
         <>
           <textarea
@@ -61,6 +65,6 @@ export default function QuickBrainDump({ date, isToday }: { date: string; isToda
         !isToday && <p className="empty">Nothing was written in My Brain Dump on this day.</p>
       )}
       {entries.length > 0 && <p className="muted small"><Link to="/braindump">Open My Brain Dump</Link> to sort these.</p>}
-    </form>
+    </FoldCard>
   );
 }

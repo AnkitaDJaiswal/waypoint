@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dayCount, routinesApi, type RoutineMonth } from '../../api';
+import FoldCard from '../../components/FoldCard';
 import ProgressRing from '../../components/ProgressRing';
 
 /**
@@ -19,11 +20,10 @@ export default function TodayRoutines({ date }: { date: string }) {
   }, [month]);
 
   const empty = (text: string) => (
-    <div className="panel accent-blue">
-      <h2>Daily Routines</h2>
+    <FoldCard id="routines" title="Daily Routines">
       <p className="empty">{text}</p>
       <p className="muted small"><Link to={`/routines?month=${month}`}>Plan This Month's Daily Routines</Link></p>
-    </div>
+    </FoldCard>
   );
   if (!view) return empty('Loading…');
   if (date > view.today) return empty('Routines can be ticked once this day has started.');
@@ -44,8 +44,7 @@ export default function TodayRoutines({ date }: { date: string }) {
   const percent = counted ? Math.round((done * 100) / counted) : 0;
 
   return (
-    <div className="panel accent-blue today-routines">
-      <h2 className="card-title">Daily Routines <span className="card-count">{done} of {counted} done{date === view.today ? ' today' : ''}</span></h2>
+    <FoldCard id="routines" title="Daily Routines" className="today-routines" count={`${done} of ${counted} done${date === view.today ? ' today' : ''}`}>
       <div className="routine-ring-row">
         <ProgressRing fraction={counted ? done / counted : 0} label={`${percent}% of routines done`}>
           <text x="35" y="40" textAnchor="middle">{percent}%</text>
@@ -79,6 +78,6 @@ export default function TodayRoutines({ date }: { date: string }) {
         </div>
       )}
       <p className="muted small"><Link to={`/routines?month=${month}`}>See the Whole Month</Link></p>
-    </div>
+    </FoldCard>
   );
 }

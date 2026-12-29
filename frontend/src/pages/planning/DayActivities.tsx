@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, todayIso, type Task } from '../../api';
+import FoldCard from '../../components/FoldCard';
 import type { TaskAction } from '../../components/TaskItem';
 import { deleteTasks, moveToNextDay } from '../../hooks/taskActions';
 import type { TaskContext } from '../../hooks/useTaskContext';
@@ -261,10 +262,8 @@ export default function DayActivities({ date, isToday, activities, run, reload }
   ));
 
   return (
-    <div className="panel accent-blue" {...sort.area('activity', activities.length)}>
-      <h2 className="card-title">
-        Day-to-Day Activities {activities.length > 0 && <span className="card-count">{done} of {activities.length} done</span>}
-      </h2>
+    <FoldCard id="activities" title="Day-to-Day Activities" emptyCount="None yet"
+      count={activities.length > 0 && `${done} of ${activities.length} done`} {...sort.area('activity', activities.length)}>
       <div className="activity-sheet" ref={list} onClick={(e) => {
         // A click on the sheet's empty space goes to the empty line, like clicking under the last line of a page
         if (e.target === e.currentTarget) list.current?.querySelector<HTMLInputElement>('[data-blank]')?.focus();
@@ -279,7 +278,7 @@ export default function DayActivities({ date, isToday, activities, run, reload }
           : <><kbd>Enter</kbd> new line · <kbd>Backspace</kbd> on an empty line removes it · <kbd>↑</kbd> <kbd>↓</kbd> move between lines</>}
         {' '}· paste a list to add one activity per line. Activities stay on their day and never show on the Month Planner.
       </p>
-    </div>
+    </FoldCard>
   );
 }
 
