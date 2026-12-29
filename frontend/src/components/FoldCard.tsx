@@ -12,8 +12,6 @@ type Props = HTMLAttributes<HTMLElement> & {
   count?: ReactNode;
   /** What the folded line says when there is no count, such as "None yet". */
   emptyCount?: string;
-  /** The content draws its own title on the Mac (the health line, the stars), so don't add one there. */
-  ownTitle?: boolean;
   onSubmit?: FormHTMLAttributes<HTMLFormElement>['onSubmit'];
 };
 
@@ -21,7 +19,7 @@ type Props = HTMLAttributes<HTMLElement> & {
  * In plain words: a card of the Today page. On the Mac it is an ordinary, always open card. On the iPhone it is folded
  * to one line, its title and count (▸); a tap opens it (▾) and folds the others. Folding only hides the content, so half-typed text stays.
  */
-export default function FoldCard({ id, title, shortTitle, count, emptyCount, ownTitle = false, onSubmit, className = '', children, ...rest }: Props) {
+export default function FoldCard({ id, title, shortTitle, count, emptyCount, onSubmit, className = '', children, ...rest }: Props) {
   const open = useOpenCard() === id;
   const Card = (onSubmit ? 'form' : 'div') as 'div';
   const card = { ...rest, className: `panel accent-blue ${className}`, onSubmit: onSubmit as never };
@@ -29,7 +27,7 @@ export default function FoldCard({ id, title, shortTitle, count, emptyCount, own
   if (!isTouch) {
     return (
       <Card {...card}>
-        {!ownTitle && <h2 className="card-title">{title} {count && <span className="card-count">{count}</span>}</h2>}
+        <h2 className="card-title">{title} {count && <span className="card-count">{count}</span>}</h2>
         {children}
       </Card>
     );

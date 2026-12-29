@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, formatDate, todayIso, weekdayShort, type HealthDay, type HealthLog } from '../../api';
-import FoldCard from '../../components/FoldCard';
 import Glasses from './Glasses';
 import HealthEditWindow from './HealthEditWindow';
 import HealthTargetsWindow from './HealthTargetsWindow';
 import { clock12, HEALTH, thousands, weekdayName } from './healthWords';
-
-export const healthTitle = (date: string) => (date === todayIso() ? "Today's Health" : 'Health');
 
 /**
  * In plain words: the slim "Today's Health" line on the Today page. Small chips show the day's numbers; the water
@@ -55,9 +52,8 @@ export default function HealthLine({ date }: { date: string }) {
   };
 
   return (
-    <FoldCard id="health" title={healthTitle(date)} ownTitle count={shows('WATER') && `${HEALTH.WATER.icon} ${log.water}/${t.waterGlasses}`}
-      className={`health-line ${day.weighInDay && log.weight === null ? 'weigh-in' : ''}`}>
-      <b className="health-title">{healthTitle(date)}</b>
+    <div className={`panel accent-blue health-line ${day.weighInDay && log.weight === null ? 'weigh-in' : ''}`}>
+      <b className="health-title">{date === todayIso() ? "Today's Health" : 'Health'}</b>
       <div className="health-chips">
         {shows('WATER') && (
           <span className={`health-chip water ${met.water ? 'ok' : ''}`}
@@ -87,6 +83,6 @@ export default function HealthLine({ date }: { date: string }) {
       {window === 'targets' && (
         <HealthTargetsWindow onClose={() => setWindow(null)} onSaved={() => { setWindow(null); load(); }} />
       )}
-    </FoldCard>
+    </div>
   );
 }

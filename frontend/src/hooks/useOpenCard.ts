@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 const FIRST = 'top';
 
 /**
- * In plain words: remembers which one of Today's cards is open on the iPhone. Opening a card folds all the others. The
+ * In plain words: remembers which one of Today's folding cards is open on the iPhone. Opening a card folds all the others. The
  * cards and the jump buttons above them both use it. It lives in memory only, so the app always opens on the Top 3.
  */
 let open: string | null = FIRST;
@@ -23,10 +23,7 @@ export const openCard = (id: string) => {
   change(id);
   if (typeof document === 'undefined') return;
   // Wait until the cards are drawn, because a card that folds above this one moves it up the page
-  requestAnimationFrame(() => {
-    if (id === FIRST) window.scrollTo({ top: 0, behavior: 'smooth' });
-    else document.getElementById(`card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  requestAnimationFrame(() => document.getElementById(`card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 };
 
 const listen = (tell: () => void) => {

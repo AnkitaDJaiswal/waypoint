@@ -227,15 +227,15 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
   Capture. There is no bar at the bottom.
 - Everything you tap is at least 44px high.
 - Mouse actions get a finger twin: hover → tap the name, right-click → press and hold, drag → drag the row's number.
-- **No sideways scrolling.** Daily Routines comes first, its four summary cards below. Upright it shows seven days (they end
-  today; ‹ › change them, always within the month); turned sideways it shows the whole month, as on the Mac. Always check it with 30+ routines.
-- Today shows **one open card at a time**; the others are folded to one line with their count ("1 of 3 done"). The app opens on
-  Today's Top 3 Priorities. Opening a card folds the one before it; tapping the open card's title folds it. Order: Top 3, Other
-  Important Tasks, Day-to-Day Activities, Daily Routines, Today's Health, How was your day?, My Brain Dump.
-- A row of jump buttons above the cards stays in view while scrolling. A tap opens that card and scrolls to it; the button of
-  the open card is blue.
+- **No sideways scrolling.** Daily Routines has its four summary cards on top, then the grid. Upright the grid shows seven days
+  (they end today; ‹ › change them, always within the month); turned sideways it shows the whole month, as on the Mac. Always
+  check it with 30+ routines.
+- Today has the Mac's order: How was your day? with the one line and Today's Overall Progress, then Today's Health, both always
+  open. Below them **one card is open at a time**, the others are folded to one line with their count ("1 of 3 done"): Top 3 (open
+  when the app opens), Other Important Tasks, Day-to-Day Activities, Daily Routines, My Brain Dump.
+- A row of jump buttons above the folding cards stays in view while scrolling. A tap opens that card and scrolls to it; the
+  button of the open card is blue.
 - A task is one line: number, box, name, status and ⋯. The Mac's ☆ ✎ → 🗑 are lines in the ⋯ menu, which opens at the bottom of the screen.
-- Today's Overall Progress and Add One Line About Today stand above the cards, always in view, because the card they are in on
-  the Mac is folded here. Never leave a Mac feature only inside a folded card without saying so.
+- Never leave a Mac feature only inside a folded card without saying so.
 - Tap a health chip or a 🔥 to read its hover text.
 - A link to a page that is not on the iPhone yet says so and offers Go Back.
