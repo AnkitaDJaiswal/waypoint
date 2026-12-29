@@ -4,6 +4,7 @@ import type { TaskAction } from '../../components/TaskItem';
 import { deleteTasks, moveToNextDay } from '../../hooks/taskActions';
 import type { TaskContext } from '../../hooks/useTaskContext';
 import { useSortable } from '../../hooks/useSortable';
+import FoldTitle, { useFolded } from '../../components/FoldTitle';
 
 type Props = {
   date: string;
@@ -42,6 +43,7 @@ export default function DayActivities({ date, isToday, activities, run, reload }
   // Set while Enter or paste moves the cursor, so the empty line's "on leave" step doesn't run by mistake.
   const moving = useRef(false);
   const [, redraw] = useState(0);
+  const [folded, toggleFold] = useFolded('today-activities');
   const at = Math.min(blankAt ?? activities.length, activities.length);
 
   // Its own drag list (grab a line by its number), so an activity can only be reordered among the activities.
@@ -260,9 +262,9 @@ export default function DayActivities({ date, isToday, activities, run, reload }
 
   return (
     <div className="panel accent-blue" {...sort.area('activity', activities.length)}>
-      <h2 className="card-title">
-        Day-to-Day Activities {activities.length > 0 && <span className="card-count">{done} of {activities.length} done</span>}
-      </h2>
+      <FoldTitle title="Day-to-Day Activities" folded={folded} onToggle={toggleFold}
+        count={activities.length > 0 && <span className="card-count">{done} of {activities.length} done</span>} />
+      {!folded && <>
       <div className="activity-sheet" ref={list} onClick={(e) => {
         // A click on the sheet's empty space goes to the empty line, like clicking under the last line of a page
         if (e.target === e.currentTarget) list.current?.querySelector<HTMLInputElement>('[data-blank]')?.focus();
@@ -275,6 +277,7 @@ export default function DayActivities({ date, isToday, activities, run, reload }
         <kbd>Enter</kbd> new line · <kbd>Backspace</kbd> on an empty line removes it · <kbd>↑</kbd> <kbd>↓</kbd> move between
         lines · paste a list to add one activity per line. Activities stay on their day and never show on the Month Planner.
       </p>
+      </>}
     </div>
   );
 }
