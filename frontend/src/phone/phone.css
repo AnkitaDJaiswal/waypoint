@@ -58,6 +58,61 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .streak-picker-list label { min-height: 44px; }
 .phone-page .streak-picker-list input { width: 24px; height: 24px; }
 .phone-page .add-row { margin-top: 12px; }
+
+/* The Today page: one card under the other, Today's Top 3 Priorities before the routines */
+.phone-capture { margin-left: auto; padding: 5px 12px; font-size: 14px; white-space: nowrap; }
+.phone-top .sample-chip { margin: 0; white-space: nowrap; }
+.phone-page .day-strip { display: block; }
+.phone-page .day-strip .day-rating { max-width: none; }
+.phone-page .day-strip .day-rating-row { gap: 8px; }
+.phone-page .day-rating .stars button { font-size: 28px; min-width: 44px; padding: 0; }
+.phone-page .day-strip-progress { border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; margin-top: 12px; }
+.phone-page .day-note-form { flex-wrap: wrap; }
+.phone-page .day-note-form input { flex: 1 1 100%; }
+.phone-page .health-line { display: block; }
+.phone-page .health-title { display: block; font-size: 17px; margin-bottom: 10px; }
+.phone-page .health-chips { gap: 8px; }
+.phone-page .health-chip { min-height: 36px; box-sizing: border-box; padding: 4px 11px; }
+.phone-page .health-chip.water { width: 100%; justify-content: space-between; }
+.phone-page .glasses { flex: 1; justify-content: space-between; }
+.phone-page .glass { flex: 1; }
+.phone-page .health-chip.water svg { width: 19px; height: 24px; }
+.phone-page .today-cols { display: flex; flex-direction: column; gap: 14px; margin: 0; align-items: stretch; }
+.phone-page .today-cols .panel { margin: 0; }
+.phone-page .today-right { display: contents; }
+.phone-page .today-right > :first-child { order: -1; }
+.phone-page .routine-list .task-row { min-height: 46px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; }
+.phone-page .routine-list input, .phone-page .resting-row input, .phone-page .task-item > input[type='checkbox'],
+.phone-page .activity-line input[type='checkbox'] { width: 24px; height: 24px; flex: none; margin: 0; }
+/* A task: its name on the first line, its buttons below */
+.phone-page .task-item { flex-wrap: wrap; row-gap: 0; padding: 8px 0 2px; border-bottom: 1px solid var(--line); border-radius: 0; }
+.phone-page .task-item .task-text { flex: 1 1 calc(100% - 84px); }
+.phone-page .ranked .task-item .task-text { flex-basis: calc(100% - 44px); }
+.phone-page .sortable.ranked { align-items: flex-start; }
+.phone-page .ranked .rank { margin-top: 8px; }
+.phone-page .task-item .quick-tools { opacity: 1; margin: 0 auto 0 0; }
+.phone-page .quick-tools button { min-width: 44px; padding: 2px 4px; font-size: 17px; }
+.phone-page .task-item .status-pill { min-height: 30px; }
+.phone-page .star { min-width: 44px; font-size: 22px; }
+.phone-page .chip-button { min-height: 44px; text-align: left; }
+/* A row is dragged by its number; the finger must not scroll the page meanwhile */
+.phone-page [data-sort-list] [data-drag-handle] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.phone-page [data-sort-index] { scroll-margin: 90px 0 calc(env(safe-area-inset-bottom) + 90px); }
+.phone-page .activity-sheet { columns: 1; }
+.phone-page .activity-line { min-height: 46px; padding: 0; }
+.phone-page .activity-line .task-number { line-height: 44px; }
+.phone-page .activity-line .menu-button { opacity: 1; }
+.phone textarea { font-size: 16px; }
+/* Windows over the page */
+.phone .overlay { z-index: 210; padding-top: calc(env(safe-area-inset-top) + 24px); }
+.phone .dialog { box-sizing: border-box; padding: 16px; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px); overflow-y: auto; }
+.phone .health-row { grid-template-columns: 24px 1fr 128px; }
+.phone .health-row input[type='time'] { padding: 0 8px; box-sizing: border-box; }
+.phone .health-row > :last-child:not(:nth-child(3)) { grid-column: 2 / 4; }
+.phone .health-checks label { min-height: 40px; display: inline-flex; align-items: center; }
+/* A row's ⋯ menu opens just above the bottom bar; tap anywhere else to close it */
+.phone-page .menu-list { position: fixed; inset: auto 12px calc(env(safe-area-inset-bottom) + 76px); width: auto; max-width: none; z-index: 200; font-size: 16px; }
+
 .send-reminder { width: 100%; text-align: left; margin-bottom: 14px; padding: 10px 14px; border: 1px solid #fcd9a0; border-radius: 12px; background: #fffbeb; color: #7c4a03; font: inherit; font-size: 14px; }
 
 .phone-tabs { position: fixed; inset: auto 0 0; z-index: 5; display: flex; background: var(--panel); border-top: 1px solid var(--line);

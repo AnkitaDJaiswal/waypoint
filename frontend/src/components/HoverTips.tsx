@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isTouch } from '../hooks/useTouchGrid';
 
 type Tip = { text: string; x: number; y: number; below: boolean };
 
@@ -20,6 +21,9 @@ function tipFor(el: HTMLElement): string | null {
   return null;
 }
 
+/** Things to read rather than to press: with a finger, tapping one shows its words. */
+const READABLE = '[data-tip][tabindex], .health-chip, .streak, .app-streak';
+
 /** One app-wide tooltip: hover any small icon button to see what it does. */
 export default function HoverTips() {
   const [tip, setTip] = useState<Tip | null>(null);
@@ -28,7 +32,14 @@ export default function HoverTips() {
     let timer: number | undefined;
     let current: HTMLElement | null = null;
     const over = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tip], [title], button[aria-label], a[aria-label], input[type=checkbox][aria-label], [role=radio][aria-label], .streak, .app-streak');
+      if (isTouch) return;
+      show((e.target as HTMLElement).closest<HTMLElement>('[data-tip], [title], button[aria-label], a[aria-label], input[type=checkbox][aria-label], [role=radio][aria-label], .streak, .app-streak'));
+    };
+    const tap = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (isTouch && !target.closest('button')) show(target.closest<HTMLElement>(READABLE));
+    };
+    const show = (el: HTMLElement | null) => {
       if (el === current) return;
       current = el;
       window.clearTimeout(timer);
@@ -48,10 +59,12 @@ export default function HoverTips() {
     const hide = () => { window.clearTimeout(timer); current = null; setTip(null); };
     document.addEventListener('mouseover', over);
     document.addEventListener('mousedown', hide);
+    document.addEventListener('click', tap);
     window.addEventListener('scroll', hide, true);
     return () => {
       document.removeEventListener('mouseover', over);
       document.removeEventListener('mousedown', hide);
+      document.removeEventListener('click', tap);
       window.removeEventListener('scroll', hide, true);
     };
   }, []);

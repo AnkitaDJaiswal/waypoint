@@ -1,5 +1,6 @@
 import { marks, type Database, type SqlValue } from './database';
 import { firstDay, lastDay, monthOf, type Day, type Month, type WeekdayName } from './dates';
+import { nextId } from './ids';
 import { ListedRoutine } from './routineRules';
 
 /** In plain words: all the SQL for routines on the phone, the twin of JdbcRoutineStore in Java. No rules here. */
@@ -94,13 +95,8 @@ export class RoutineStore {
 
   // --- changing ---
 
-  /**
-   * Routines made on the phone get the numbers -1, -2, -3 …, and the Mac's get 1, 2, 3 …, so the two can never
-   * give two different routines the same number. Deleted numbers (kept in sync_stamp) are not used again.
-   */
   add(month: Month, name: string) {
-    const id = this.db.value<number>(`select min(0, coalesce((select min(id) from routine), 0),
-      coalesce((select min(json_extract(key, '$[0]')) from sync_stamp where tbl = 'routine'), 0)) - 1`)!;
+    const id = nextId(this.db, 'routine');
     this.db.run('insert into routine (id, name) values (?, ?)', id, name);
     this.db.run(`insert into routine_month (routine_id, month, position) values (?, ?,
       (select coalesce(max(position), 0) + 1 from routine_month where month = ?))`, id, month, month);

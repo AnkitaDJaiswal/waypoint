@@ -118,6 +118,17 @@ class SyncStore implements SmartInitializingSingleton {
                 "select count(*) from " + p.table() + " where " + p.target() + " = ?", values.get(p.column())) > 0);
     }
 
+    /**
+     * Two life areas can't have the same name. When the Mac and the iPhone each hold a different one called "Fitness",
+     * the one already here becomes "Fitness (5)", so nothing is lost and the file still comes in.
+     */
+    void makeRoomForName(SyncTable t, Map<String, Object> values) {
+        if (t.name().equals("life_area")) {
+            jdbc.update("update life_area set name = name || ' (' || id || ')' where name = ? and id <> ?",
+                    values.get("name"), values.get("id"));
+        }
+    }
+
     void insert(SyncTable t, Map<String, Object> values) {
         String marks = t.columns().stream().map(c -> "?").collect(Collectors.joining(", "));
         jdbc.update("insert into " + t.name() + " (" + String.join(", ", t.columns()) + ") values (" + marks + ")",

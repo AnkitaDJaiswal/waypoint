@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, addDays, type Task } from '../api';
 import { toast } from '../components/Toast';
+import { isTouch } from './useTouchGrid';
 
 // Tasks waiting to be deleted. They disappear at once and are deleted after a few seconds unless undone.
 const hidden = new Set<number>();
@@ -51,8 +52,14 @@ export function deleteTasks(tasks: Task[]) {
   });
 }
 
-// If the window closes during the undo time, finish the deletes.
+// If the window closes during the undo time, finish the deletes. An iPhone app gets no goodbye when it is closed, so
+// there it happens as soon as the app is left.
+document.addEventListener('visibilitychange', () => {
+  if (!isTouch || document.visibilityState !== 'hidden') return;
+  timers.forEach((timer, id) => { clearTimeout(timer); flush(id); });
+});
 window.addEventListener('beforeunload', () => {
+  if (isTouch) return;
   timers.forEach((timer, id) => {
     clearTimeout(timer);
     fetch(`/api/tasks/${id}`, { method: 'DELETE', keepalive: true });

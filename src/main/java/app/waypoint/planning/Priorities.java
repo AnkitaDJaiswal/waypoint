@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>A priority list is just "which tasks, in which order", so it is kept in its own small table
  * rather than on the task. That lets one task be in a week's top 5 and a day's top 3 at the same time.
- * This class only stores lists; the limits are checked by {@link PriorityService} before anything is saved.
+ * When the Mac and the iPhone both chose priorities before syncing, a list can hold more than its limit; the first
+ * ones count, and the others are ordinary tasks. This class only stores lists; the limits are checked by {@link PriorityService} before anything is saved.
  */
 @Component
 class Priorities {
@@ -29,13 +30,14 @@ class Priorities {
 
     /** The week's top 5 task ids, first to last. */
     List<Long> forWeek(String week) {
-        return jdbc.queryForList("select task_id from week_priority where week = ? order by position", Long.class, week);
+        return jdbc.queryForList("select task_id from week_priority where week = ? order by position, task_id limit ?", Long.class,
+                week, WEEK_LIMIT);
     }
 
     /** The day's top 3 task ids, first to last. */
     List<Long> forDay(LocalDate day) {
-        return jdbc.queryForList("select task_id from day_priority where day = ? order by position", Long.class,
-                day.toString());
+        return jdbc.queryForList("select task_id from day_priority where day = ? order by position, task_id limit ?", Long.class,
+                day.toString(), DAY_LIMIT);
     }
 
 

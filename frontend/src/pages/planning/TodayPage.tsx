@@ -4,6 +4,7 @@ import { addDays, api, formatDate, formatLongDate, formatMonthLong, isActive, mo
 import StatusProgress from '../../components/StatusProgress';
 import { toast } from '../../components/Toast';
 import { useSortable } from '../../hooks/useSortable';
+import { isTouch } from '../../hooks/useTouchGrid';
 import { deleteTasks, moveToNextDay, useVisibleTasks } from '../../hooks/taskActions';
 import TaskItem, { type TaskAction } from '../../components/TaskItem';
 import { useTaskContext } from '../../hooks/useTaskContext';
@@ -163,7 +164,7 @@ export default function TodayPage() {
         {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. Drag one here, star a task below, or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ranked ${sort.marker('top', i, top.length)}`}>
-          <span className="rank" aria-label={`Priority ${i + 1}`}>{i + 1}</span>
+          <span className="rank" data-drag-handle aria-label={`Priority ${i + 1}`}>{i + 1}</span>
           <TaskItem
             task={t}
             context={context}
@@ -241,7 +242,7 @@ export default function TodayPage() {
           <button type="submit">Add</button>
         </form>
         <p className="muted small">
-          Drag tasks to change their order. Double-click a task to edit it. Plan more in the <Link to="/month?tab=week">Month Planner</Link>.
+          {isTouch ? 'Drag a task by its number to change its order. Tap ✎ to edit it.' : 'Drag tasks to change their order. Double-click a task to edit it.'} Plan more in the <Link to="/month?tab=week">Month Planner</Link>.
           Unfinished top 3 tasks from earlier days wait in <Link to={`/month?month=${monthOfWeek(day.week)}&tab=week&week=${day.week}`}>this week's Week Planning</Link>.
         </p>
       </div>

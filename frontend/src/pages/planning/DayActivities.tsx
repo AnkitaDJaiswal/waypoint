@@ -3,7 +3,9 @@ import { api, todayIso, type Task } from '../../api';
 import type { TaskAction } from '../../components/TaskItem';
 import { deleteTasks, moveToNextDay } from '../../hooks/taskActions';
 import type { TaskContext } from '../../hooks/useTaskContext';
+import { useCloseOutside } from '../../hooks/useCloseOutside';
 import { useSortable } from '../../hooks/useSortable';
+import { isTouch } from '../../hooks/useTouchGrid';
 
 type Props = {
   date: string;
@@ -232,7 +234,7 @@ export default function DayActivities({ date, isToday, activities, run, reload }
   const lines = activities.map((a, i) => (
     <div key={a.id} {...sort.item(a.id, 'activity', i)} className={`sortable ${sort.marker('activity', i, activities.length)}`}>
       <div className={`activity-line ${a.status === 'DONE' ? 'is-done' : ''}`}>
-        <span className="task-number" data-drag-handle draggable title="Drag to move this line"
+        <span className="task-number" data-drag-handle draggable={!isTouch} title="Drag to move this line"
           onDragStart={(e) => { e.dataTransfer.setData('text/task-id', String(a.id)); e.dataTransfer.effectAllowed = 'move'; }}>
           {i + 1 + (i >= at ? 1 : 0)}.
         </span>
@@ -272,8 +274,10 @@ export default function DayActivities({ date, isToday, activities, run, reload }
         {lines.slice(at)}
       </div>
       <p className="muted small activity-hint">
-        <kbd>Enter</kbd> new line · <kbd>Backspace</kbd> on an empty line removes it · <kbd>↑</kbd> <kbd>↓</kbd> move between
-        lines · paste a list to add one activity per line. Activities stay on their day and never show on the Month Planner.
+        {isTouch
+          ? <><kbd>return</kbd> new line · <kbd>⌫</kbd> on an empty line removes it · drag a line by its number</>
+          : <><kbd>Enter</kbd> new line · <kbd>Backspace</kbd> on an empty line removes it · <kbd>↑</kbd> <kbd>↓</kbd> move between lines</>}
+        {' '}· paste a list to add one activity per line. Activities stay on their day and never show on the Month Planner.
       </p>
     </div>
   );
@@ -282,8 +286,9 @@ export default function DayActivities({ date, isToday, activities, run, reload }
 /** The ⋯ menu at the end of a line: move it to another day, make it a planned task, drop or delete it. */
 function ActivityMenu({ actions, onPickDay }: { actions: TaskAction[]; onPickDay: (date: string) => void }) {
   const [open, setOpen] = useState(false);
+  const menu = useCloseOutside<HTMLDivElement>(open, () => setOpen(false));
   return (
-    <div className="menu">
+    <div className="menu" ref={menu}>
       <button className="menu-button" aria-haspopup="menu" aria-expanded={open} title="Move or change this activity"
         aria-label="Move or change this activity" onClick={() => setOpen(!open)}>⋯</button>
       {open && (

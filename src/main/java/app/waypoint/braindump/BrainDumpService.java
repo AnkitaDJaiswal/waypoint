@@ -39,13 +39,13 @@ class BrainDumpService {
             case "done" -> Set.of(EntryStatus.TASK, EntryStatus.GOAL, EntryStatus.DISMISSED);
             default -> throw new IllegalArgumentException("View must be inbox, notes or done");
         };
-        return entries.findByStatusInOrderByCreatedAtDescIdDesc(statuses).stream().map(EntryView::of).toList();
+        return entries.newestFirst(statuses).stream().map(EntryView::of).toList();
     }
 
     /** Everything written on that day, whatever happened to it since, oldest first. */
     @Transactional(readOnly = true)
     List<EntryView> writtenOn(LocalDate day) {
-        return entries.findByCreatedAtStartingWithOrderByCreatedAtAscIdAsc(day + "T").stream().map(EntryView::of).toList();
+        return entries.writtenOn(day + "T").stream().map(EntryView::of).toList();
     }
 
     @Transactional(readOnly = true)

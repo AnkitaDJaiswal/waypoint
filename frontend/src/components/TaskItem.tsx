@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Task, TaskStatus } from '../api';
+import { useCloseOutside } from '../hooks/useCloseOutside';
+import { isTouch } from '../hooks/useTouchGrid';
 import type { TaskContext } from '../hooks/useTaskContext';
 import StatusIcon from './StatusIcon';
 
@@ -72,6 +74,7 @@ export default function TaskItem({
   onNextDay, onDelete, quick = [], tip, hideArea = false, number, numberStyle = 'plain', statusIcon = false, label,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const menu = useCloseOutside<HTMLDivElement>(open, () => setOpen(false));
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(task.title);
   const input = useRef<HTMLInputElement>(null);
@@ -94,7 +97,7 @@ export default function TaskItem({
   return (
     <div
       className={`task-item status-row-${task.status.toLowerCase().replace('_', '-')} ${done ? 'is-done' : ''} ${className}`}
-      draggable={draggable && !editing}
+      draggable={draggable && !editing && !isTouch}
       {...dragProps}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/task-id', String(task.id));
@@ -130,7 +133,7 @@ export default function TaskItem({
           <span
             className="task-title"
             onDoubleClick={onRename ? () => setEditing(true) : undefined}
-            title={[tip, onRename ? 'Double-click to edit' : null].filter(Boolean).join(' · ') || undefined}
+            title={[tip, onRename ? (isTouch ? 'Tap ✎ to edit' : 'Double-click to edit') : null].filter(Boolean).join(' · ') || undefined}
           >
             {task.title}
           </span>
@@ -161,7 +164,7 @@ export default function TaskItem({
         </button>
       )}
       {(actions.length > 0 || onPickDay || onRename || onDelete) && (
-        <div className="menu">
+        <div className="menu" ref={menu}>
           <button className="menu-button" aria-haspopup="menu" aria-expanded={open} aria-label="Move or change task" onClick={() => setOpen(!open)}>⋯</button>
           {open && (
             <div className="menu-list" role="menu" onMouseLeave={() => setOpen(false)}>

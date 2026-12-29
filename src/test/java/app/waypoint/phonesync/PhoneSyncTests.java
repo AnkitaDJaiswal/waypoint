@@ -62,7 +62,7 @@ class PhoneSyncTests {
 
     @BeforeEach
     void startEmpty() throws Exception {
-        for (String table : List.of("routine_month_plan", "routine", "sync_stamp", "undo_log", "undo_step")) {
+        for (String table : List.of("life_area", "routine_month_plan", "routine", "activity_day", "sync_stamp", "undo_log", "undo_step")) {
             jdbc.update("delete from " + table);
         }
         jdbc.update("delete from sync_state where k <> 'mode'");

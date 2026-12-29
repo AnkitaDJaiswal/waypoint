@@ -27,7 +27,7 @@ The owner wants the complete Waypoint on an iPhone, as the main device, working 
 ## Consequences
 
 - Works anywhere, free, and the data stays on the owner's devices and in her own iCloud. This is a chosen exception to "nothing leaves the computer".
-- **Routine rules exist twice.** Every change to them must be made in Java and TypeScript; the shared cases catch a difference only where a case covers it.
+- **Rules exist twice for every page on the iPhone.** Every change to them must be made in Java and TypeScript; the shared cases catch a difference only where a case covers it.
 - Syncing needs a tap on the phone; a web app can't use iCloud by itself.
 - Both devices need the same database version. When they differ, sync stops and says which one to update.
 - The later change wins by each device's clock, and for a whole row: renaming a routine on one and changing its streak pick on the other keeps only the later one.

@@ -225,3 +225,7 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
 - A bar at the bottom instead of the sidebar. Everything you tap is at least 44px high.
 - Mouse actions get a finger twin: hover → tap the name, right-click → press and hold, drag → drag the row's number.
 - A wide table scrolls inside its own card, with its first column, header and totals kept in view. It opens on today.
+- Today shows one card under the other, with Today's Top 3 Priorities before Daily Routines. A task has its name on the first
+  line and its buttons below it. A ⋯ menu opens just above the bottom bar.
+- Quick Capture is a button at the top, where the Mac has Cmd+K. Tap a health chip or a 🔥 to read its hover text.
+- A link to a page that is not on the iPhone yet says so and offers Go Back.

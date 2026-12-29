@@ -1,5 +1,5 @@
 {
-  "about": "Orders sent to the Java rules (Mac) and to the TypeScript rules (iPhone); both must give exactly these answers. {Walk} stands for that routine's id. Refill the answers from Java with: ./mvnw -Dskip.frontend=true test -Dtest=SharedRoutineCasesTests -Dshared.record=true",
+  "about": "Orders sent to the Java rules (Mac) and to the TypeScript rules (iPhone); both must give exactly these answers. {Walk} stands for that routine's id. Refill the answers from Java with: ./mvnw -Dskip.frontend=true test -Dtest=SharedCasesTests -DargLine=-Dshared.record=true",
   "today": "2027-02-10",
   "cases": [
     { "name": "counts, percentages and streaks, with rest days left out", "steps": [

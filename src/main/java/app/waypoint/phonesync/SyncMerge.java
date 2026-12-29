@@ -82,6 +82,7 @@ class SyncMerge {
             if (!store.parentsExist(t, values) || (mine != null && sameValues(mine, values))) {
                 continue;
             }
+            store.makeRoomForName(t, values);
             if (mine == null) {
                 store.insert(t, values);
             } else {

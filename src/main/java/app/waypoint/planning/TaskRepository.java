@@ -11,6 +11,9 @@ import org.springframework.data.jpa.repository.Query;
 /**
  * In plain words: reads and saves {@link Task}s in the {@code task} table.
  *
+ * <p>Tasks new to a day show in the order they were made. That is their list number, not their id: tasks made on the
+ * iPhone have the ids -1, -2, …, which would come out backwards.
+ *
  * <p>This is the only class that talks to the database about tasks. Spring Data writes the
  * actual database code: for a method like {@code countByMilestoneId} it works out the query from the name,
  * and for the others it runs the query written above the method.
@@ -83,10 +86,10 @@ interface TaskRepository extends JpaRepository<Task, Long> {
 
     /** A week's tasks (not its day-to-day activities, which belong only to the Today page), in day order. */
     @Query("select t from Task t where t.plannedWeek = :week and t.status <> app.waypoint.planning.TaskStatus.DROPPED"
-            + " and t.kind = app.waypoint.planning.TaskKind.TASK order by t.plannedDate, t.dayOrder, t.id")
+            + " and t.kind = app.waypoint.planning.TaskKind.TASK order by t.plannedDate, t.dayOrder, t.listOrder, t.id")
     List<Task> findByWeek(String week);
 
-    @Query("select t from Task t where t.plannedDate = :day and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.dayOrder, t.id")
+    @Query("select t from Task t where t.plannedDate = :day and t.status <> app.waypoint.planning.TaskStatus.DROPPED order by t.dayOrder, t.listOrder, t.id")
     List<Task> findByDay(LocalDate day);
 
     /**
@@ -108,6 +111,6 @@ interface TaskRepository extends JpaRepository<Task, Long> {
             select t.* from task t where t.planned_date >= :from and t.planned_date < :before
             and t.status in ('OPEN', 'IN_PROGRESS') and t.kind = 'TASK'
             and not exists (select 1 from day_priority dp where dp.task_id = t.id and dp.day = t.planned_date)
-            order by t.planned_date, t.day_order, t.id""", nativeQuery = true)
+            order by t.planned_date, t.day_order, t.list_order, t.id""", nativeQuery = true)
     List<Task> findUnfinishedOtherTasks(String from, String before);
 }
