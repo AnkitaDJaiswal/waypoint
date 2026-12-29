@@ -222,7 +222,10 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
 
 - **Same features, names and words as the Mac, and nothing extra.** Only the layout may differ. The phone shows the Mac's own
   page components, laid out by `frontend/src/phone/phone.css`, so the two can't drift apart.
-- A bar at the bottom instead of the sidebar. Everything you tap is at least 44px high.
+- **The title is at the very top of every page**, between two buttons that stay there while the page scrolls. ☰ opens the sidebar:
+  the Mac's pages in the Mac's order, then Sync. A page that is not built yet says "On your Mac". ⋯ holds Undo, Redo and Quick
+  Capture. There is no bar at the bottom.
+- Everything you tap is at least 44px high.
 - Mouse actions get a finger twin: hover → tap the name, right-click → press and hold, drag → drag the row's number.
 - A wide table scrolls inside its own card, with its first column, header and totals kept in view. It opens on today.
 - Today shows **one open card at a time**; the others are folded to one line with their count ("1 of 3 done"). The app opens on
@@ -230,6 +233,8 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
   Important Tasks, Day-to-Day Activities, Daily Routines, Today's Health, How was your day?, My Brain Dump.
 - A row of jump buttons above the cards stays in view while scrolling. A tap opens that card and scrolls to it; the button of
   the open card is blue.
-- A task is one line: number, box, name, status and ⋯. The Mac's ☆ ✎ → 🗑 are lines in the ⋯ menu, which opens just above the bottom bar.
-- Quick Capture is a button at the top, where the Mac has Cmd+K. Tap a health chip or a 🔥 to read its hover text.
+- A task is one line: number, box, name, status and ⋯. The Mac's ☆ ✎ → 🗑 are lines in the ⋯ menu, which opens at the bottom of the screen.
+- Today's Overall Progress and Add One Line About Today stand above the cards, always in view, because the card they are in on
+  the Mac is folded here. Never leave a Mac feature only inside a folded card without saying so.
+- Tap a health chip or a 🔥 to read its hover text.
 - A link to a page that is not on the iPhone yet says so and offers Go Back.

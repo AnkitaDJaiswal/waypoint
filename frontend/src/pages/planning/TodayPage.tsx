@@ -133,6 +133,11 @@ export default function TodayPage() {
     { id: 'dump', name: 'My Brain Dump' },
   ];
 
+  const progress = day.tasks.length === 0
+    ? <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
+    : <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />;
+  const note = <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />;
+
   return (
     <section className="wide today-page">
       <header className="page-head">
@@ -151,11 +156,13 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="card error">{error}</div>}
+      {/* On the Mac these two are in the card below. On the iPhone that card is folded, so they stand above it, always in view */}
+      {isTouch && <div className="today-progress">{progress}{started && note}</div>}
       {isTouch && <JumpBar cards={cards} />}
       <FoldCard id="rating" title={ratingTitle} ownTitle count={started && ratingWord(day.rating)} className="day-strip">
         {started ? (
           <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
-            <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+            {!isTouch && note}
           </DayRating>
         ) : (
           <div className="day-rating">
@@ -163,13 +170,7 @@ export default function TodayPage() {
             <span className="muted small">You can rate this day once it has started.</span>
           </div>
         )}
-        <div className="day-strip-progress">
-          {day.tasks.length === 0 ? (
-            <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
-          ) : (
-            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />
-          )}
-        </div>
+        {!isTouch && <div className="day-strip-progress">{progress}</div>}
       </FoldCard>
       <HealthLine date={date} />
       <div className="today-cols">
