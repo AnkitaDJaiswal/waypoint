@@ -20,9 +20,9 @@ export default function StreakPicker({ routines, onSave, onClose }: {
   useEffect(() => {
     const outside = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) onClose(); };
     const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('mousedown', outside);
+    document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape); };
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [onClose]);
 
   const full = picked.length >= MAX_STREAK_PICKS;

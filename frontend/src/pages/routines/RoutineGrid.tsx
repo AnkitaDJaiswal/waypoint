@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatDate, formatMonthLong, restsOn, routinesApi, weekdayShort, type RoutineMonth, type RoutineRow, type Weekday } from '../../api';
 import { toast } from '../../components/Toast';
 import { placeAt, useSortable } from '../../hooks/useSortable';
+import { isTouch, useTouchGrid } from '../../hooks/useTouchGrid';
 import RestDaysMenu from './RestDaysMenu';
 import { useColumnWidth } from './useColumnWidth';
 
@@ -14,6 +15,7 @@ type Run = (action: () => Promise<unknown>) => Promise<void>;
  * - Drag a row by its name to change the order. Hover a row for ✎ rename, ⬛ weekly rest days, 🗑 remove.
  * - Drag the right edge of "Routine Activities" to make the names column wider.
  * - The grid scrolls with the page; the day header sticks to the top of the window, so 30+ routines stay readable.
+ * - On the iPhone: press and hold a box instead of right-clicking, tap a name for ✎ ⬛ 🗑, and drag the number.
  * - The last columns show "done/days that count · %" for the whole month, and the streak.
  */
 export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Run }) {
@@ -23,6 +25,23 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
   const ids = view.routines.map((r) => r.id);
   const sort = useSortable<'routines'>((id, _list, index) => run(() => routinesApi.reorder(view.month, placeAt(ids, id, index))));
   const nameCell = { width };
+  /** The row whose ✎ ⬛ 🗑 were opened by a tap (a mouse just hovers). */
+  const [tools, setTools] = useState<number | null>(null);
+  const touch = useTouchGrid({
+    onHold: (row, day) => flipRest(view.routines[row], day),
+    onMove: (row, to) => run(() => routinesApi.reorder(view.month, placeAt(ids, ids[row], to))),
+  });
+
+  // Where the days don't all fit (iPhone), the grid opens on today, with the days before it to catch up on
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = scroller.current;
+    const today = box?.querySelector<HTMLElement>('thead .is-today');
+    const done = box?.querySelector<HTMLElement>('thead .done-col');
+    if (box && today && done && box.scrollWidth > box.clientWidth) {
+      box.scrollLeft += today.getBoundingClientRect().right - done.getBoundingClientRect().left;
+    }
+  }, [view.month]);
 
   const tick = (r: RoutineRow, day: string, done: boolean) =>
     run(() => routinesApi.check(r.id, day, done));
@@ -37,7 +56,7 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
   };
 
   return (
-    <div className="routine-scroll">
+    <div className="routine-scroll" ref={scroller}>
       <table className="routine-grid">
         <thead>
           <tr>
@@ -56,12 +75,12 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
             <th className="streak-col">Streak</th>
           </tr>
         </thead>
-        <tbody {...sort.area('routines', view.routines.length)}>
+        <tbody {...sort.area('routines', view.routines.length)} {...touch.area}>
           {view.routines.map((r, i) => (
             <tr key={r.id} {...(sort.item(r.id, 'routines', i) as React.HTMLAttributes<HTMLTableRowElement>)}
-              className={`sortable ${sort.marker('routines', i, view.routines.length)}`}>
+              data-row={i} className={`sortable ${sort.marker('routines', i, view.routines.length)} ${touch.marker(i, view.routines.length)} ${tools === r.id ? 'tools-open' : ''}`}>
               <th className="name-col" style={nameCell}>
-                <div className="name-wrap" draggable={renaming !== r.id}>
+                <div className="name-wrap" draggable={!isTouch && renaming !== r.id}>
                   <span className="routine-number" data-drag-handle title="Drag to reorder">{i + 1}.</span>
                   {renaming === r.id ? (
                     <RenameBox name={r.name} onCancel={() => setRenaming(null)}
@@ -69,6 +88,7 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
                   ) : (
                     <>
                       <span className="routine-name" onDoubleClick={() => setRenaming(r.id)}
+                        onClick={isTouch ? () => setTools(tools === r.id ? null : r.id) : undefined}
                         title={`${r.name} · double-click to edit · drag the number to reorder`}>{r.name}</span>
                       <span className="row-tools">
                         <button type="button" title="Rename" aria-label={`Rename ${r.name}`} onClick={() => setRenaming(r.id)}>✎</button>
@@ -83,7 +103,7 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
                 </div>
               </th>
               {view.days.map((d) => (
-                <td key={d} className={dayClass(view, d)} onContextMenu={(e) => { e.preventDefault(); flipRest(r, d); }}>
+                <td key={d} data-day={d} className={dayClass(view, d)} onContextMenu={(e) => { e.preventDefault(); if (!isTouch) flipRest(r, d); }}>
                   {restsOn(r, d) && !r.checks.includes(d) ? (
                     // A rest day: not counted. Done it anyway? Click to tick it, and then it counts as a done day.
                     <button type="button" className="rest-box" disabled={d > view.today}
@@ -100,7 +120,7 @@ export default function RoutineGrid({ view, run }: { view: RoutineMonth; run: Ru
                 </td>
               ))}
               <td className="done-col" title={`${r.done} ticked out of ${r.eligible} days that count this month`}>
-                <b>{r.done}/{r.eligible}</b> <span className="muted">· {r.monthRate ?? 0}%</span>
+                <b>{r.done}/{r.eligible}</b> <span className="muted"><span className="done-dot">· </span>{r.monthRate ?? 0}%</span>
               </td>
               <td className="streak-col">
                 {r.streak >= 2 && view.month === view.today.slice(0, 7) && (

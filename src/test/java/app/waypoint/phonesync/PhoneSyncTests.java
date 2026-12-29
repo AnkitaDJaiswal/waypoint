@@ -136,6 +136,8 @@ class PhoneSyncTests {
 
         send(put("/api/phone-sync"), "{\"on\":true}").andExpect(jsonPath("$.changes").value(1));
         assertThat(names()).containsExactly("Read", "Walk");
+        // Every check says what it did, so "Sync Now" never looks dead
+        mvc.perform(post("/api/phone-sync/check")).andExpect(jsonPath("$.message").value("Up to date. Nothing new from the iPhone."));
         JsonNode sent = json.readTree(Files.readString(dir.resolve("Waypoint/waypoint-from-mac.json")));
         assertThat(sent.at("/tables/routine/rows")).hasSize(2);
         try (var copies = Files.list(dir.resolve("data/backups"))) {
@@ -152,7 +154,8 @@ class PhoneSyncTests {
 
     @Test
     void sampleDataAndOtherVersionsAreNeverBroughtIn() throws Exception {
-        send(put("/api/phone-sync"), "{\"on\":true}").andExpect(status().isOk());
+        send(put("/api/phone-sync"), "{\"on\":true}")
+                .andExpect(jsonPath("$.message").value("Your Mac's file is ready for the iPhone. No file from the iPhone yet."));
         iphoneSends("Sample", store.schemaVersion(), true, "2999-01-01T00:00:00.000Z");
         mvc.perform(post("/api/phone-sync/check")).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("sample data")));
         iphoneSends("Newer", store.schemaVersion() + 1, false, "2999-01-01T00:00:00.000Z");

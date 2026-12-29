@@ -45,7 +45,7 @@ class PhoneSyncService {
      * @param lastReceived when the iPhone made the last file brought in, or null
      * @param lastSent     when the Mac last wrote its file, or null
      * @param changes      rows changed by this check
-     * @param message      a note or a problem in plain words, or null
+     * @param message      what this check did, or a problem, in plain words; null when nothing was checked
      */
     record Status(boolean on, String folder, String lastReceived, String lastSent, int changes, String message) {
     }
@@ -82,7 +82,7 @@ class PhoneSyncService {
     private Received receive() {
         Optional<String> text = folder.newestFromIphone();
         if (text.isEmpty()) {
-            return new Received(0, null);
+            return new Received(0, "Your Mac's file is ready for the iPhone. No file from the iPhone yet.");
         }
         SyncFile file;
         try {
@@ -103,12 +103,16 @@ class PhoneSyncService {
                     : "The iPhone has an older Waypoint. Open it on the iPhone once with internet, then send again.");
         }
         if (file.exportedAt().equals(store.get(LAST_IN).orElse(null))) {
-            return new Received(0, null); // already brought in
+            return new Received(0, "Up to date. Nothing new from the iPhone."); // already brought in
         }
         safetyCopy.make("before-iphone-sync");
         int changes = merge.bringIn(file.tables());
         store.put(LAST_IN, file.exportedAt());
-        return new Received(changes, null);
+        return new Received(changes, switch (changes) {
+            case 0 -> "Up to date. The iPhone's new file held nothing different.";
+            case 1 -> "Brought in 1 change from the iPhone.";
+            default -> "Brought in " + changes + " changes from the iPhone.";
+        });
     }
 
     /** Leaves a new file only when the rows changed since the last one, so iCloud isn't kept busy for nothing. */

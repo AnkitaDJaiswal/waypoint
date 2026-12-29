@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { addMonths, formatMonthLong, routinesApi, todayIso, type RoutineMonth } from '../../api';
 import MonthPicker from '../../components/MonthPicker';
+import { isTouch } from '../../hooks/useTouchGrid';
 import RoutineGrid from './RoutineGrid';
 import RoutineSummary from './RoutineSummary';
 
@@ -11,7 +12,7 @@ import RoutineSummary from './RoutineSummary';
  * doing?": today's ticks, this month's score, the change since last month and the best streaks.
  *
  * <p>Most ticking happens on the Today page; this page is for catching up every few days and for looking
- * back at the whole month. Spec: docs/specs/2026-12-daily-routines.md.
+ * back at the whole month. The iPhone app shows this same page, laid out for its screen (src/phone/phone.css). Spec: docs/specs/2026-12-daily-routines.md.
  */
 export default function RoutinesPage() {
   const [params, setParams] = useSearchParams();
@@ -93,8 +94,9 @@ export default function RoutinesPage() {
             </form>
             {view.routines.length > 0 && (
               <p className="muted small">
-                <span className="rest-legend" aria-hidden>■</span> Dark boxes are rest days and are not counted: right-click a box to make it a
-                rest day, or use a routine's ⬛ for weekly rest days. Did it on a rest day anyway? Click the dark box to tick it, and it counts. Next month starts with this list and the same weekly rest days.
+                <span className="rest-legend" aria-hidden>■</span> Dark boxes are rest days and are not counted: {isTouch
+                  ? "press and hold a box to make it a rest day, or tap a routine's name and use its ⬛ for weekly rest days. Did it on a rest day anyway? Tap"
+                  : "right-click a box to make it a rest day, or use a routine's ⬛ for weekly rest days. Did it on a rest day anyway? Click"} the dark box to tick it, and it counts. Next month starts with this list and the same weekly rest days.
                 Changes here only affect {formatMonthLong(month)}; past ticks are always kept.
               </p>
             )}
