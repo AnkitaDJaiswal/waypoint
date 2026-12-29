@@ -133,6 +133,11 @@ export default function TodayPage() {
     { id: 'dump', name: 'My Brain Dump' },
   ];
 
+  const progress = day.tasks.length === 0
+    ? <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
+    : <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />;
+  const note = <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />;
+
   return (
     <section className="wide today-page">
       <header className="page-head">
@@ -151,11 +156,13 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="card error">{error}</div>}
+      {/* On the Mac these two are in the card below. On the iPhone that card is folded, so they stand above it, always in view */}
+      {isTouch && <div className="today-progress">{progress}{started && note}</div>}
       {isTouch && <JumpBar cards={cards} />}
       <FoldCard id="rating" title={ratingTitle} ownTitle count={started && ratingWord(day.rating)} className="day-strip">
         {started ? (
           <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
-            <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
+            {!isTouch && note}
           </DayRating>
         ) : (
           <div className="day-rating">
@@ -163,20 +170,14 @@ export default function TodayPage() {
             <span className="muted small">You can rate this day once it has started.</span>
           </div>
         )}
-        <div className="day-strip-progress">
-          {day.tasks.length === 0 ? (
-            <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
-          ) : (
-            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />
-          )}
-        </div>
+        {!isTouch && <div className="day-strip-progress">{progress}</div>}
       </FoldCard>
       <HealthLine date={date} />
       <div className="today-cols">
       <TodayRoutines date={date} />
       <div className="today-right">
-      <div id="card-top" className="panel accent-blue" {...sort.area('top', top.length)}>
-        <h2 className="card-title">{topTitle} {top.length > 0 && <span className="card-count">{doneCount(top)} of {top.length} done</span>}</h2>
+      <FoldCard id="top" title={topTitle} emptyCount="None yet"
+        count={top.length > 0 && `${doneCount(top)} of ${top.length} done`} {...sort.area('top', top.length)}>
         {top.length === 0 && <p className={`empty drop-hint ${sort.dragId !== null ? 'active' : ''}`}>Pick up to three tasks that matter most{day.today ? ' today' : ''}. {isTouch ? 'Add one here, choose ⋯ → Add to Top 3 on a task below,' : 'Drag one here, star a task below,'} or choose from this week's top 5.</p>}
         {top.map((t, i) => (
           <div key={t.id} {...sort.item(t.id, 'top', i)} className={`sortable ranked ${sort.marker('top', i, top.length)}`}>
@@ -211,7 +212,7 @@ export default function TodayPage() {
             <button type="submit" title="Add as a Top 3 priority and to the month's Backlog Tasks List">+ Add Priority</button>
           </form>
         )}
-      </div>
+      </FoldCard>
       <FoldCard id="other" title="Other Important Tasks (Flexible - If Time Permits)" shortTitle="Other Important Tasks" emptyCount="None yet"
         count={others.length > 0 && `${doneCount(others)} of ${others.length} done`} {...sort.area('other', others.length)}>
         {others.length === 0 && <p className="empty">No other tasks for this day.</p>}

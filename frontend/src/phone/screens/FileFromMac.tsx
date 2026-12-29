@@ -48,5 +48,5 @@ export default function FileFromMac({ server, onDone }: {
   );
 }
 
-/** The bar at the bottom could cover the message, so the page moves until it is in the middle. */
+/** The title at the top could cover the message, so the page moves until it is in the middle. */
 const bringIntoView = (message: HTMLElement | null) => message?.scrollIntoView({ block: 'center' });

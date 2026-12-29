@@ -2,24 +2,43 @@
 html { -webkit-text-size-adjust: 100%; }
 body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page { max-width: 560px; margin: 0 auto; font-size: 16px;
-  padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+  padding: calc(env(safe-area-inset-top) + 6px) 16px calc(env(safe-area-inset-bottom) + 24px); }
 .phone-page .panel { margin: 0 0 14px; padding: 14px; }
 .phone-page h2 { font-size: 17px; }
 .phone-page button { min-height: 44px; }
 /* Smaller text than 16px makes the iPhone zoom in when typing */
 .phone-page input:not([type='checkbox']) { font-size: 16px; min-height: 44px; }
 
-.phone-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
-.phone-head h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
-.sample-chip { margin-left: 8px; font-size: 12px; font-weight: 600; color: #c2410c; background: #ffedd5; border-radius: 999px; padding: 2px 9px; }
+/* Every page's title is at the very top, between ☰ and ⋯, and all three stay there while the page scrolls.
+   The boxes around the title take no part in the layout, so that it can stick for the whole page. */
+.phone .page-head, .phone .page-head > div:first-child:not(.year-switch), .phone-head, .phone-head > div { display: contents; }
+.phone-page .page-head h1, .phone-head h1 { position: sticky; top: env(safe-area-inset-top); z-index: 6; box-sizing: border-box; min-height: 56px;
+  display: flex; align-items: center; margin: 0 -16px; padding: 4px 70px; background: var(--bg);
+  font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.phone-head span { display: block; margin-bottom: 14px; }
+.phone::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); z-index: 6; }
+.phone-top { position: sticky; top: env(safe-area-inset-top); z-index: 7; height: 0; display: flex; justify-content: space-between; }
+.phone-top .top-button { position: relative; width: 44px; margin-top: 6px; padding: 0; font-size: 20px; }
+/* The ⋯ menu: Undo, Redo and Quick Capture */
+.top-menu { position: absolute; right: 0; top: 56px; width: 210px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.2); }
+.top-menu .undo-redo { display: block; margin: 0; padding: 0; }
+.top-menu button { display: block; width: 100%; padding: 0 14px; border: 0; background: none; font-size: 16px; text-align: left; }
+/* The sidebar slides over the page; the rest of the page goes dark */
+.sidebar-cover { position: fixed; inset: 0; z-index: 220; background: rgb(0 0 0 / 0.4); touch-action: none; }
+.sidebar-cover .sidebar { box-sizing: border-box; width: 300px; height: 100%; overflow-y: auto; touch-action: pan-y; animation: slide-in 0.18s ease-out;
+  padding: calc(env(safe-area-inset-top) + 20px) 12px calc(env(safe-area-inset-bottom) + 12px); }
+.sidebar-cover .sidebar a { min-height: 48px; white-space: nowrap; box-sizing: border-box; font-size: 17px; }
+.sidebar-cover .sidebar small { margin-left: auto; font-size: 12px; }
+.sidebar-cover .sidebar .count + small { margin-left: 0; }
+.sidebar-cover .sidebar-foot { padding-top: 8px; border-top: 1px solid var(--line); }
+@keyframes slide-in { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .sidebar-cover .sidebar { animation: none; } }
+/* One line at the bottom of the screen */
+.bottom-line { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 8px); z-index: 5; margin: 14px 0 0; text-align: center; pointer-events: none; }
+.sample-chip { font-size: 12px; font-weight: 600; color: #c2410c; background: #ffedd5; border-radius: 999px; padding: 2px 9px; }
 
 /* The Daily Routines page: the Mac's page, laid out for a narrow screen and a finger */
-.phone-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.phone-top .undo-redo { margin: 0; padding: 0; }
-.phone-top .undo-redo button { padding: 5px 14px; white-space: nowrap; }
-.phone-page .page-head { display: block; margin-bottom: 14px; }
-.phone-page .page-head h1 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 10px; }
-.phone-page .year-switch { justify-content: space-between; }
+.phone-page .year-switch { justify-content: space-between; margin: 0 0 14px; }
 .phone-page .year-switch > button { width: 52px; }
 .phone-page .month-picker-pop { right: auto; left: 50%; transform: translateX(-50%); width: 300px; }
 .phone-page .routine-summary { gap: 12px; margin-bottom: 14px; }
@@ -27,31 +46,56 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .summary-big { font-size: 17px; }
 .phone-page .summary-ring { gap: 10px; }
 .phone-page .streaks-choose { position: static; display: block; min-height: 30px; margin: -8px 0 0; padding: 0; }
-.phone-page .routine-grid .done-dot { display: none; }
 
-/* Its own scroll box: names, day numbers and Done stay in view while the days slide sideways */
-.phone-page .routine-scroll { overflow: auto; max-height: calc(100dvh - 210px); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.phone-page .routine-grid { width: calc(132px + 31 * 38px + 58px + 62px); }
-.phone-page .routine-grid .name-col { position: sticky; left: 0; z-index: 2; width: 132px !important; padding: 0 6px 0 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
-.phone-page .routine-grid thead .name-col { z-index: 4; }
-.phone-page .routine-grid .done-col { position: sticky; right: 0; z-index: 2; width: 58px; padding-right: 6px; border-left: 1px solid var(--line); white-space: normal; }
-.phone-page .routine-grid thead .done-col { z-index: 4; }
-.phone-page .routine-grid .streak-col { width: 62px; }
-.phone-page .routine-grid tbody .name-col { height: 46px; }
-.phone-page .routine-grid .name-wrap { flex-wrap: wrap; gap: 2px; padding: 4px 0; }
-.phone-page .routine-number { min-width: 24px; line-height: 38px; touch-action: none; }
-.phone-page .col-grip { display: none; }
-.phone-page .routine-grid input[type='checkbox'], .phone-page .rest-box { width: 26px; height: 26px; min-height: 0; border-radius: 7px; }
+/* The routines come first, then the four summary cards. The grid needs no scrolling sideways: upright it shows seven days,
+   turned sideways the whole month. The row with the dates stays under the title while the page scrolls. */
+.phone-page .routines-page { display: flex; flex-direction: column; }
+.phone-page .routine-summary { order: 1; }
+.phone-page .routines-card { padding: 14px 10px; }
+.phone-page .routine-scroll { border: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.day-window { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.day-window button { width: 44px; padding: 0; font-size: 18px; }
+.day-window button:disabled { opacity: 0.35; }
+.phone-page .routine-grid thead th { top: calc(env(safe-area-inset-top) + 56px); }
+.phone-page .routine-grid tbody tr { position: relative; scroll-margin: 160px 0 40px; }
+.phone-page .routine-grid .name-col { padding: 0 4px 0 0; border-right: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+.phone-page .routine-grid .name-wrap { gap: 3px; overflow: visible; }
+.phone-page .routine-number { min-width: 19px; line-height: 38px; text-align: right; touch-action: none; }
+.phone-page .routine-name { flex: 1; }
+.phone-page .routine-grid .streak { flex: none; margin: 0; padding: 0; background: none; font-size: 11px; letter-spacing: -0.02em; }
+.phone-page .col-grip, .phone-page .routine-grid .done-dot { display: none; }
+.phone-page .routine-grid input[type='checkbox'], .phone-page .rest-box { width: 25px; height: 25px; min-height: 0; border-radius: 7px; }
+/* Upright */
+.phone-page .one-week .name-col { width: auto !important; }
+.phone-page .one-week tbody .name-col { height: 42px; }
+.phone-page .one-week th:not(.name-col, .done-col) { width: 30px; }
+.phone-page .one-week .done-col { width: 40px; padding: 0; white-space: normal; font-size: 12px; line-height: 1.2; text-align: center; }
+.phone-page .one-week .done-col b { display: block; }
+/* Turned sideways: 31 narrow days. Tapping anywhere in a day's cell is as good as hitting its small box */
+@media (orientation: landscape) {
+  .phone-page { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .phone-page:has(.routines-page) { max-width: none; }
+  .phone-page .routine-grid { font-size: 11.5px; }
+  .phone-page .routine-grid .name-col { width: 132px !important; }
+  .phone-page .routine-grid tbody .name-col { height: 34px; }
+  .phone-page .routine-grid td { position: relative; }
+  .phone-page .routine-grid input[type='checkbox'], .phone-page .rest-box { width: 16px; height: 16px; border-radius: 4px; }
+  .phone-page .routine-grid td input::before, .phone-page .rest-box::before { content: ''; position: absolute; inset: 0; }
+  .phone-page .routine-grid .done-col { width: 40px; padding: 0; text-align: center; white-space: normal; line-height: 1.15; }
+  .phone-page .routine-grid .done-col b { display: block; }
+  .phone-page .routine-grid .streak-col { width: 38px; }
+}
 /* The box of a day still to come lets the press through, so it can be made a rest day */
 .phone-page .routine-grid td :disabled { pointer-events: none; }
+/* A tapped name opens ✎ ⬛ 🗑 over the row's boxes; renaming takes the whole row */
 .phone-page .routine-grid tr:hover .row-tools { display: none; }
-.phone-page .routine-grid tr.tools-open .row-tools { display: flex; width: 100%; gap: 4px; }
-.phone-page .routine-grid .row-tools button { flex: 1; padding: 0; min-height: 40px; font-size: 16px; }
-.phone-page .routine-editor { flex: 1 0 100%; min-width: 0; flex-wrap: wrap; }
-.phone-page .routine-editor input { flex: 1 1 100%; width: 100%; box-sizing: border-box; }
-.phone-page .routine-editor button { flex: 1; }
-/* The small windows open just above the bottom bar, as wide as the screen */
-.phone-page .rest-menu, .phone-page .streak-picker { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 76px); width: auto; z-index: 200; font-size: 15px; }
+.phone-page .routine-grid tr.tools-open .row-tools { position: absolute; inset: 0 0 1px auto; z-index: 1; width: 250px; display: flex; align-items: center; gap: 6px; padding-left: 8px; background: var(--panel); }
+.phone-page .routine-grid .row-tools button { flex: 1; padding: 0; min-height: 38px; font-size: 16px; }
+.phone-page .routine-editor { position: absolute; inset: 0; z-index: 1; align-items: center; background: var(--panel); }
+.phone-page .routine-editor input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 40px; }
+.phone-page .routine-editor button { min-height: 40px; }
+/* The small windows open at the bottom, as wide as the screen */
+.phone-page .rest-menu, .phone-page .streak-picker { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); width: auto; z-index: 200; font-size: 15px; }
 .phone-page .rest-weekdays { gap: 4px; }
 .phone-page .rest-weekdays button { flex: 1; padding: 0; }
 .phone-page .streak-picker-list { max-height: 50dvh; }
@@ -59,28 +103,23 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .streak-picker-list input { width: 24px; height: 24px; }
 .phone-page .add-row { margin-top: 12px; }
 
-/* The Today page: Today's Top 3 Priorities open at the top, then the other cards folded to one line each */
-.phone-capture { margin-left: auto; padding: 5px 12px; font-size: 14px; white-space: nowrap; }
-.phone-top .sample-chip { margin: 0; white-space: nowrap; }
-/* Today, the date switcher beside it when there is room, and the date line below */
-.phone-page .today-page .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
-.phone-page .today-page .page-head > div:first-child { display: contents; }
-.phone-page .today-page .page-head h1 { margin: 0; }
-.phone-page .today-page .page-date { order: 1; flex: 1 0 100%; margin: -4px 0 0; font-size: 14px; }
+/* The Today page: one card open at a time (first Today's Top 3 Priorities), the others folded to one line each */
+.phone-page .today-page .page-date { margin: -14px 0 -4px; font-size: 14px; }
 .phone-page .today-page .page-date:empty { display: none; }
-.phone-page .today-page .year-switch { gap: 6px; margin: 0; }
-.phone-page .today-page .year-switch > button { width: 44px; }
-/* Another day's title is long, so the switcher gets its own line there */
-.phone-page .today-page .page-head:not(:has(.page-date b)) .year-switch { flex: 1 0 100%; }
+.phone-page .today-page .year-switch { margin: 0; }
+/* Today's Overall Progress and the one line about the day, always in view above the cards */
+.today-progress .status-progress, .today-progress .empty { margin: 0; }
+.today-progress .day-note-link { margin: 0 0 -10px; }
+.today-progress .day-note-text { margin: 6px 0 0; white-space: normal; }
+.today-progress .day-note-form { margin-top: 10px; }
 /* One column. The Mac's two column boxes disappear, so the cards can be put in the phone's order */
 .phone-page .today-page { display: flex; flex-direction: column; gap: 14px; }
-.phone-page .today-page .panel { margin: 0; scroll-margin-top: calc(env(safe-area-inset-top) + 72px); }
+.phone-page .today-page .panel { margin: 0; scroll-margin-top: calc(env(safe-area-inset-top) + 124px); }
 .phone-page .today-cols, .phone-page .today-right { display: contents; }
 #card-top { order: 1; } #card-other { order: 2; } #card-activities { order: 3; } #card-routines { order: 4; }
 #card-health { order: 5; } #card-rating { order: 6; } #card-dump { order: 7; }
-/* The jump buttons slide sideways, and stay under the clock while the page scrolls */
-.phone::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); z-index: 5; }
-.jump-bar { position: sticky; top: env(safe-area-inset-top); z-index: 4; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+/* The jump buttons slide sideways, and stay under the title while the page scrolls */
+.jump-bar { position: sticky; top: calc(env(safe-area-inset-top) + 56px); z-index: 4; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
   margin: -8px -16px; padding: 8px 16px; background: var(--bg); }
 .jump-bar button { flex: none; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 14px; font-weight: 600; }
 .jump-bar [aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -95,7 +134,6 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .day-strip .day-rating { max-width: none; }
 .phone-page .day-strip .day-rating-row { gap: 8px; }
 .phone-page .day-rating .stars button { font-size: 28px; min-width: 44px; padding: 0; }
-.phone-page .day-strip-progress { border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; margin-top: 12px; }
 .phone-page .day-note-form { flex-wrap: wrap; }
 .phone-page .day-note-form input { flex: 1 1 100%; }
 .phone-page .health-line { display: block; }
@@ -118,7 +156,7 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .chip-button { min-height: 44px; text-align: left; }
 /* A row is dragged by its number; the finger must not scroll the page meanwhile */
 .phone-page [data-sort-list] [data-drag-handle] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.phone-page [data-sort-index] { scroll-margin: 90px 0 calc(env(safe-area-inset-bottom) + 90px); }
+.phone-page [data-sort-index] { scroll-margin: 140px 0 calc(env(safe-area-inset-bottom) + 30px); }
 .phone-page .activity-sheet { columns: 1; }
 .phone-page .activity-line { min-height: 46px; padding: 0; }
 .phone-page .activity-line .task-number { line-height: 44px; }
@@ -131,17 +169,12 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone .health-row input[type='time'] { padding: 0 8px; box-sizing: border-box; }
 .phone .health-row > :last-child:not(:nth-child(3)) { grid-column: 2 / 4; }
 .phone .health-checks label { min-height: 40px; display: inline-flex; align-items: center; }
-/* A row's ⋯ menu opens just above the bottom bar; tap anywhere else to close it */
-.phone-page .menu-list { position: fixed; inset: auto 12px calc(env(safe-area-inset-bottom) + 76px); width: auto; max-width: none; z-index: 200; font-size: 16px; }
+/* A row's ⋯ menu opens at the bottom of the screen; tap anywhere else to close it */
+.phone-page .menu-list { position: fixed; inset: auto 12px calc(env(safe-area-inset-bottom) + 12px); width: auto; max-width: none; z-index: 200; font-size: 16px; }
 
-.send-reminder { width: 100%; text-align: left; margin-bottom: 14px; padding: 10px 14px; border: 1px solid #fcd9a0; border-radius: 12px; background: #fffbeb; color: #7c4a03; font: inherit; font-size: 14px; }
+.send-reminder { width: 100%; text-align: left; pointer-events: auto; padding: 10px 14px; border: 1px solid #fcd9a0; border-radius: 12px; background: #fffbeb; color: #7c4a03; font: inherit; font-size: 14px; }
 
-.phone-tabs { position: fixed; inset: auto 0 0; z-index: 5; display: flex; background: var(--panel); border-top: 1px solid var(--line);
-  padding: 6px 12px calc(env(safe-area-inset-bottom) + 4px); }
-.phone-tabs button { position: relative; flex: 1; min-height: 50px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; }
-.phone-tabs .on { color: var(--accent); font-weight: 700; }
-.phone-tabs svg { display: block; width: 26px; height: 26px; margin: 0 auto 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.unsent-dot { position: absolute; top: 4px; left: calc(50% + 11px); width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+.unsent-dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
 
 .big { display: block; width: 100%; min-height: 48px; margin: 10px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; font-weight: 600; }
 .big.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -161,7 +194,7 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .steps { margin: 0; padding-left: 22px; }
 .steps li { margin: 10px 0; }
 
-/* One message at a time, above the bottom bar */
-.toasts { bottom: calc(env(safe-area-inset-bottom) + 76px); width: calc(100% - 32px); max-width: 420px; }
+/* One message at a time, at the bottom */
+.toasts { bottom: calc(env(safe-area-inset-bottom) + 12px); width: calc(100% - 32px); max-width: 420px; }
 .toasts .toast:not(:last-child) { display: none; }
-@media (prefers-color-scheme: dark) { .send-reminder { background: #3a2c12; border-color: #6b4e16; color: #fcd9a0; }   .phone-tabs { background: var(--panel); } }
+@media (prefers-color-scheme: dark) { .send-reminder { background: #3a2c12; border-color: #6b4e16; color: #fcd9a0; } }
