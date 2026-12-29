@@ -217,3 +217,10 @@ Spec: `docs/specs/2026-12-my-health-page.md`. First used on My Health, then brou
 2. The owner picks or adjusts.
 3. Build it, using the variables and classes above.
 4. Add any new agreed decision to this file in the same pull request.
+
+## iPhone app (decided 29 Dec 2026)
+
+- Same colours, cards and words as the Mac. Only the layout differs (`frontend/src/phone/phone.css`).
+- A bar at the bottom instead of the sidebar. Everything you tap is at least 44px high.
+- No dragging, hovering or right-clicking: a **⋯** button on a row opens a panel from below with the same choices.
+- Days to catch up on are a strip of circles: dark green all done, light green some, grey none, the open day ringed in blue.

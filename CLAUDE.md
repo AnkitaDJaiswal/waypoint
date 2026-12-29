@@ -21,14 +21,15 @@ interview portfolio project, so code must be clean, well commented and easy to e
 | Everything (React build + tests + jar) | `./mvnw -B verify` |
 | Run the app | `./mvnw spring-boot:run`, then open http://localhost:8765 |
 | Live-reload screens | `cd frontend && npm install && npm run dev` (port 5173) |
+| iPhone app: tests / build / live reload | `cd frontend && npm test` / `npm run build:phone` / `npm run dev:phone` |
 | Type-check screens | `cd frontend && npx tsc -b` |
 
 Run the backend tests before every commit. `ModularityTests` fails if a module reaches into another.
 
 ## How the code is organised
 
-- **Modular monolith.** One Spring Boot app, eleven modules under `src/main/java/app/waypoint/`
-  (goals, planning, routines, braindump, health, insights, vision, ai, backup, history, system).
+- **Modular monolith.** One Spring Boot app, twelve modules under `src/main/java/app/waypoint/`
+  (goals, planning, routines, braindump, health, insights, vision, ai, backup, history, phonesync, system).
 - Modules talk only through a small public API (e.g. `PlanningApi`, `GoalsApi`) or events.
   Everything else in a module stays package-private. See `docs/adr/0003-*.md`.
 - Inside a module: **Controller** (HTTP in/out) → **Service** (rules) → **Repository** (database).
@@ -41,11 +42,15 @@ Run the backend tests before every commit. `ModularityTests` fails if a module r
 1. **Flyway owns the database.** Any schema change is a new file `V<next>__what.sql` in
    `src/main/resources/db/migration/`. Never edit an old migration.
 2. **Local-first privacy.** Nothing leaves the computer: no cloud calls, no telemetry, no accounts.
+   One exception the owner chose: iPhone Sync (off by default) puts a file in her own iCloud Drive (`docs/adr/0010-*.md`).
    AI only through the local Ollama model, and AI only *suggests*; the user accepts.
 3. **Never commit personal data** (`*.db`, `data/`, `.env`).
 4. **Tasks never move by themselves.** Unfinished tasks stay where they are until the user moves them.
 5. **Every change can be undone.** `UndoHistory` adds undo triggers to every table by itself. A new
    table that is *not* user data (a log, a cache) must be added to its `SKIP` list. See `docs/adr/0007-*.md`.
+
+6. **Routine rules live twice.** The iPhone can't run Java, so `frontend/src/phone/engine/` holds TypeScript twins. Change both,
+   then refill and re-run the shared cases in `shared-tests/` (`docs/iphone-app.md` says how).
 
 ## Code style
 

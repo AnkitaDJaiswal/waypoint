@@ -14,6 +14,7 @@ import DashboardPage from './pages/insights/DashboardPage';
 import VisionPage from './pages/vision/VisionPage';
 import Toasts from './components/Toast';
 import QuickCapture from './components/QuickCapture';
+import PhoneSyncWatcher from './components/PhoneSyncWatcher';
 import { monthOfWeek } from './api';
 
 /** The month page used to live at /backlog; old bookmarks still land on the Month Planner. */
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
       </main>
+      <PhoneSyncWatcher />
       <QuickCapture />
       <Toasts />
       <HoverTips />
