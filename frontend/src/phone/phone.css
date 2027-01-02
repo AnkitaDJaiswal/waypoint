@@ -47,10 +47,8 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .summary-ring { gap: 10px; }
 .phone-page .streaks-choose { position: static; display: block; min-height: 30px; margin: -8px 0 0; padding: 0; }
 
-/* The routines come first, then the four summary cards. The grid needs no scrolling sideways: upright it shows seven days,
+/* The grid needs no scrolling sideways: upright it shows seven days,
    turned sideways the whole month. The row with the dates stays under the title while the page scrolls. */
-.phone-page .routines-page { display: flex; flex-direction: column; }
-.phone-page .routine-summary { order: 1; }
 .phone-page .routines-card { padding: 14px 10px; }
 .phone-page .routine-scroll { border: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .day-window { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
@@ -103,21 +101,17 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .phone-page .streak-picker-list input { width: 24px; height: 24px; }
 .phone-page .add-row { margin-top: 12px; }
 
-/* The Today page: one card open at a time (first Today's Top 3 Priorities), the others folded to one line each */
+/* The Today page: How was your day? and Today's Health on top as on the Mac, always open. Below them one card is open at
+   a time (first Today's Top 3 Priorities), the others are folded to one line each */
 .phone-page .today-page .page-date { margin: -14px 0 -4px; font-size: 14px; }
 .phone-page .today-page .page-date:empty { display: none; }
 .phone-page .today-page .year-switch { margin: 0; }
-/* Today's Overall Progress and the one line about the day, always in view above the cards */
-.today-progress .status-progress, .today-progress .empty { margin: 0; }
-.today-progress .day-note-link { margin: 0 0 -10px; }
-.today-progress .day-note-text { margin: 6px 0 0; white-space: normal; }
-.today-progress .day-note-form { margin-top: 10px; }
 /* One column. The Mac's two column boxes disappear, so the cards can be put in the phone's order */
 .phone-page .today-page { display: flex; flex-direction: column; gap: 14px; }
 .phone-page .today-page .panel { margin: 0; scroll-margin-top: calc(env(safe-area-inset-top) + 124px); }
 .phone-page .today-cols, .phone-page .today-right { display: contents; }
 #card-top { order: 1; } #card-other { order: 2; } #card-activities { order: 3; } #card-routines { order: 4; }
-#card-health { order: 5; } #card-rating { order: 6; } #card-dump { order: 7; }
+#card-dump { order: 5; }
 /* The jump buttons slide sideways, and stay under the title while the page scrolls */
 .jump-bar { position: sticky; top: calc(env(safe-area-inset-top) + 56px); z-index: 4; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
   margin: -8px -16px; padding: 8px 16px; background: var(--bg); }
@@ -129,14 +123,15 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 .fold-title .card-count { margin-left: auto; }
 .fold-arrow { width: 16px; text-align: center; color: var(--muted); }
 .fold-title + div { padding-top: 12px; }
-.phone-page .fold-title + div .health-title, .phone-page .fold-title + div .day-rating-question, .phone-page .fold-title + div .day-rating-label { display: none; }
 .phone-page .day-strip { display: block; }
 .phone-page .day-strip .day-rating { max-width: none; }
 .phone-page .day-strip .day-rating-row { gap: 8px; }
 .phone-page .day-rating .stars button { font-size: 28px; min-width: 44px; padding: 0; }
+.phone-page .day-strip-progress { border: 0; border-top: 1px solid var(--line); padding: 10px 0 0; margin-top: 10px; }
 .phone-page .day-note-form { flex-wrap: wrap; }
 .phone-page .day-note-form input { flex: 1 1 100%; }
 .phone-page .health-line { display: block; }
+.phone-page .health-title { display: block; font-size: 17px; margin-bottom: 8px; }
 .phone-page .health-chips { gap: 8px; }
 .phone-page .health-chip { min-height: 36px; box-sizing: border-box; padding: 4px 11px; }
 .phone-page .health-chip.water { width: 100%; justify-content: space-between; }

@@ -13,11 +13,11 @@ import { useTaskContext } from '../../hooks/useTaskContext';
 import QuickBrainDump from './QuickBrainDump';
 import TodayRoutines from './TodayRoutines';
 import DateJump from './DateJump';
-import DayRating, { ratingQuestion, ratingWord } from './DayRating';
+import DayRating from './DayRating';
 import DayNote from './DayNote';
 import AppStreak from './AppStreak';
 import DayActivities from './DayActivities';
-import HealthLine, { healthTitle } from '../health/HealthLine';
+import HealthLine from '../health/HealthLine';
 
 const doneCount = (tasks: Task[]) => tasks.filter((t) => t.status === 'DONE').length;
 
@@ -120,23 +120,14 @@ export default function TodayPage() {
     { label: 'Cancel This Task', danger: true, run: () => run(() => api.updateTask(t.id, { status: 'DROPPED' })) },
   ];
 
-  const started = date <= todayIso();
-  const ratingTitle = started ? ratingQuestion(day.today) : 'How will this day go?';
-  /** The iPhone's cards from top to bottom. phone.css puts them in this order. */
+  /** The iPhone's folding cards from top to bottom. phone.css puts them in this order. */
   const cards = [
     { id: 'top', name: 'Top 3 Priorities' },
     { id: 'other', name: 'Other Important Tasks' },
     { id: 'activities', name: 'Day-to-Day Activities' },
     { id: 'routines', name: 'Daily Routines' },
-    { id: 'health', name: healthTitle(date) },
-    { id: 'rating', name: ratingTitle },
     { id: 'dump', name: 'My Brain Dump' },
   ];
-
-  const progress = day.tasks.length === 0
-    ? <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
-    : <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />;
-  const note = <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />;
 
   return (
     <section className="wide today-page">
@@ -156,23 +147,27 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="card error">{error}</div>}
-      {/* On the Mac these two are in the card below. On the iPhone that card is folded, so they stand above it, always in view */}
-      {isTouch && <div className="today-progress">{progress}{started && note}</div>}
-      {isTouch && <JumpBar cards={cards} />}
-      <FoldCard id="rating" title={ratingTitle} ownTitle count={started && ratingWord(day.rating)} className="day-strip">
-        {started ? (
+      <div className="panel accent-blue day-strip">
+        {date <= todayIso() ? (
           <DayRating stars={day.rating} isToday={day.today} onRate={rate}>
-            {!isTouch && note}
+            <DayNote date={date} note={day.note} isToday={day.today} onSave={(text) => run(() => api.noteDay(date, text))} />
           </DayRating>
         ) : (
           <div className="day-rating">
-            <h2 className="day-rating-question">{ratingTitle}</h2>
+            <h2 className="day-rating-question">How will this day go?</h2>
             <span className="muted small">You can rate this day once it has started.</span>
           </div>
         )}
-        {!isTouch && <div className="day-strip-progress">{progress}</div>}
-      </FoldCard>
+        <div className="day-strip-progress">
+          {day.tasks.length === 0 ? (
+            <p className="empty">Nothing planned yet. Progress shows here once you add tasks.</p>
+          ) : (
+            <StatusProgress tasks={day.tasks} label={day.today ? "Today's Overall Progress" : 'Overall Progress'} tone="teal" />
+          )}
+        </div>
+      </div>
       <HealthLine date={date} />
+      {isTouch && <JumpBar cards={cards} />}
       <div className="today-cols">
       <TodayRoutines date={date} />
       <div className="today-right">
